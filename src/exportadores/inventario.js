@@ -303,7 +303,7 @@ function moverNotas(paquete, parte, mapa, advertencias) {
   }
   if (!cambio) return;
   paquete.escribir(parteNotas, notas);
-  const parteVml = paquete.relacionDeTipo(parte, TIPOS.vml);
+  const parteVml = vmlDeNotas(paquete, parte);
   if (!parteVml) return;
   const texto = paquete.textoBinario(parteVml);
   const nuevo = texto.replace(/<v:shape\b[\s\S]*?<\/v:shape>/g, (bloque) => {
@@ -324,6 +324,16 @@ function moverNotas(paquete, parte, mapa, advertencias) {
       });
   });
   paquete.escribirBinario(parteVml, nuevo);
+}
+
+/**
+ * El dibujo VML de las notas: el de `<legacyDrawing>` de la hoja. Una hoja con logos en el encabezado de página tiene
+ * otro VML (`<legacyDrawingHF>`), que nunca se toca; tomar «el primer VML» movía el del logo y dejaba las notas atrás.
+ */
+function vmlDeNotas(paquete, parte) {
+  const id = /<legacyDrawing\b[^>]*?\s(?:\w+:)?id="([^"]+)"/.exec(paquete.texto(parte))?.[1];
+  if (!id) return null;
+  return paquete.relaciones(parte).find((r) => r.id === id && r.tipo === TIPOS.vml)?.destino ?? null;
 }
 
 // ----------------------------------------------------------------- catálogo

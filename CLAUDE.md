@@ -357,6 +357,14 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   conserva cantidad, solicita y O.C. y toma el tipo de su hoja) y **Alt + N** (`useAtajo` en `PasoMaterial` y
   `PasoMaterialEntrada`: al buscador; en salida termina la edición, en entrada no hace nada mientras se edita). Pruebas en
   `materialEntrada.test.js`, `catalogos.test.js`, `compartidos.test.js` y Chromium `entradaPasos` / `valePasos`.
+- Ronda 40 (revisión pedida por el usuario): **inventarios de otros pozos** (RIG 48 y RIG 90, revisados solo en local;
+  nunca se suben). No cargan porque `leerInventario` exige hojas `CONTENEDOR #n INVENTARIABLE|CONSUMIBLE` con los 10
+  encabezados en la fila de la tabla, y el exportador exige tablas y columnas A–J. Análisis, opciones y lo que haría
+  falta en `docs/15-inventarios-de-otros-pozos.md`; decisiones P-33 a P-38 en `docs/09`. **Logos del reporte diario:**
+  con un logo en el encabezado de página (`&G` + `<legacyDrawingHF>`) la exportación lo conserva (no se reprodujo la
+  pérdida; falta el archivo del usuario). Corregido `moverNotas`: el VML de las notas es el de `<legacyDrawing>`
+  (`vmlDeNotas`), no el primero de la hoja (podía ser el del logo). Prueba en `exportadores.test.js`
+  (`conLogoEnEncabezado`: VML con prefijos `v:` / `x:` como Excel; el de openpyxl usa otros y no se mueve).
 - Antes de empezar cada fase nueva, confirma que el usuario dio luz verde. Siguiente: F5 piloto en paralelo (ver `docs/08-plan.md`).
 - Formato del estado: `FORMATO_ESTADO = 18` (`src/nucleo/estado.js`, `migrarEstado`; el 18, base oficial: `existencia.dueno`, partidas de baja y el conteo `tipo: "AUDITORIA"`). El 3 agregó el tipo de área y la etapa de perforación; el 4, firmas extra, puesto de autoriza, fotos y quitó el folio mínimo (las áreas se completan leyendo otra vez la plantilla en `Almacen.iniciar`); el 5, `borradores_entrada`, `conteo_en_curso`, `reacomodos` y `alcance` de los conteos; el 6, `cortes_ax`, `equivalencias_ax` y `config.almacen_ax`; el 7, `seguimientos_base` (archivo de vales de la base); el 8, `corte.asignaciones` (vales asignados a faltantes); el 9,
 `config.inventario` (ids de `src/nucleo/inventarios.js`; los estados anteriores usan el inventario predeterminado) y, opcional, `config.vale_impreso` (textos y logos al imprimir); el 10,

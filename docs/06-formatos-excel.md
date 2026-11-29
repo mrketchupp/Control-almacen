@@ -55,7 +55,9 @@ Reglas de la hoja:
 - **Fila de totales:** va después del último renglón, con `SUBTOTAL(109,Tabla…[CANTIDAD|CONSUMO|INGRESO|TOTAL])` y el estilo de la fila de totales de la plantilla.
 - **Tabla:** `ref="A1:J{n+2}"` y `autoFilter ref="A1:J{n+1}"`.
 - **Nombres definidos:** `_xlnm.Print_Area` y `_xlnm._FilterDatabase` de esa hoja se ajustan al nuevo número de filas.
-- **Notas de celda:** se mueven a la fila actual de su existencia (`ref` en `commentsN.xml` y `x:Row` en `vmlDrawingN.vml`).
+- **Notas de celda:** se mueven a la fila actual de su existencia (`ref` en `commentsN.xml` y `x:Row` en el VML de
+  `<legacyDrawing>`). Los logos del encabezado de página (`&G`, con su propio VML en `<legacyDrawingHF>`) no se tocan
+  (Ronda 40: antes se tomaba el primer VML de la hoja, que podía ser el del logo).
 - **Contenido fuera de la tabla:** se reporta y se descarta. En la muestra solo hay una celda suelta ("Ñ").
 - **Lo de debajo de la tabla (Ronda 32):** la fila de totales y las filas de abajo se recorren con la tabla y sus fórmulas
   se ajustan **como Excel al insertar o borrar filas** (`mapaDeFilas` / `reubicarReferencias` en `xlsx/celdas.js`): un rango

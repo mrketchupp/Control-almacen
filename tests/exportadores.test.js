@@ -17,7 +17,7 @@ import { corregirDatosGeneralesLote } from "../src/servicios/correccionLotes.js"
 import { desplazarFormula } from "../src/xlsx/celdas.js";
 import { letraColumna } from "../src/xlsx/celdas.js";
 import { LibroLeido } from "../src/xlsx/leer.js";
-import { descomprimirZip } from "../src/xlsx/zip.js";
+import { crearZip, descomprimirZip } from "../src/xlsx/zip.js";
 import { bytesInventario, bytesVales, cargaSintetica } from "./ayuda.js";
 
 function partesDistintas(original, exportado) {
@@ -196,6 +196,66 @@ test("inventario: la fecha del encabezado de página es la del inventario", () =
   assert.equal(encabezado(exportarInventario(estado, original).datos), encabezado(original));
   assert.equal(fechaEnTexto("&RDOMINGO 19 DE ABRIL 2026", "2026-09-30"), "&RMIÉRCOLES 30 DE SEPTIEMBRE 2026");
   assert.equal(fechaEnTexto("Fecha: 5/9/2026, 28 de septiembre de 2026", "2026-10-01"), "Fecha: 01/10/2026, 1 de octubre de 2026");
+});
+
+/**
+ * El inventario sintético con un logo en el encabezado de página de la primera hoja, como lo inserta Excel
+ * (`&G` + `<legacyDrawingHF>` + su VML con la imagen), y su nota de D4 en un VML como el de Excel (prefijos v: / x:;
+ * el de openpyxl usa otros y la exportación no lo reconoce). La relación del logo va antes que la de la nota.
+ */
+function conLogoEnEncabezado(bytes) {
+  const partes = descomprimirZip(bytes);
+  const texto = (nombre) => new TextDecoder().decode(partes.get(nombre));
+  const poner = (nombre, contenido) => partes.set(nombre, typeof contenido === "string" ? new TextEncoder().encode(contenido) : contenido);
+  const relaciones = (cuerpo) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${cuerpo}</Relationships>`;
+  const vml = (formas) =>
+    `<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">${formas}</xml>`;
+  poner("xl/media/logo.png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]));
+  poner(
+    "xl/drawings/vmlDrawingHF1.vml",
+    vml(`<v:shape id="LH" o:spid="_x0000_s2049" type="#_x0000_t75" style='position:absolute;margin-left:0;margin-top:0;width:90pt;height:36pt;z-index:1'><v:imagedata o:relid="rId1" o:title="logo"/><o:lock v:ext="edit" rotation="t"/></v:shape>`),
+  );
+  poner("xl/drawings/_rels/vmlDrawingHF1.vml.rels", relaciones('<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/logo.png"/>'));
+  poner(
+    "xl/drawings/commentsDrawing1.vml",
+    vml(`<v:shape id="_x0000_s1026" type="#_x0000_t202" style='position:absolute;visibility:hidden' fillcolor="#ffffe1"><v:textbox/><x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:Anchor>4, 15, 2, 10, 6, 15, 6, 4</x:Anchor><x:AutoFill>False</x:AutoFill><x:Row>3</x:Row><x:Column>3</x:Column></x:ClientData></v:shape>`),
+  );
+  poner(
+    "xl/worksheets/_rels/sheet1.xml.rels",
+    texto("xl/worksheets/_rels/sheet1.xml.rels").replace(
+      /(<Relationships\b[^>]*>)/,
+      '$1<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/vmlDrawing" Target="../drawings/vmlDrawingHF1.vml"/>',
+    ),
+  );
+  poner(
+    "xl/worksheets/sheet1.xml",
+    texto("xl/worksheets/sheet1.xml")
+      .replace("<oddHeader>", "<oddHeader>&amp;L&amp;G")
+      .replace(/(<legacyDrawing\b[^>]*\/>)/, '$1<legacyDrawingHF xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="rIdLogo"/>'),
+  );
+  poner("[Content_Types].xml", texto("[Content_Types].xml").replace("<Default ", '<Default Extension="png" ContentType="image/png"/><Default '));
+  return crearZip([...partes]);
+}
+
+test("inventario: el logo del encabezado de página queda intacto y la nota mueve su propio dibujo", () => {
+  const { estado } = cargaSintetica();
+  const hoja = estado.ubicaciones.find((u) => u.hoja_excel === "CONTENEDOR #1 INVENTARIABLE");
+  // Sin la partida de la fila 2, la de la nota (D4) queda en la fila 3.
+  estado.existencias.find((e) => e.ubicacion_id === hoja.id && e.fila_origen === 2).activo = false;
+  const plantilla = conLogoEnEncabezado(bytesInventario());
+  const original = descomprimirZip(plantilla);
+  const salida = descomprimirZip(exportarInventario(estado, plantilla, { fecha: "2026-10-04" }).datos);
+  const texto = (partes, nombre) => new TextDecoder().decode(partes.get(nombre));
+  for (const parte of ["xl/drawings/vmlDrawingHF1.vml", "xl/drawings/_rels/vmlDrawingHF1.vml.rels", "xl/media/logo.png", "xl/worksheets/_rels/sheet1.xml.rels"]) {
+    assert.deepEqual(salida.get(parte), original.get(parte), parte);
+  }
+  const xml = texto(salida, "xl/worksheets/sheet1.xml");
+  assert.match(xml, /<legacyDrawingHF\b[^>]*r:id="rIdLogo"\/>/);
+  assert.match(/<oddHeader>([\s\S]*?)<\/oddHeader>/.exec(xml)[1], /^&amp;L&amp;G.*&amp;RDOMINGO 4 OCTUBRE DE {2}2026/s);
+  assert.match(texto(salida, "xl/comments/comment1.xml"), /ref="D3"/);
+  const nota = texto(salida, "xl/drawings/commentsDrawing1.vml");
+  assert.match(nota, /<x:Row>2<\/x:Row>/);
+  assert.match(nota, /<x:Anchor>4, 15, 1, 10, 6, 15, 5, 4<\/x:Anchor>/);
 });
 
 test("inventario: un solo estilo por columna, anchos iguales y lo de antes intacto en styles.xml (Ronda 25)", () => {

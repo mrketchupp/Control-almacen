@@ -52,6 +52,17 @@ Cada punto tiene una **propuesta por defecto**. Si el usuario no indica otra cos
 | P-17 | Columna **ITEM**: ¿renumerar consecutivo al exportar? | Sí, 1..n por hoja |
 | P-18 | Solicitud de ajuste: ¿solo renglones con diferencia o todos? | Solo con diferencia, con opción de incluir todos. **Aplicado en F4.** |
 
+## Otros pozos (Ronda 40, `docs/15-inventarios-de-otros-pozos.md`)
+
+| ID | Pregunta | Propuesta por defecto |
+|---|---|---|
+| P-33 | **Reporte diario de otro pozo:** ¿se exporta sobre **su** plantilla (sus logos, título, firmas y solo sus columnas) o sobre la nuestra (CONTENEDOR #n…, CONSUMO / INGRESO / TOTAL)? | **Su plantilla**, con un mapa de columnas por hoja hecho una vez al importar. La nuestra queda como «formato estándar» para un pozo sin Excel propio. |
+| P-34 | **Hojas con los dos tipos** (columna `INV (1) / CONS (2)`, RIG 90): ¿cómo se guardan? | Cada hoja mixta se parte en dos ubicaciones (INV y CONS) que comparten su hoja de Excel; al exportar se juntan con su 1/2. Así el acomodo, los conteos y la conciliación no cambian. |
+| P-35 | **Hoja sin número de contenedor** (`ACEITES Y PINTURAS`) y **dos hojas de un contenedor** (`CAMISAS Y LIMPIEZA` / `CDS`): ¿qué son? | Cada hoja es su propia ubicación; al importar se elige su contenedor (o «sin contenedor»). En las entradas, el acomodo pregunta en cuál hoja del contenedor. |
+| P-36 | **DIMENSION y NP mezclados** (una sola columna, o el NP en DIMENSION y la medida en NP): ¿se intenta separarlos al importar? | Se importan como están (`S/D NP: …` sí se separa) y lo dudoso va a la lista de revisión; se corrige con el uso y con el Kardex de auditoría. |
+| P-37 | **Cantidades con fórmula** (`=60-4-6`): al exportar se escribe el número. ¿Está bien que esa cuenta ya no quede en el Excel? | Sí: la historia queda en los vales y el Excel muestra lo que hay al cierre del día. |
+| P-38 | **Libro de vales de otro pozo:** ¿usan el mismo formulario (VALES DE SALIDA con DIARIO y una hoja por área)? | Falta un libro de vales de RIG 48 o RIG 90 para revisarlo: la primera carga necesita el inventario y los vales. |
+
 ## Ya resueltos (historial)
 
 | ID | Pregunta | Respuesta |
