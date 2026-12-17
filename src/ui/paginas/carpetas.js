@@ -581,7 +581,7 @@ export function TarjetaCarpetas() {
     <p class="nota">
       ${fijadas.length
         ? html`«Descargar» del reporte guarda directo: ${fijadas.join(", ")}${destinos.raiz ? html` (base <code>${destinos.raiz.name}</code>)` : null}. Lo demás abre «Guardar como».`
-        : "Sin carpetas fijadas: «Descargar» del reporte abre «Guardar como» para cada archivo."}
+        : "Sin carpetas fijadas: «Descargar» del reporte abre «Guardar como» para cada archivo."}${" "}
       Es lo mismo en DLTA y GSM.
     </p>
     <div class="acciones-linea">

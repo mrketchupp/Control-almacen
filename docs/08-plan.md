@@ -319,6 +319,13 @@ Criterios de aceptación (✔ = verificado por el desarrollo; ☐ = lo verifica 
 3. Al cerrar la fase: `ControlAlmacen.html` nuevo + notas de versión + lista de verificación de aceptación para el usuario.
 4. Los datos del usuario pasan de una versión a otra sin hacer nada: se quedan en su navegador (y en sus respaldos).
 
+**Ronda 41 — sistema de diseño (auditoría y correcciones).** Con la skill de diseño: auditoría de `src/estilos.css` y
+`src/ui/` (48 → 82/100) y correcciones sin cambiar cómo se ven las pantallas: tokens de color, letra, radios, sombras,
+capas y movimiento; orilla de los campos visible (3:1); botones deshabilitados y de peligro; 26 clases sin uso; textos con
+palabras pegadas. Documento `docs/16-sistema-de-diseno.md` y prueba `tests/sistemaDiseno.test.js`. **Aplicado.**
+- ☐ Pendiente (docs/16 §6): un solo vocabulario de avisos (`ok` / `alerta`), tokens de espacio, puntos de quiebre de
+  componente.
+
 **Ronda 39 — vale de entrada en 4 pasos y corrección en la revisión** (en la rama `desarrollo`, fusionada en `main`; especificación
 `docs/14-rediseno-entradas-y-correccion.md`, maquetas `docs/diseno/ronda-39/`). Por etapas, con revisión del usuario en
 cada una (capturas en `capturas/ronda-39/etapa-N/`):

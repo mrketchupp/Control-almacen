@@ -25,8 +25,8 @@ function CorregirClave({ fila, alTerminar }) {
   const corregir = useCorreccion();
   return html`<${Ventana} titulo="Corregir dimensión y NP" alCerrar=${alTerminar}>
     <p>
-      <strong>${fila.codigo}</strong> ${fila.descripcion}
-      <${Pastilla} tono="lugar" titulo=${fila.hoja}>${lugarCorto({ contenedor: fila.contenedor, clase: fila.clase === "Inventariable" ? "INV" : "CONS" })}<//>
+      <strong>${fila.codigo}</strong> ${fila.descripcion}${" "}
+      <${Pastilla} tono="lugar" titulo=${fila.hoja}>${lugarCorto({ contenedor: fila.contenedor, clase: fila.clase === "Inventariable" ? "INV" : "CONS" })}<//>${" "}
       <${Pastilla} tono=${fila.total > 0 ? "ok" : "alerta"}>hay ${num(fila.total)} ${fila.um}<//>
     </p>
     <p class="nota">Las sugerencias dicen cómo lo escribe AX (su dimensión es Tamaño + Color; AX no trae NP) y cómo está en otras partidas.</p>
@@ -67,8 +67,8 @@ function EditarNp({ fila, alTerminar }) {
   const cambia = np.trim() !== (fila.np ?? "");
   return html`<${Ventana} titulo=${fila.np ? "Cambiar el NP" : "Anotar el NP"} alCerrar=${alTerminar}>
     <p>
-      <strong>${fila.codigo}</strong> ${fila.descripcion} · ${fila.dimension || "SIN DIMENSIÓN"}
-      <${Pastilla} tono="lugar" titulo=${fila.hoja}>${lugarCorto({ contenedor: fila.contenedor, clase: fila.clase === "Inventariable" ? "INV" : "CONS" })}<//>
+      <strong>${fila.codigo}</strong> ${fila.descripcion} · ${fila.dimension || "SIN DIMENSIÓN"}${" "}
+      <${Pastilla} tono="lugar" titulo=${fila.hoja}>${lugarCorto({ contenedor: fila.contenedor, clase: fila.clase === "Inventariable" ? "INV" : "CONS" })}<//>${" "}
       <${Pastilla} tono=${fila.total > 0 ? "ok" : "alerta"}>hay ${num(fila.total)} ${fila.um}<//>
     </p>
     <label class="campo">
@@ -121,8 +121,8 @@ function MoverRenglon({ fila, alTerminar }) {
     });
   return html`<${Tarjeta} titulo="Mover a otro contenedor" clase="tarjeta-correccion">
     <p>
-      <strong>${fila.codigo}</strong> ${fila.descripcion} · ${[fila.dimension, fila.np && `NP ${fila.np}`].filter(Boolean).join(" · ") || "S/D"}
-      <${Pastilla} tono="lugar" titulo=${fila.hoja}>${lugarCorto({ contenedor: fila.contenedor, clase: fila.clase === "Inventariable" ? "INV" : "CONS" })}<//>
+      <strong>${fila.codigo}</strong> ${fila.descripcion} · ${[fila.dimension, fila.np && `NP ${fila.np}`].filter(Boolean).join(" · ") || "S/D"}${" "}
+      <${Pastilla} tono="lugar" titulo=${fila.hoja}>${lugarCorto({ contenedor: fila.contenedor, clase: fila.clase === "Inventariable" ? "INV" : "CONS" })}<//>${" "}
       <${Pastilla} tono=${fila.total > 0 ? "ok" : "alerta"}>hay ${num(fila.total)} ${fila.um}<//>
     </p>
     <div class="acciones-linea">
@@ -229,9 +229,9 @@ export function PaginaInventario() {
       <span class="conteo">${num(visibles.length)} de ${num(filas.length)}</span>
     </div>
     <p class="nota nota-inventario-dia">
-      Como el Excel diario: <strong>Cantidad</strong> es lo que había al empezar hoy (${fmtFecha(dia)});
-      <strong>Consumo</strong> e <strong>Ingreso</strong> son solo los vales de hoy (las entradas, por el día en que se recibieron). Los de días
-      anteriores ya están en la cantidad.
+      Como el Excel diario: <strong>Cantidad</strong> es lo que había al empezar hoy
+      (${fmtFecha(dia)}); <strong>Consumo</strong> e <strong>Ingreso</strong> son solo los vales de hoy (las entradas, por el día en que se
+      recibieron). Los de días anteriores ya están en la cantidad.
     </p>
     <${Tabla}
       limite=${300}

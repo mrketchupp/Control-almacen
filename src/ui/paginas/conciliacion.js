@@ -723,9 +723,9 @@ export function PaginaConciliacion() {
     return html`<${Tarjeta} titulo="Concilia el inventario contra AX" clase="tarjeta-inicio-vales">
         <p>
           Funciona como conciliar el banco: <strong>AX</strong> es el estado de cuenta, el <strong>inventario</strong> es tu chequera y
-          los <strong>vales posteriores al corte</strong> son los cheques en tránsito. Importa el reporte de inventario de AX de
-          ${sesion.inventario.id} que manda la base (${sesion.inventario.reporteAx ? html`<code>${sesion.inventario.reporteAx}</code>, ` : ""}completo o ya filtrado): la herramienta compara las partidas con modelo
-          <strong>INV</strong>, te pide confirmar solo las que se escriben distinto (y corrige el inventario) y te dice qué diferencias
+          los <strong>vales posteriores al corte</strong> son los cheques en tránsito. Importa el reporte de inventario de AX
+          de ${sesion.inventario.id} que manda la base (${sesion.inventario.reporteAx ? html`<code>${sesion.inventario.reporteAx}</code>, ` : ""}completo o ya filtrado): la herramienta compara las partidas con
+          modelo <strong>INV</strong>, te pide confirmar solo las que se escriben distinto (y corrige el inventario) y te dice qué diferencias
           explican los vales.
         </p>
         <div class="acciones-linea">${botonImportar}</div>

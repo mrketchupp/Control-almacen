@@ -290,7 +290,7 @@ function GrupoRepetido({ grupo, alUnificar, alDescartar }) {
                     setIncluidas(nuevo);
                   }}
                 />
-                unir
+                <span>unir</span>
               </label>`}
         </li>`,
       )}
@@ -408,7 +408,7 @@ function Personas() {
       <${Buscador} valor=${texto} alCambiar=${setTexto} placeholder="Buscar persona, puesto u otro nombre…" />
       ${seleccion.length
         ? html`<span class="seleccion-unir">
-            ${seleccion.length} marcadas
+            <span>${seleccion.length} marcadas</span>
             <${Boton} tipo="primario" tamano="chico" disabled=${seleccion.length < 2} onClick=${() => setUniendo(true)}>Unificar…<//>
             <${Boton} tipo="texto" tamano="chico" onClick=${() => setMarcadas(new Set())}>Quitar marcas<//>
           </span>`

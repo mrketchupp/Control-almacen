@@ -100,11 +100,11 @@ export function PaginaAyuda() {
         </dd>
         <dt>Recibí material y se entregó el mismo día: ¿capturo otra vez las partidas en el vale de salida?</dt>
         <dd>
-          No. Registra la entrada y en su detalle pulsa <em>Vale de salida</em> (o, en <a href="#vales">Vales de salida</a>,
-          <em>Desde un vale…</em>, que muestra primero lo recibido hoy). Se abre un borrador con sus partidas: cada una sale de la
+          No. Registra la entrada y en su detalle pulsa <em>Vale de salida</em> (o, en <a href="#vales">Vales de salida</a>, <em>Desde
+          un vale…</em>, que muestra primero lo recibido hoy). Se abre un borrador con sus partidas: cada una sale de la
           partida del inventario a la que entró, con su cantidad y O.C.; el LOTE es el NP de la partida, no quien solicita. Solo
-          eliges el área, quién recibe y ajustas las cantidades si no salió todo. También sirve para repetir un vale de salida:
-          <em>Copiar a un vale nuevo</em> trae además el área y quién recibe. Es un borrador: no gasta folio hasta que lo emites.
+          eliges el área, quién recibe y ajustas las cantidades si no salió todo. También sirve para repetir un vale de
+          salida: <em>Copiar a un vale nuevo</em> trae además el área y quién recibe. Es un borrador: no gasta folio hasta que lo emites.
         </dd>
         <dt>¿Qué hace un conteo parcial?</dt>
         <dd>
@@ -121,29 +121,29 @@ export function PaginaAyuda() {
         <dd>
           Al registrar una entrada, la herramienta pregunta <em>¿Le hacemos sus etiquetas?</em>: marca las partidas y ajusta cuántas
           (una por pieza). También en <a href="#etiquetas">Etiquetas</a>: de un vale de entrada (su folio E-0005 o el de la base), del
-          inventario, a mano o con la lista <code>.json</code> que exportas del generador en el teléfono. En <em>Hoja y logos</em>
-          eliges la hoja (por ejemplo la precortada J-5163) y los logos de cada inventario. Al imprimir deja la escala al 100 % y,
+          inventario, a mano o con la lista <code>.json</code> que exportas del generador en el teléfono. En <em>Hoja y logos</em> eliges
+          la hoja (por ejemplo la precortada J-5163) y los logos de cada inventario. Al imprimir deja la escala al 100 % y,
           al terminar, contesta <em>¿Salieron bien?</em> para que la entrada quede marcada.
         </dd>
         <dt>¿Cómo cambio lo que lleva la etiqueta y dónde (diseños)?</dt>
         <dd>
           En <a href="#etiquetas">Etiquetas</a> → <em>Editor de diseños</em> (a pantalla completa). Los dos de fábrica (Material y
           Código AX) no se cambian: <em>Duplicar para editar</em> hace una copia. Arrastra cada elemento para moverlo y usa las asas para
-          cambiar su tamaño (con cuadrícula, imán y guías; <kbd>Alt</kbd> mueve libre); las flechas lo mueven poco a poco,
-          <kbd>Supr</kbd> lo quita y <kbd>Ctrl</kbd>+<kbd>Z</kbd> deshace. A la derecha agregas título, texto de almacén, logos, campos,
-          <em>texto libre</em> (con <code>{codigo}</code>, <code>{dimension}</code>… que se llenan con cada etiqueta), <em>código QR</em> y
-          <em>código de barras</em>, y cambias letra, alineación o el título de cada campo. Lo que no cabe o un código muy chico para leerse
+          cambiar su tamaño (con cuadrícula, imán y guías; <kbd>Alt</kbd> mueve libre); las flechas lo mueven poco a poco, <kbd>Supr</kbd> lo
+          quita y <kbd>Ctrl</kbd>+<kbd>Z</kbd> deshace. A la derecha agregas título, texto de almacén, logos, campos, <em>texto
+          libre</em> (con <code>{codigo}</code>, <code>{dimension}</code>… que se llenan con cada etiqueta), <em>código QR</em> y <em>código
+          de barras</em>, y cambias letra, alineación o el título de cada campo. Lo que no cabe o un código muy chico para leerse
           se marca con <strong>!</strong>. Guarda (<kbd>Ctrl</kbd>+<kbd>S</kbd>) y elige <em>Usar para Material</em> o <em>Usar para Código
-          AX</em>: vale para DLTA y GSM. Todo va en proporción a la etiqueta, así que el diseño sirve con cualquier plantilla de
-          <em>Hoja y logos</em>. En la tarjeta de la lista, <em>Diseño</em> cambia el de esa lista sin abrir el editor.
+          AX</em>: vale para DLTA y GSM. Todo va en proporción a la etiqueta, así que el diseño sirve con cualquier plantilla de <em>Hoja
+          y logos</em>. En la tarjeta de la lista, <em>Diseño</em> cambia el de esa lista sin abrir el editor.
         </dd>
         <dt>¿Qué es el reporte diario?</dt>
         <dd>
           Desde <a href="#inicio">Inicio</a> → <em>Crear reporte diario</em> eliges un día y descargas el libro de vales de salida y el
           inventario de refaccionamiento <strong>como estaban al cierre de ese día</strong>: el libro llega hasta el último folio de esa
           fecha y el inventario no trae los vales, entradas, conteos ni movimientos posteriores, aunque ya los hayas hecho (las entradas
-          cuentan el día en que se <strong>recibieron</strong>, no el de su vale). Al subirlo,
-          <em>Ya lo subí</em> marca solo los vales hasta ese folio; los posteriores siguen pendientes para el reporte de su día.
+          cuentan el día en que se <strong>recibieron</strong>, no el de su vale). Al subirlo, <em>Ya lo subí</em> marca solo los vales
+          hasta ese folio; los posteriores siguen pendientes para el reporte de su día.
           En <em>Carpetas…</em> fijas dónde va cada uno (el inventario a la carpeta del año y mes del día, el libro de vales a su
           archivo del Escritorio) y <em>Descargar</em> lo guarda ahí sin preguntar; sin carpeta, abre «Guardar como». Si al elegir
           una carpeta no pasa nada, arrástrala desde el Explorador de Windows al recuadro; el <em>Registro de lo que pasó</em> de esa
@@ -152,11 +152,11 @@ export function PaginaAyuda() {
         <dt>¿Cómo concilio contra AX?</dt>
         <dd>
           En <a href="#conciliacion">Conciliación AX</a> importa el reporte de inventario de AX que manda la base (se comparan las
-          partidas con modelo INV). Los bloques del centro son para actuar y la columna <em>Resumen</em> solo informa. En
-          <em>Por resolver → Emparejar con AX</em>, al confirmar se corrige la dimensión / NP de tu inventario a como lo escribe AX (con
-          <em>Deshacer</em>); la siguiente vez empareja solo. Las diferencias que explican los vales salen con sus folios; las demás, como
-          sobrantes o faltantes con su valor. <em>Enviar a la base</em> descarga la solicitud de ajuste (cada fila coloreada según su
-          estado, con su hoja de leyenda y los vales por aplicar). Las cantidades no cambian.
+          partidas con modelo INV). Los bloques del centro son para actuar y la columna <em>Resumen</em> solo informa. En <em>Por
+          resolver → Emparejar con AX</em>, al confirmar se corrige la dimensión / NP de tu inventario a como lo escribe AX
+          (con <em>Deshacer</em>); la siguiente vez empareja solo. Las diferencias que explican los vales salen con sus folios;
+          las demás, como sobrantes o faltantes con su valor. <em>Enviar a la base</em> descarga la solicitud de ajuste (cada fila
+          coloreada según su estado, con su hoja de leyenda y los vales por aplicar). Las cantidades no cambian.
         </dd>
         <dt>AX no trae dimensión de un artículo</dt>
         <dd>
@@ -184,12 +184,12 @@ export function PaginaAyuda() {
         </dd>
         <dt>¿Cómo sé qué vales ya descontó la base en AX?</dt>
         <dd>
-          Importa el archivo de vales que lleva la base (el que trae <em>INV/NINV</em>, <em>TR</em> e <em>IN</em>) en
-          <a href="#conciliacion">Conciliación AX</a> → <em>Importar consumos de la base</em>. Con folio IN / TR la partida ya está en AX
+          Importa el archivo de vales que lleva la base (el que trae <em>INV/NINV</em>, <em>TR</em> e <em>IN</em>)
+          en <a href="#conciliacion">Conciliación AX</a> → <em>Importar consumos de la base</em>. Con folio IN / TR la partida ya está en AX
           (la <em>CANTIDAD</em> de la base es lo aplicado; vacía = todo); lo que <strong>no tiene IN / TR</strong> cuenta como tránsito
           aunque el vale sea anterior al corte; NO INV y CONPROV no se descuentan en AX. La fecha del archivo de la base no importa (uno
-          nuevo reemplaza al anterior); la que importa es la del reporte de AX. En el <a href="#historial">Historial</a> sale la columna
-          <em>AX</em> y el filtro <em>Revisar</em> (sin IN / TR, ya en AX, avisos de la base).
+          nuevo reemplaza al anterior); la que importa es la del reporte de AX. En el <a href="#historial">Historial</a> sale la
+          columna <em>AX</em> y el filtro <em>Revisar</em> (sin IN / TR, ya en AX, avisos de la base).
         </dd>
         <dt>Un vale tiene partidas repetidas</dt>
         <dd>

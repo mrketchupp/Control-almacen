@@ -14,7 +14,7 @@ export function Personalizacion() {
     sesion.almacen.modificar((e) => guardarPersonalizacion(e, sesion.usuario, cambios)).catch((e) => sesion.avisar("error", e.message));
   return html`<${Tarjeta} titulo="Personalización">
     <p class="nota">
-      ${sesion.usuario ? html`Se guarda para <strong>${sesion.usuario}</strong> y se aplica cuando está en turno.` : "Nadie en turno: se guarda para este equipo."}
+      ${sesion.usuario ? html`Se guarda para <strong>${sesion.usuario}</strong> y se aplica cuando está en turno.` : "Nadie en turno: se guarda para este equipo."}${" "}
       Es la misma en DLTA y GSM.
     </p>
     <div class="personalizacion">

@@ -139,8 +139,8 @@ export function PasoDeDondeViene({ datos, alCambiar, faltan = [], marcar = false
           ? html`<label class="casilla aviso-folio">
               <input type="checkbox" checked=${Boolean(datos.folio_repetido)} onChange=${(e) => cambiar({ folio_repetido: e.currentTarget.checked })} />
               <span>
-                El folio ${datos.folio_externo} ya está en la entrada <a href=${`#entrada/${repetida.id}`}>${folioEntrada(repetida.folio)}</a>
-                (recibida el ${fmtFecha(fechaDelDia(repetida))}). Márcalo solo si es <strong>otro vale</strong> con el mismo folio.
+                El folio ${datos.folio_externo} ya está en la entrada <a href=${`#entrada/${repetida.id}`}>${folioEntrada(repetida.folio)}</a> (recibida
+                el ${fmtFecha(fechaDelDia(repetida))}). Márcalo solo si es <strong>otro vale</strong> con el mismo folio.
               </span>
             </label>`
           : null}

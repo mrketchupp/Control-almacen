@@ -365,6 +365,16 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   pérdida; falta el archivo del usuario). Corregido `moverNotas`: el VML de las notas es el de `<legacyDrawing>`
   (`vmlDeNotas`), no el primero de la hoja (podía ser el del logo). Prueba en `exportadores.test.js`
   (`conLogoEnEncabezado`: VML con prefijos `v:` / `x:` como Excel; el de openpyxl usa otros y no se mueve).
+- Ronda 41 (pedido del usuario: auditar y corregir el sistema de diseño): `docs/16-sistema-de-diseno.md` (auditoría
+  48 → 82/100, tokens, componentes y reglas). Tokens al principio de `src/estilos.css`: colores fijos de cada inventario
+  `--dlta*` / `--gsm*` / `--fx*` (`--primario: var(--dlta)`; `:root[data-inventario="GSM"]` lo cambia a `var(--gsm…)` sin
+  repetir el oscuro), `--borde-campo` (orilla de campos a 3:1, una regla base para `input, select, textarea`), `--papel*`,
+  `--velo*` / `--sobre-velo*`, letra `--letra-1…14` (1rem = 15 px), radios `--radio-chico…--radio-pastilla`, sombras
+  `--sombra-flotante` / `-ventana` / `-hoja` / `-aviso`, capas `--capa-*` y `--dur-*`. Botones: `:hover:where(:not(:disabled))`,
+  `boton-peligro` con hover, `.deshabilitado` sin eventos. Puntos de quiebre 899 / 699 (sin 900 / 700 sueltos). Se quitaron 26
+  clases y `--vale-descripcion` sin uso, y se corrigieron 19 textos con palabras pegadas por htm. Prueba
+  `tests/sistemaDiseno.test.js` con `tests/ayudaDiseno.js` (lee el CSS y las plantillas como htm, sin dependencias). Pendiente
+  (§6 de docs/16): avisos con `ok` / `alerta` en lugar de `exito` / `advertencia`, tokens de espacio.
 - Antes de empezar cada fase nueva, confirma que el usuario dio luz verde. Siguiente: F5 piloto en paralelo (ver `docs/08-plan.md`).
 - Formato del estado: `FORMATO_ESTADO = 18` (`src/nucleo/estado.js`, `migrarEstado`; el 18, base oficial: `existencia.dueno`, partidas de baja y el conteo `tipo: "AUDITORIA"`). El 3 agregó el tipo de área y la etapa de perforación; el 4, firmas extra, puesto de autoriza, fotos y quitó el folio mínimo (las áreas se completan leyendo otra vez la plantilla en `Almacen.iniciar`); el 5, `borradores_entrada`, `conteo_en_curso`, `reacomodos` y `alcance` de los conteos; el 6, `cortes_ax`, `equivalencias_ax` y `config.almacen_ax`; el 7, `seguimientos_base` (archivo de vales de la base); el 8, `corte.asignaciones` (vales asignados a faltantes); el 9,
 `config.inventario` (ids de `src/nucleo/inventarios.js`; los estados anteriores usan el inventario predeterminado) y, opcional, `config.vale_impreso` (textos y logos al imprimir); el 10,
@@ -597,6 +607,10 @@ Pendiente: ☐ probar con el corte real del usuario (solo en local) y ajustar el
 - **Textos de la interfaz cortos y de acción** (pedido del usuario, Ronda 36): una línea que diga qué pasa y un botón con
   qué hacer. Sin explicar el porqué ni detalles técnicos: quien usa la herramienta no los lee. Las explicaciones van en
   `docs/`, en el registro o en el diagnóstico. En la conversación con el usuario, también conciso.
+- **Estilos con tokens** (Ronda 41, `docs/16`): colores, letra (`--letra-N`), pesos 400–800, radios, sombras, capas
+  (`--capa-*`) y tiempos con su token; un color nuevo va en el bloque de tokens con su oscuro en las **dos** copias.
+  **Plantillas htm:** no partir la línea junto a una etiqueta o un `${…}` en medio de una frase (htm quita ese espacio:
+  «turno.Es»); partir entre dos palabras o poner `${" "}`. Lo revisa `tests/sistemaDiseno.test.js`.
 - **Idioma:** interfaz, documentación, mensajes de commit y comentarios en español. Nombres del dominio en español (`Vale`, `Existencia`, `Folio`); términos técnicos genéricos pueden ir en inglés.
 - JavaScript moderno (módulos ES), sin TypeScript ni JSX (Preact + `htm`). Dependencias mínimas y sin red.
 - Capas: `nucleo/` no importa de `ui/`, `almacen/`, `importadores/` ni `exportadores/`. Todo lo que no es `ui/` ni `almacen/archivos.js`/`bd.js` debe correr en Node sin navegador.

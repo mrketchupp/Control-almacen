@@ -533,8 +533,8 @@ export function PaginaPrimeraCarga() {
                 ${revision ? html`<${Boton} tipo="texto" onClick=${() => { setRevision(null); ensayar(null); }}>Quitar<//>` : null}
               </div>
               ${revision ? html`<${Aviso} tipo="exito" titulo="Correcciones aplicadas al ensayo">
-                ${r.correcciones.size} partidas corregidas · ${r.eliminar.size} por eliminar · ${r.codigos.size} códigos ·
-                ${r.alias.size} nombres unificados · ${r.normalizaciones.size} valores normalizados
+                ${r.correcciones.size} partidas corregidas · ${r.eliminar.size} por eliminar · ${r.codigos.size} códigos
+                · ${r.alias.size} nombres unificados · ${r.normalizaciones.size} valores normalizados
                 ${r.advertencias.length ? html`<ul>${r.advertencias.map((a) => html`<li>${a}</li>`)}</ul>` : null}
               <//>` : null}
             <//>`
