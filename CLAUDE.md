@@ -375,6 +375,15 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   clases y `--vale-descripcion` sin uso, y se corrigieron 19 textos con palabras pegadas por htm. Prueba
   `tests/sistemaDiseno.test.js` con `tests/ayudaDiseno.js` (lee el CSS y las plantillas como htm, sin dependencias). Pendiente
   (§6 de docs/16): avisos con `ok` / `alerta` en lugar de `exito` / `advertencia`, tokens de espacio.
+- Ronda 42 (pedido del usuario con capturas, §5.2 de docs/14): en `EditarPartidaEntrada` **Listo** va en la cabeza junto
+  a *Cancelar · Esc* (`.panel-editar-botones`: `boton-listo-edicion` relleno, `boton-cancelar-edicion` con orilla) y la
+  cabeza es `sticky` con `top` negativo igual al relleno (−16 px en el panel; −18 px a ≤ 899 px, donde el panel va con
+  `overflow: visible` y se desplaza el área de trabajo); sin pie; *No lleva existencia* antes de las claves. **La
+  descripción sigue al código:** `conCamposEditados` usa la del catálogo si el código está y la escrita solo para un
+  código nuevo; `camposDeLinea` da `descripcion` vacía si el código de la partida está en el catálogo (no se lleva a otro
+  código); `conRenglonExistente` solo conserva la de la partida si es del mismo código. Una partida que ya tenía la de
+  otro código se corrige con *Editar* → *Listo*. Pruebas `materialEntrada.test.js` y Chromium
+  `editarPartidaEntrada.navegador.mjs` (con `CAPTURAS=<carpeta>`: a 1440, 1147 y 820 px).
 - Antes de empezar cada fase nueva, confirma que el usuario dio luz verde. Siguiente: F5 piloto en paralelo (ver `docs/08-plan.md`).
 - Formato del estado: `FORMATO_ESTADO = 18` (`src/nucleo/estado.js`, `migrarEstado`; el 18, base oficial: `existencia.dueno`, partidas de baja y el conteo `tipo: "AUDITORIA"`). El 3 agregó el tipo de área y la etapa de perforación; el 4, firmas extra, puesto de autoriza, fotos y quitó el folio mínimo (las áreas se completan leyendo otra vez la plantilla en `Almacen.iniciar`); el 5, `borradores_entrada`, `conteo_en_curso`, `reacomodos` y `alcance` de los conteos; el 6, `cortes_ax`, `equivalencias_ax` y `config.almacen_ax`; el 7, `seguimientos_base` (archivo de vales de la base); el 8, `corte.asignaciones` (vales asignados a faltantes); el 9,
 `config.inventario` (ids de `src/nucleo/inventarios.js`; los estados anteriores usan el inventario predeterminado) y, opcional, `config.vale_impreso` (textos y logos al imprimir); el 10,

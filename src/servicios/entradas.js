@@ -169,7 +169,8 @@ export function conRenglonExistente(estado, linea, existenciaId, indices = new I
     ...linea,
     ...SIN_DESTINO,
     codigo: v.codigo,
-    descripcion: texto(linea.descripcion) || (indices.articulo(v.codigo)?.descripcion ?? ""),
+    // La descripción de otro código no pasa a esta partida.
+    descripcion: (linea.codigo === v.codigo && texto(linea.descripcion)) || (indices.articulo(v.codigo)?.descripcion ?? ""),
     existencia_id: e.id,
     variante_id: v.id,
     clave: claveDeRenglon(dimensionMostrada(e, v)),

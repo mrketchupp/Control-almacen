@@ -114,14 +114,25 @@ export function identidadDe(linea, indices) {
   return `n:${linea.codigo}|${claveEstricta(linea.dimension)}|${claveEstricta(linea.np)}|${unidad(linea.um)}`;
 }
 
-/** Los campos con que se edita una partida: código, dimensión, NP, U.M. y descripción (la de un código nuevo). */
+/**
+ * Los campos con que se edita una partida: código, dimensión, NP, U.M. y descripción (la de un código nuevo). La de un
+ * código del catálogo es la del código: no se lleva a otro código (vacía).
+ */
 export function camposDeLinea(linea, indices) {
   const variante = varianteDeLinea(linea, indices);
   const existencia = hay(linea.existencia_id) ? indices.existencia(linea.existencia_id) : null;
   const dimension = linea.alta ? texto(linea.dimension) : variante ? texto(existencia?.dimension_hoja ?? variante.dimension) : texto(linea.clave) === "S/D" ? "" : texto(linea.clave);
   const np = linea.alta ? texto(linea.np) : variante ? texto(existencia?.np_hoja ?? variante.np) : texto(linea.np);
   const um = texto(linea.um) || (variante ? texto(variante.um) : "");
-  return { codigo: Number.isInteger(linea.codigo) ? String(linea.codigo) : "", dimension, np, um, descripcion: texto(linea.descripcion), sinExistencia: Boolean(linea.no_inventariado) };
+  const delCatalogo = Number.isInteger(linea.codigo) && Boolean(indices.articulo(linea.codigo));
+  return {
+    codigo: Number.isInteger(linea.codigo) ? String(linea.codigo) : "",
+    dimension,
+    np,
+    um,
+    descripcion: delCatalogo ? "" : texto(linea.descripcion),
+    sinExistencia: Boolean(linea.no_inventariado),
+  };
 }
 
 /** La variante del inventario que se escribe igual (código, dimensión, NP y U.M.); null si no hay. */
@@ -136,12 +147,13 @@ export function varianteEscrita(indices, codigo, { dimension = "", np = "", um =
  * sinExistencia, existenciaId } — `existenciaId` = la fila elegida con «Usar esta» (esa partida del inventario). Si los
  * campos son los de una variante del inventario, esa; si no, una variante nueva con lo escrito. Cantidad, tipo, solicita
  * y O.C. se conservan; si cambió el material, vuelve a «Faltan por acomodar» salvo que la nueva viva en un solo
- * contenedor de su tipo (★). Queda revisada (`dudoso: false`).
+ * contenedor de su tipo (★). Queda revisada (`dudoso: false`). La descripción es la del código si está en el catálogo
+ * (al cambiar el código, cambia con él); la escrita, solo para un código nuevo.
  */
 export function conCamposEditados(estado, linea, campos, { indices = new Indices(estado) } = {}) {
   const codigo = /^\d+$/.test(texto(campos.codigo)) ? Number(texto(campos.codigo)) : null;
   const conserva = { uid: linea.uid, cantidad: linea.cantidad ?? "", lote: linea.lote ?? "", oc: linea.oc ?? "", clase: linea.clase, ia: linea.ia, ia_leyo: linea.ia_leyo, dudoso: false };
-  const descripcion = (texto(campos.descripcion) || indices.articulo(codigo)?.descripcion || "").toUpperCase();
+  const descripcion = (texto(indices.articulo(codigo)?.descripcion) || texto(campos.descripcion)).toUpperCase();
   const base = { ...lineaEntradaVacia(), ...conserva, codigo, descripcion };
   if (codigo === null) return { ...base, clave: claveEscrita(campos.dimension), np: texto(campos.np).toUpperCase(), um: unidad(campos.um) };
   if (campos.sinExistencia) return { ...entradaSinExistencia({ ...base, um: unidad(campos.um) }), clave: claveEscrita(campos.dimension) || "S/D" };

@@ -11171,10 +11171,16 @@ kbd.tecla {
   border: 2px solid var(--primario);
 }
 
+/* Fija arriba del panel: «Listo» y «Cancelar · Esc» siempre a la vista, aunque la lista de claves sea larga. El
+   `top` negativo es el relleno del panel: así queda pegada a su orilla, sin dejar ver lo que pasa por detrás. */
 .panel-editar-cabeza {
+  position: sticky;
+  top: -16px;
+  z-index: var(--capa-pegajosa);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
   margin: -16px -18px 0;
   padding: 12px 16px;
   border-radius: var(--radio-medio) var(--radio-medio) 0 0;
@@ -11184,7 +11190,7 @@ kbd.tecla {
 
 .panel-editar-titulo {
   display: flex;
-  flex: 1;
+  flex: 1 1 150px;
   flex-direction: column;
   min-width: 0;
   font-size: var(--letra-5);
@@ -11196,8 +11202,37 @@ kbd.tecla {
   white-space: nowrap;
 }
 
-.panel-editar-cabeza .boton {
+.panel-editar-botones {
+  display: flex;
   flex: none;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Sobre el color de la cabeza: «Listo» relleno (la acción principal) y «Cancelar» solo con orilla. */
+.panel-editar-cabeza .boton:focus-visible {
+  outline-color: var(--sobre-primario);
+}
+
+.boton-cancelar-edicion {
+  border-color: color-mix(in srgb, var(--sobre-primario) 55%, transparent);
+  background: transparent;
+  color: var(--sobre-primario);
+}
+
+.boton-cancelar-edicion:hover:where(:not(:disabled)) {
+  background: color-mix(in srgb, var(--sobre-primario) 14%, transparent);
+}
+
+.boton-listo-edicion {
+  border-color: var(--sobre-primario);
+  background: var(--sobre-primario);
+  color: var(--primario);
+  font-weight: 700;
+}
+
+.boton-listo-edicion:hover:where(:not(:disabled)) {
+  background: color-mix(in srgb, var(--sobre-primario) 88%, var(--primario));
 }
 
 .campos-editar {
@@ -11270,12 +11305,6 @@ kbd.tecla {
   color: var(--primario);
   font-size: var(--letra-3);
   font-weight: 700;
-}
-
-.panel-editar-pie {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: auto;
 }
 
 /* ---------- paso 3 · Acomodo (§6): 60 % lo que se marca · 40 % contenedores */
@@ -11811,6 +11840,16 @@ kbd.tecla {
 
   .lista-entrada-cuerpo {
     overflow: visible;
+  }
+
+  /* Sin alto fijo el panel no se desplaza solo: así su cabeza se queda arriba al desplazar la página (pegada a la
+     orilla del área de trabajo, que aquí tiene 18 px de relleno). */
+  .panel-editar-entrada {
+    overflow: visible;
+  }
+
+  .panel-editar-cabeza {
+    top: -18px;
   }
 
   .lista-entrada-pie {

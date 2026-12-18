@@ -192,7 +192,7 @@ function Parecida({ l, n, estado, indices, alReemplazar }) {
 /**
  * *Editando la partida N* (§5.2): código, dimensión, NP y U.M.; las claves con existencia de ese código («Actual» la de
  * la partida, «Usar esta» las demás) y, si lo escrito no está, la variante nueva. «Listo» guarda; «Cancelar · Esc»
- * deja la partida como estaba.
+ * deja la partida como estaba. Los dos van en la cabeza, que no se va al desplazar la lista de claves (puede ser larga).
  */
 function EditarPartidaEntrada({ linea, n, estado, indices, saldos, alListo, alCancelar, alDescripcion }) {
   const [campos, setCampos] = useState(() => camposDeLinea(linea, indices));
@@ -226,7 +226,12 @@ function EditarPartidaEntrada({ linea, n, estado, indices, saldos, alListo, alCa
     <header class="panel-editar-cabeza">
       <${Icono} nombre="lapiz" tam=${18} />
       <span class="panel-editar-titulo"><strong>Editando la partida ${n}</strong><span>${quien}</span></span>
-      <button type="button" class="boton boton-secundario boton-chico" onClick=${alCancelar}>Cancelar · Esc</button>
+      <span class="panel-editar-botones">
+        <button type="button" class="boton boton-chico boton-cancelar-edicion" onClick=${alCancelar}>Cancelar · Esc</button>
+        <button type="button" class="boton boton-chico boton-listo-edicion" aria-keyshortcuts="Enter" onClick=${listo}>
+          <${Icono} nombre="ok" tam=${16} />Listo
+        </button>
+      </span>
     </header>
     <div class="campos-editar">
       <label class="campo campo-grande campo-codigo-editar">
@@ -252,6 +257,10 @@ function EditarPartidaEntrada({ linea, n, estado, indices, saldos, alListo, alCa
           <input id="editar-descripcion" value=${campos.descripcion} autocomplete="off" onInput=${(e) => setCampos((c) => ({ ...c, descripcion: e.currentTarget.value.toUpperCase() }))} />
         </label>`
       : null}
+    <label class="casilla">
+      <input type="checkbox" checked=${campos.sinExistencia} onChange=${(e) => setCampos((c) => ({ ...c, sinExistencia: e.currentTarget.checked }))} />
+      <span>No lleva existencia (diésel, gases): no suma al inventario</span>
+    </label>
     ${codigo !== null
       ? html`<div class="claves-codigo">
           <div class="claves-codigo-titulo">
@@ -280,14 +289,7 @@ function EditarPartidaEntrada({ linea, n, estado, indices, saldos, alListo, alCa
           </ul>
         </div>`
       : html`<p class="falta">Escribe el código del material.</p>`}
-    <label class="casilla">
-      <input type="checkbox" checked=${campos.sinExistencia} onChange=${(e) => setCampos((c) => ({ ...c, sinExistencia: e.currentTarget.checked }))} />
-      <span>No lleva existencia (diésel, gases): no suma al inventario</span>
-    </label>
     <p class="nota">Cantidad, tipo, solicita y O.C. se conservan; esos se cambian directo en la tarjeta.</p>
-    <div class="panel-editar-pie">
-      <${Boton} tipo="primario" tamano="grande" onClick=${listo}>Listo<//>
-    </div>
   </section>`;
 }
 

@@ -124,10 +124,15 @@ Dos columnas, como en salida pero con las proporciones al revés, porque cada pa
 ### 5.2 Editar una partida (lienzo «E2b»)
 
 - ✎ en una tarjeta → la tarjeta lleva **contorno azul grueso** y la etiqueta **«Editando»** encima (`aria-current`).
-- El panel *Agregar partidas* se cambia por **«Editando la partida N»** (cabeza azul, botón **Cancelar · Esc**):
-  campos Código, Dimensión, NP y U.M., y debajo las claves con existencia de ese código (la actual con «Actual», las
-  demás con **Usar esta**) y, si aplica, la variante nueva como opción aparte. **Listo** guarda y regresa al modo de
-  agregar.
+- El panel *Agregar partidas* se cambia por **«Editando la partida N»** (cabeza azul con **Cancelar · Esc** y
+  **Listo**): campos Código, Dimensión, NP y U.M., la casilla *No lleva existencia* y debajo las claves con existencia
+  de ese código (la actual con «Actual», las demás con **Usar esta**) y, si aplica, la variante nueva como opción
+  aparte. **Listo** guarda y regresa al modo de agregar.
+- Ronda 42 (pedido del usuario): **Listo** va arriba junto a **Cancelar · Esc** y la cabeza se queda fija al desplazar
+  la lista de claves (un código puede tener muchas); antes había que bajar hasta el final para llegar a **Listo**.
+- La descripción es la del código: al corregir el código (p. ej., Copilot recorrió los códigos de unas partidas), la
+  partida toma la del código nuevo. Solo un código que no está en el catálogo lleva la descripción escrita, que empieza
+  vacía si la partida venía de un código del catálogo.
 - Cantidad, tipo, solicita y O.C. no pasan por este panel: se editan directo en la tarjeta.
 
 ## 6. Paso 3 · Acomodo (lienzo «E3» y «E3 · contenedor #2 elegido»)

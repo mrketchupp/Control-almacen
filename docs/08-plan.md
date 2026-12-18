@@ -319,6 +319,12 @@ Criterios de aceptación (✔ = verificado por el desarrollo; ☐ = lo verifica 
 3. Al cerrar la fase: `ControlAlmacen.html` nuevo + notas de versión + lista de verificación de aceptación para el usuario.
 4. Los datos del usuario pasan de una versión a otra sin hacer nada: se quedan en su navegador (y en sus respaldos).
 
+**Ronda 42 — editar una partida de la entrada (pedido del usuario, con capturas).** *Listo* va arriba junto a
+*Cancelar · Esc*, en la cabeza del panel, que se queda fija al desplazar la lista de claves; *No lleva existencia* pasa
+antes de la lista. Al corregir el código de una partida, la tarjeta toma la descripción del código nuevo (antes se
+quedaba la del código anterior). Una partida que ya había quedado así se corrige con *Editar* → *Listo*.
+Pruebas `materialEntrada.test.js` y Chromium `editarPartidaEntrada.navegador.mjs`. **Aplicado.**
+
 **Ronda 41 — sistema de diseño (auditoría y correcciones).** Con la skill de diseño: auditoría de `src/estilos.css` y
 `src/ui/` (48 → 82/100) y correcciones sin cambiar cómo se ven las pantallas: tokens de color, letra, radios, sombras,
 capas y movimiento; orilla de los campos visible (3:1); botones deshabilitados y de peligro; 26 clases sin uso; textos con

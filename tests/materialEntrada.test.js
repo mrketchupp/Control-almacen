@@ -149,6 +149,29 @@ test("editar una partida (§5.2): la variante que se escribe igual, una nueva o 
   assert.equal(acomodoDe(estado, sin, { indices }).estado, "sin_existencia");
 });
 
+test("editar el código (Copilot recorrió los códigos): la partida toma la descripción del código nuevo", () => {
+  const { estado, indices, partida } = preparar();
+  // Copilot puso el 706 (SELLOS) a unos tornillos; se corrige a 703 (TORNILLOS). Cantidad, solicita y O.C. se quedan.
+  const sellos = { ...partidaDesdeResultado(estado, { tipo: "existencia", id: partida(706).id }, { indices }), cantidad: "4", lote: "J. PEREZ", oc: "OC-71" };
+  assert.equal(sellos.descripcion, "SELLOS");
+  const campos = camposDeLinea(sellos, indices);
+  assert.equal(campos.descripcion, "", "la descripción de un código del catálogo no viaja a otro código");
+  const tornillos = conCamposEditados(estado, sellos, { ...campos, codigo: "703", dimension: "" }, { indices });
+  assert.deepEqual([tornillos.codigo, tornillos.descripcion, tornillos.cantidad, tornillos.lote, tornillos.oc], [703, "TORNILLOS", "4", "J. PEREZ", "OC-71"]);
+  // Con «Usar esta» en una clave de otro código.
+  const baleros = conCamposEditados(estado, sellos, { ...campos, codigo: "701", existenciaId: partida(701, "6205-2Z").id }, { indices });
+  assert.deepEqual([baleros.codigo, baleros.descripcion], [701, "BALEROS"]);
+  // La partida que ya había quedado con la descripción del código anterior se corrige con solo «Listo».
+  const vieja = { ...baleros, descripcion: "SELLOS" };
+  assert.equal(conCamposEditados(estado, vieja, camposDeLinea(vieja, indices), { indices }).descripcion, "BALEROS");
+  assert.equal(en.conRenglonExistente(estado, { ...en.lineaEntradaVacia(), codigo: 706, descripcion: "SELLOS" }, partida(701, "6205-2Z").id, indices).descripcion, "BALEROS");
+  // A un código que no está: sin la descripción del anterior (se escribe). Entre códigos nuevos, la escrita se queda.
+  const nuevo = conCamposEditados(estado, sellos, { ...campos, codigo: "9901" }, { indices });
+  assert.deepEqual([nuevo.codigo, nuevo.descripcion], [9901, ""]);
+  const escrita = { ...nuevo, descripcion: "TORNILLO HEX" };
+  assert.equal(conCamposEditados(estado, escrita, { ...camposDeLinea(escrita, indices), codigo: "9902" }, { indices }).descripcion, "TORNILLO HEX");
+});
+
 test("variante nueva parecida a una del inventario (RF-33): «¿Es la misma que…?» y «Usar esa»", () => {
   const { estado, indices } = preparar();
   const escrita = partidaDesdeResultado(estado, { tipo: "clave", codigo: 701, descripcion: "BALEROS", clave: "6205-2ZZ" }, { indices });
