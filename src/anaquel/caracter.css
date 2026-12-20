@@ -1,0 +1,144 @@
+/* ================================================================ Anaquel · capa CARÁCTER
+   Lo único que cambia entre temas: colores de claro y oscuro, de cada inventario (DLTA azul, GSM morado, FX verde
+   azulado) y la letra de los títulos. tests/sistemaDiseno.test.js comprueba el contraste de cada par en los cuatro
+   temas (DLTA y GSM, claro y oscuro). El oscuro va dos veces a propósito (por elección, data-tema="oscuro", y como
+   Windows si no eligió claro): la prueba exige que las dos copias digan lo mismo. */
+
+:root {
+  /* Color de cada inventario. Fijo: la pastilla DLTA es azul aunque esté abierto GSM (ver data-inventario abajo). */
+  --dlta: #1f4e8c;
+  --dlta-hover: #183f72;
+  --dlta-suave: #e6eef8;
+  --sobre-dlta: #fff;
+  --gsm: #6b3fa0;
+  --gsm-hover: #573285;
+  --gsm-suave: #f1eafa;
+  --sobre-gsm: #fff;
+  --fx: #0f766e; /* material de FX dentro de GSM: verde azulado para distinguirlo del morado */
+  --fx-suave: #e3f4f1;
+
+  --fondo: #f4f6f9;
+  --superficie: #ffffff;
+  --superficie-2: #f8fafc;
+  --borde: #dde3ea; /* separadores y orillas de tarjetas */
+  --borde-campo: #808e9e; /* orilla de lo que se escribe: 3:1 sobre superficie y fondo (WCAG 1.4.11) */
+  --texto: #1c2733;
+  --texto-suave: #5b6b7c;
+  --primario: var(--dlta);
+  --primario-hover: var(--dlta-hover);
+  --primario-suave: var(--dlta-suave);
+  --sobre-primario: var(--sobre-dlta); /* texto sobre fondos del color principal */
+  --sobre-intenso: #fff; /* texto sobre fondos rojo, verde o ámbar */
+  --ok: #1d7a46;
+  --ok-suave: #e5f4ea;
+  --alerta: #a15c00;
+  --alerta-suave: #fff4e0;
+  --error: #b42318;
+  --error-suave: #fdecea;
+  --neutro-suave: #eef1f5;
+  --vale-cabecera: #fff1a8;
+  --vale-cabecera-texto: #3d3200;
+
+  /* Papel: vales, etiquetas y logos se ven blancos como impresos, también en oscuro. */
+  --papel: #fff;
+  --papel-tenue: #eef1f5;
+  --sobre-papel-suave: #5b6b7c;
+
+  /* Velos detrás de ventanas y vistas a pantalla completa, y lo que va encima de ellos. */
+  --velo-suave: rgba(15, 22, 32, 0.35);
+  --velo: rgba(10, 16, 24, 0.45);
+  --velo-vista: rgba(15, 22, 32, 0.82);
+  --velo-denso: rgba(15, 22, 32, 0.92);
+  --sobre-velo: #fff;
+  --sobre-velo-suave: #c9d3de;
+
+  /* Anillo de foco (3:1 sobre fondo y superficie: WCAG 1.4.11). */
+  --foco: var(--primario);
+
+  /* Letra de los títulos: la de pantalla de Windows 11 si está instalada (la página no descarga letras). */
+  --fuente-titulos: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+
+/* Oscuro: por elección (Ajustes → Personalización) o como Windows si no eligió claro. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    --dlta: #6ea3e8;
+    --dlta-hover: #8bb7f0;
+    --dlta-suave: #1d3150;
+    --sobre-dlta: #0b1a2e;
+    --gsm: #b99df0;
+    --gsm-hover: #cbb6f5;
+    --gsm-suave: #2c2240;
+    --sobre-gsm: #1a1030;
+    --fx: #5fd3c4;
+    --fx-suave: #143430;
+    --fondo: #0f1620;
+    --superficie: #17212d;
+    --superficie-2: #1c2836;
+    --borde: #2c3a4b;
+    --borde-campo: #687a90;
+    --texto: #e3e9f0;
+    --texto-suave: #9aabbd;
+    --sobre-intenso: #12161c;
+    --ok: #5cc98a;
+    --ok-suave: #173526;
+    --alerta: #f0b35a;
+    --alerta-suave: #3a2c14;
+    --error: #f27b70;
+    --error-suave: #3d1d1b;
+    --neutro-suave: #243243;
+    --vale-cabecera: #4a4315;
+    --vale-cabecera-texto: #fff4c2;
+    color-scheme: dark;
+  }
+}
+
+:root[data-tema="oscuro"] {
+  --dlta: #6ea3e8;
+  --dlta-hover: #8bb7f0;
+  --dlta-suave: #1d3150;
+  --sobre-dlta: #0b1a2e;
+  --gsm: #b99df0;
+  --gsm-hover: #cbb6f5;
+  --gsm-suave: #2c2240;
+  --sobre-gsm: #1a1030;
+  --fx: #5fd3c4;
+  --fx-suave: #143430;
+  --fondo: #0f1620;
+  --superficie: #17212d;
+  --superficie-2: #1c2836;
+  --borde: #2c3a4b;
+  --borde-campo: #687a90;
+  --texto: #e3e9f0;
+  --texto-suave: #9aabbd;
+  --sobre-intenso: #12161c;
+  --ok: #5cc98a;
+  --ok-suave: #173526;
+  --alerta: #f0b35a;
+  --alerta-suave: #3a2c14;
+  --error: #f27b70;
+  --error-suave: #3d1d1b;
+  --neutro-suave: #243243;
+  --vale-cabecera: #4a4315;
+  --vale-cabecera-texto: #fff4c2;
+  color-scheme: dark;
+}
+
+/* ---------------------------------------------------------------- inventario (DLTA / GSM, rondas 17 y 18)
+   Cada inventario con su color en toda la interfaz (botones, enlaces, menú, pestañas, foco) además de la
+   franja de la cabecera, el logo y el selector: así siempre se sabe en cuál estás. DLTA conserva el azul
+   de siempre; en GSM el color principal es morado (claro y oscuro salen de --gsm, arriba). */
+
+:root {
+  --inventario: var(--primario);
+  --inventario-suave: var(--primario-suave);
+  --sobre-inventario: var(--sobre-primario);
+}
+
+:root[data-inventario="GSM"] {
+  --primario: var(--gsm);
+  --primario-hover: var(--gsm-hover);
+  --primario-suave: var(--gsm-suave);
+  --sobre-primario: var(--sobre-gsm);
+}

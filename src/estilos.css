@@ -1,230 +1,5 @@
-/* ---------------------------------------------------------------- sistema de diseño (Ronda 41, docs/16)
-   Todo color, tamaño de letra, radio, sombra, capa y duración sale de estos tokens; tests/sistemaDiseno.test.js lo
-   revisa. El oscuro va dos veces a propósito (por elección, data-tema="oscuro", y como Windows si no eligió claro):
-   la prueba exige que las dos copias digan lo mismo. */
-
-:root {
-  /* Color de cada inventario. Fijo: la pastilla DLTA es azul aunque esté abierto GSM (ver data-inventario abajo). */
-  --dlta: #1f4e8c;
-  --dlta-hover: #183f72;
-  --dlta-suave: #e6eef8;
-  --sobre-dlta: #fff;
-  --gsm: #6b3fa0;
-  --gsm-hover: #573285;
-  --gsm-suave: #f1eafa;
-  --sobre-gsm: #fff;
-  --fx: #0f766e; /* material de FX dentro de GSM: verde azulado para distinguirlo del morado */
-  --fx-suave: #e3f4f1;
-
-  --fondo: #f4f6f9;
-  --superficie: #ffffff;
-  --superficie-2: #f8fafc;
-  --borde: #dde3ea; /* separadores y orillas de tarjetas */
-  --borde-campo: #808e9e; /* orilla de lo que se escribe: 3:1 sobre superficie y fondo (WCAG 1.4.11) */
-  --texto: #1c2733;
-  --texto-suave: #5b6b7c;
-  --primario: var(--dlta);
-  --primario-hover: var(--dlta-hover);
-  --primario-suave: var(--dlta-suave);
-  --sobre-primario: var(--sobre-dlta); /* texto sobre fondos del color principal */
-  --sobre-intenso: #fff; /* texto sobre fondos rojo, verde o ámbar */
-  --ok: #1d7a46;
-  --ok-suave: #e5f4ea;
-  --alerta: #a15c00;
-  --alerta-suave: #fff4e0;
-  --error: #b42318;
-  --error-suave: #fdecea;
-  --neutro-suave: #eef1f5;
-  --vale-cabecera: #fff1a8;
-  --vale-cabecera-texto: #3d3200;
-
-  /* Papel: vales, etiquetas y logos se ven blancos como impresos, también en oscuro. */
-  --papel: #fff;
-  --papel-tenue: #eef1f5;
-  --sobre-papel-suave: #5b6b7c;
-
-  /* Velos detrás de ventanas y vistas a pantalla completa, y lo que va encima de ellos. */
-  --velo-suave: rgba(15, 22, 32, 0.35);
-  --velo: rgba(10, 16, 24, 0.45);
-  --velo-vista: rgba(15, 22, 32, 0.82);
-  --velo-denso: rgba(15, 22, 32, 0.92);
-  --sobre-velo: #fff;
-  --sobre-velo-suave: #c9d3de;
-
-  /* Letra (1rem = 15 px): 1 = 10.5 px … 8 = 15 px (normal) … 14 = 28.5 px. */
-  --letra-1: 0.7rem;
-  --letra-2: 0.75rem;
-  --letra-3: 0.8rem;
-  --letra-4: 0.85rem;
-  --letra-5: 0.875rem;
-  --letra-6: 0.9rem;
-  --letra-7: 0.95rem;
-  --letra-8: 1rem;
-  --letra-9: 1.05rem;
-  --letra-10: 1.1rem;
-  --letra-11: 1.25rem;
-  --letra-12: 1.5rem;
-  --letra-13: 1.6rem;
-  --letra-14: 1.9rem;
-  --fuente: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
-  --mono: "Cascadia Mono", Consolas, "Courier New", monospace;
-
-  /* Radios */
-  --radio-chico: 4px;
-  --radio-control: 6px; /* botones y campos */
-  --radio: 8px; /* tarjetas, avisos, listas */
-  --radio-medio: 10px;
-  --radio-grande: 12px;
-  --radio-ventana: 14px;
-  --radio-pastilla: 999px;
-
-  /* Sombras: tarjeta, lo que flota (listas, menús), ventanas, hojas sobre el velo y avisos. */
-  --sombra: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
-  --sombra-flotante: 0 10px 28px rgba(0, 0, 0, 0.18);
-  --sombra-ventana: 0 24px 64px rgba(0, 0, 0, 0.28);
-  --sombra-hoja: 0 6px 24px rgba(0, 0, 0, 0.35);
-  --sombra-aviso: 0 12px 32px rgba(16, 24, 40, 0.22), 0 2px 6px rgba(16, 24, 40, 0.1);
-
-  /* Capas (z-index), de abajo hacia arriba. */
-  --capa-pegajosa: 2;
-  --capa-desplegable: 15;
-  --capa-cabecera: 20;
-  --capa-panel: 30;
-  --capa-vista: 45;
-  --capa-ventana: 60;
-  --capa-avisos: 70;
-  --capa-ocupado: 80;
-  --capa-menu: 100;
-
-  --dur-corta: 0.15s;
-  --dur-media: 0.22s;
-  color-scheme: light;
-}
-
-/* Oscuro: por elección (Ajustes → Personalización) o como Windows si no eligió claro. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-tema="claro"]) {
-    --dlta: #6ea3e8;
-    --dlta-hover: #8bb7f0;
-    --dlta-suave: #1d3150;
-    --sobre-dlta: #0b1a2e;
-    --gsm: #b99df0;
-    --gsm-hover: #cbb6f5;
-    --gsm-suave: #2c2240;
-    --sobre-gsm: #1a1030;
-    --fx: #5fd3c4;
-    --fx-suave: #143430;
-    --fondo: #0f1620;
-    --superficie: #17212d;
-    --superficie-2: #1c2836;
-    --borde: #2c3a4b;
-    --borde-campo: #687a90;
-    --texto: #e3e9f0;
-    --texto-suave: #9aabbd;
-    --sobre-intenso: #12161c;
-    --ok: #5cc98a;
-    --ok-suave: #173526;
-    --alerta: #f0b35a;
-    --alerta-suave: #3a2c14;
-    --error: #f27b70;
-    --error-suave: #3d1d1b;
-    --neutro-suave: #243243;
-    --vale-cabecera: #4a4315;
-    --vale-cabecera-texto: #fff4c2;
-    color-scheme: dark;
-  }
-}
-
-:root[data-tema="oscuro"] {
-  --dlta: #6ea3e8;
-  --dlta-hover: #8bb7f0;
-  --dlta-suave: #1d3150;
-  --sobre-dlta: #0b1a2e;
-  --gsm: #b99df0;
-  --gsm-hover: #cbb6f5;
-  --gsm-suave: #2c2240;
-  --sobre-gsm: #1a1030;
-  --fx: #5fd3c4;
-  --fx-suave: #143430;
-  --fondo: #0f1620;
-  --superficie: #17212d;
-  --superficie-2: #1c2836;
-  --borde: #2c3a4b;
-  --borde-campo: #687a90;
-  --texto: #e3e9f0;
-  --texto-suave: #9aabbd;
-  --sobre-intenso: #12161c;
-  --ok: #5cc98a;
-  --ok-suave: #173526;
-  --alerta: #f0b35a;
-  --alerta-suave: #3a2c14;
-  --error: #f27b70;
-  --error-suave: #3d1d1b;
-  --neutro-suave: #243243;
-  --vale-cabecera: #4a4315;
-  --vale-cabecera-texto: #fff4c2;
-  color-scheme: dark;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-  background: var(--fondo);
-  color: var(--texto);
-  font-family: var(--fuente);
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-a {
-  color: var(--primario);
-}
-
-code {
-  font-family: var(--mono);
-  font-size: 0.9em;
-  background: var(--superficie-2);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-chico);
-  padding: 0 4px;
-}
-
-h1 {
-  font-size: var(--letra-12);
-  margin: 0 0 16px;
-}
-
-h2 {
-  font-size: var(--letra-10);
-  margin: 0;
-}
-
-h3 {
-  font-size: var(--letra-8);
-  margin: 20px 0 8px;
-}
-
-/* ---------------------------------------------------------------- inventario (DLTA / GSM, rondas 17 y 18)
-   Cada inventario con su color en toda la interfaz (botones, enlaces, menú, pestañas, foco) además de la
-   franja de la cabecera, el logo y el selector: así siempre se sabe en cuál estás. DLTA conserva el azul
-   de siempre; en GSM el color principal es morado (claro y oscuro salen de --gsm, arriba). */
-
-:root {
-  --inventario: var(--primario);
-  --inventario-suave: var(--primario-suave);
-  --sobre-inventario: var(--sobre-primario);
-}
-
-:root[data-inventario="GSM"] {
-  --primario: var(--gsm);
-  --primario-hover: var(--gsm-hover);
-  --primario-suave: var(--gsm-suave);
-  --sobre-primario: var(--sobre-gsm);
-}
+/* ================================================================ Pantallas
+   Tokens y piezas: src/anaquel/ (docs/sistema-de-diseno/README.md). Aquí solo el acomodo de cada pantalla. */
 
 /* ---------------------------------------------------------------- marco */
 
@@ -668,7 +443,7 @@ body:has(.marco) {
 
 @keyframes nav-encima {
   from {
-    transform: translateX(-24px);
+    transform: translateX(calc(-24px * var(--mov-factor)));
     opacity: 0;
   }
 }
@@ -754,18 +529,6 @@ body:has(.marco) {
 
 .boton:active:not(:disabled) {
   transform: scale(0.97);
-}
-
-/* Todo lo que se puede usar con teclado muestra dónde está el foco. */
-.boton:focus-visible,
-button:focus-visible,
-select:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-summary:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--primario);
-  outline-offset: 2px;
 }
 
 .boton-primario {
@@ -1455,7 +1218,7 @@ body.con-ventana .toast-hueco.saliendo .toast {
 
 @keyframes girar {
   to {
-    transform: rotate(360deg);
+    transform: rotate(calc(360deg * var(--mov-factor)));
   }
 }
 
@@ -1557,7 +1320,7 @@ body.con-ventana .toast-hueco.saliendo .toast {
 
 @keyframes arranque-giro {
   to {
-    transform: rotate(360deg);
+    transform: rotate(calc(360deg * var(--mov-factor)));
   }
 }
 
@@ -3627,28 +3390,28 @@ body.con-ventana {
 @keyframes subir {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
+    transform: translateY(calc(12px * var(--mov-factor))) scale(calc(1 - 0.02 * var(--mov-factor)));
   }
 }
 
 @keyframes desplegar {
   from {
     opacity: 0;
-    transform: translateY(-4px) scaleY(0.97);
+    transform: translateY(calc(-4px * var(--mov-factor))) scaleY(calc(1 - 0.03 * var(--mov-factor)));
   }
 }
 
 @keyframes toast-arriba {
   from {
     opacity: 0;
-    transform: translateY(-28px) scale(0.96);
+    transform: translateY(calc(-28px * var(--mov-factor))) scale(calc(1 - 0.04 * var(--mov-factor)));
   }
 }
 
 @keyframes toast-abajo {
   from {
     opacity: 0;
-    transform: translateY(28px) scale(0.96);
+    transform: translateY(calc(28px * var(--mov-factor))) scale(calc(1 - 0.04 * var(--mov-factor)));
   }
 }
 
@@ -3656,14 +3419,14 @@ body.con-ventana {
 @keyframes toast-sale-arriba {
   to {
     opacity: 0;
-    transform: translateY(-14px) scale(0.94);
+    transform: translateY(calc(-14px * var(--mov-factor))) scale(calc(1 - 0.06 * var(--mov-factor)));
   }
 }
 
 @keyframes toast-sale-abajo {
   to {
     opacity: 0;
-    transform: translateY(14px) scale(0.94);
+    transform: translateY(calc(14px * var(--mov-factor))) scale(calc(1 - 0.06 * var(--mov-factor)));
   }
 }
 
@@ -3696,24 +3459,6 @@ body.con-ventana .toast {
 
 .bento-celda:nth-child(n + 5) {
   animation-delay: 120ms;
-}
-
-/* Sin animaciones: por elección o porque Windows pide reducir el movimiento. */
-:root[data-animaciones="no"] *,
-:root[data-animaciones="no"] *::before,
-:root[data-animaciones="no"] *::after {
-  animation: none !important;
-  transition: none !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-delay: 0s !important;
-    transition-duration: 0.01ms !important;
-  }
 }
 
 /* ---------------------------------------------------------------- personalización */
@@ -3781,7 +3526,7 @@ body.con-ventana .toast {
 @keyframes irse {
   to {
     opacity: 0;
-    transform: translateY(-16px) scale(0.985);
+    transform: translateY(calc(-16px * var(--mov-factor))) scale(calc(1 - 0.015 * var(--mov-factor)));
   }
 }
 
@@ -3802,7 +3547,7 @@ body.con-ventana .toast {
 @keyframes bajar {
   to {
     opacity: 0;
-    transform: translateY(14px) scale(0.98);
+    transform: translateY(calc(14px * var(--mov-factor))) scale(calc(1 - 0.02 * var(--mov-factor)));
   }
 }
 
@@ -3847,7 +3592,7 @@ body.con-ventana .toast {
 
 @keyframes rebote {
   from {
-    transform: scale(0.3);
+    transform: scale(calc(1 - 0.7 * var(--mov-factor)));
     opacity: 0;
   }
 }
@@ -5767,13 +5512,13 @@ button.mosaico:hover .mosaico-abrir {
 
 @keyframes edd-sacudir {
   20% {
-    transform: translateX(-5px);
+    transform: translateX(calc(-5px * var(--mov-factor)));
   }
   50% {
-    transform: translateX(4px);
+    transform: translateX(calc(4px * var(--mov-factor)));
   }
   80% {
-    transform: translateX(-2px);
+    transform: translateX(calc(-2px * var(--mov-factor)));
   }
 }
 
@@ -6632,7 +6377,7 @@ button.mosaico:hover .mosaico-abrir {
 
 @keyframes carga-entra {
   from {
-    transform: translateY(8px);
+    transform: translateY(calc(8px * var(--mov-factor)));
     opacity: 0;
   }
 }
@@ -6728,7 +6473,7 @@ button.mosaico:hover .mosaico-abrir {
   min-height: 200px;
   padding: 26px 24px;
   border: 1px solid var(--borde);
-  border-radius: 16px;
+  border-radius: var(--esquina-l);
   background: var(--superficie);
   box-shadow: var(--sombra);
   color: var(--texto);
@@ -7360,7 +7105,7 @@ button.mosaico:hover .mosaico-abrir {
 @keyframes ilus-latido {
   50% {
     opacity: 0.25;
-    transform: scale(1.08);
+    transform: scale(calc(1 - -0.08 * var(--mov-factor)));
   }
 }
 
@@ -7460,7 +7205,7 @@ button.mosaico:hover .mosaico-abrir {
 
 @keyframes ilus-gira {
   to {
-    transform: rotate(360deg);
+    transform: rotate(calc(360deg * var(--mov-factor)));
   }
 }
 
@@ -10133,7 +9878,7 @@ kbd.tecla {
   min-height: 210px;
   padding: 14px;
   border: 2px dashed color-mix(in srgb, var(--frasco) 55%, var(--borde));
-  border-radius: 26px 26px 16px 16px;
+  border-radius: 26px 26px var(--esquina-l) var(--esquina-l);
   background: color-mix(in srgb, var(--frasco-suave) 75%, var(--superficie));
   transition: border-color var(--dur-corta) ease, box-shadow var(--dur-corta) ease;
 }

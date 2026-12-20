@@ -9,6 +9,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { cssCompleto } from "./hojas.mjs";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const paquete = JSON.parse(await readFile(join(raiz, "package.json"), "utf8"));
@@ -30,7 +31,7 @@ const resultado = await build({
 // Un <script> en línea no puede contener "</script" ni "<!--".
 const js = resultado.outputFiles[0].text.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--");
 const hash = `sha256-${createHash("sha256").update(js, "utf8").digest("base64")}`;
-const css = await readFile(join(raiz, "src/estilos.css"), "utf8");
+const css = cssCompleto(raiz);
 
 const licencias = [];
 for (const [nombre, archivo] of [

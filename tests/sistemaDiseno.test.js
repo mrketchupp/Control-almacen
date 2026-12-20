@@ -1,16 +1,19 @@
-// Ronda 41: el sistema de diseño (docs/16-sistema-de-diseno.md) se cumple en src/estilos.css y en las plantillas de la
-// interfaz. Si una prueba falla, usa el token que corresponde o, si de verdad hace falta uno nuevo, agrégalo en el bloque
-// de tokens y en docs/16.
+// Ronda 41 y Ronda 44: el sistema de diseño (Anaquel, docs/sistema-de-diseno/README.md) se cumple en todas las hojas de
+// estilo (scripts/hojas.mjs) y en las plantillas de la interfaz. Si una prueba falla, usa el token que corresponde o, si de
+// verdad hace falta uno nuevo, agrégalo en src/anaquel/ y en el README del sistema.
 
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { HOJAS, cssCompleto } from "../scripts/hojas.mjs";
 import { palabrasPegadas, plantillasHtml, reglasCss } from "./ayudaDiseno.js";
 
 const RAIZ = new URL("../", import.meta.url).pathname;
-const CSS = readFileSync(join(RAIZ, "src/estilos.css"), "utf8");
+const CSS = cssCompleto(RAIZ);
 const REGLAS = reglasCss(CSS);
+// Las escalas de la capa base están completas aunque alguna medida no se use todavía.
+const DE_LA_BASE = new Set(reglasCss(readFileSync(join(RAIZ, "src/anaquel/base.css"), "utf8")).flatMap((r) => r.declaraciones.map((d) => d.propiedad)).filter((p) => p.startsWith("--")));
 const DECLARACIONES = REGLAS.flatMap((r) => r.declaraciones.map((d) => ({ ...d, selector: r.selector, contexto: r.contexto })));
 
 function archivosJs(dir) {
@@ -26,6 +29,10 @@ const enImpresion = (d) => d.contexto.some((c) => /\bprint\b/.test(c));
 
 // Puntos de quiebre: los principales y los de componentes que ya existen (docs/16 §Puntos de quiebre).
 const PUNTOS_DE_QUIEBRE = new Set([
+  "max-width: 599px", // M3: compacto (teléfono)
+  "min-width: 600px",
+  "max-width: 839px", // M3: medio (tableta vertical)
+  "min-width: 840px",
   "max-width: 1279px", // menú de íconos
   "max-width: 899px", // de dos columnas a una
   "min-width: 900px",
@@ -53,7 +60,7 @@ test("cada var(--…) del CSS está definida y cada variable definida se usa", (
   const usadas = new Set([...CSS.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
   const faltan = [...usadas].filter((v) => !definidas.has(v) && !desdeJs.has(v));
   assert.deepEqual(faltan, [], "variables usadas que nadie define");
-  const sobran = [...definidas].filter((v) => !usadas.has(v) && !desdeJs.has(v));
+  const sobran = [...definidas].filter((v) => !usadas.has(v) && !desdeJs.has(v) && !DE_LA_BASE.has(v));
   assert.deepEqual(sobran, [], "variables definidas que nadie usa");
 });
 
@@ -79,7 +86,7 @@ test("el tamaño de letra sale de la escala --letra-1 … --letra-14", () => {
       const token = /^var\((--letra-\d+)\)$/.exec(d.valor);
       return token ? !escala.has(token[1]) : !/^(?:[\d.]+em|0|inherit)$/.test(d.valor);
     }
-    if (d.propiedad === "font") return d.valor !== "inherit" && !/\bvar\(--letra-\d+\)/.test(d.valor);
+    if (d.propiedad === "font") return d.valor !== "inherit" && !/\bvar\(--letra-\d+\)/.test(d.valor) && !/^var\(--tipo-[\w-]+\)$/.test(d.valor);
     return false;
   });
   assert.deepEqual(fuera.map(donde), []);
@@ -99,7 +106,7 @@ test("las capas (z-index) de 10 en adelante usan --capa-*", () => {
 
 test("un radio, una sombra o una duración igual a un token se escribe con el token", () => {
   const tokens = new Map(
-    DECLARACIONES.filter((d) => d.selector === ":root" && !d.contexto.length && /^--(?:radio|sombra|dur)/.test(d.propiedad)).map((d) => [d.valor, d.propiedad]),
+    DECLARACIONES.filter((d) => d.selector === ":root" && !d.contexto.length && /^--(?:esquina|elevacion|dur)/.test(d.propiedad) && !d.valor.startsWith("var(") && d.valor !== "none").map((d) => [d.valor, d.propiedad]),
   );
   const fuera = [];
   for (const d of DECLARACIONES.filter((x) => !x.propiedad.startsWith("--"))) {
@@ -108,6 +115,30 @@ test("un radio, una sombra o una duración igual a un token se escribe con el to
     } else if (d.propiedad === "box-shadow" && tokens.has(d.valor)) fuera.push(`${donde(d)} → var(${tokens.get(d.valor)})`);
     else if (/^(?:transition|animation)/.test(d.propiedad)) {
       for (const parte of d.valor.match(/\b[\d.]+m?s\b/g) ?? []) if (tokens.has(parte)) fuera.push(`${donde(d)} → var(${tokens.get(parte)})`);
+    }
+  }
+  assert.deepEqual(fuera, []);
+});
+
+// Las piezas de Anaquel y las pantallas ya rediseñadas no llevan medidas sueltas: espacio, esquina, sombra, letra y
+// movimiento salen de los tokens (pedido del usuario: «todo con variables, sin valores sueltos»).
+const SIN_SUELTOS = HOJAS.filter((h) => h === "src/anaquel/piezas.css" || h.startsWith("src/pantallas/"));
+
+test("las piezas y las pantallas rediseñadas solo usan tokens", () => {
+  const fuera = [];
+  for (const hoja of SIN_SUELTOS) {
+    for (const r of reglasCss(readFileSync(join(RAIZ, hoja), "utf8"))) {
+      if (r.contexto.some((c) => c.startsWith("@keyframes"))) continue;
+      for (const d of r.declaraciones) {
+        if (d.propiedad.startsWith("--")) continue;
+        const donde = `${hoja}:${d.linea}: ${r.selector} { ${d.propiedad}: ${d.valor} }`;
+        const sinVar = d.valor.replace(/var\([^()]*(?:\([^()]*\))?[^()]*\)/g, "");
+        if (/^(?:padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left)/.test(d.propiedad) && /\b(?!0px)\d+(?:\.\d+)?px\b/.test(sinVar)) fuera.push(donde);
+        else if (/radius$/.test(d.propiedad) && /\d/.test(sinVar.replace(/\b0\b|50%/g, ""))) fuera.push(donde);
+        else if (d.propiedad === "box-shadow" && sinVar.trim() && !/^(?:none|inset 0 0 0 1px)$/.test(sinVar.trim())) fuera.push(donde);
+        else if (/^(?:font|font-size|line-height)$/.test(d.propiedad) && !/^(?:var\(--tipo-[\w-]+\)|inherit|1)$/.test(d.valor)) fuera.push(donde);
+        else if (/^(?:transition|animation)(?:-duration|-timing-function)?$/.test(d.propiedad) && /\d+m?s\b|cubic-bezier|ease/.test(sinVar)) fuera.push(donde);
+      }
     }
   }
   assert.deepEqual(fuera, []);
@@ -163,7 +194,8 @@ test("los pares de color de los tokens se leen bien en los cuatro temas", () => 
     ["alerta", "superficie"], ["alerta", "alerta-suave"], ["sobre-intenso", "alerta"], ["texto", "alerta-suave"], ["texto-suave", "alerta-suave"],
     ["error", "superficie"], ["error", "error-suave"], ["sobre-intenso", "error"], ["texto", "error-suave"], ["texto-suave", "error-suave"],
   ];
-  const ORILLAS = [["borde-campo", "superficie"], ["borde-campo", "fondo"], ["borde-campo", "superficie-2"]];
+  // Orillas de campos, anillo de foco y lo que marca la selección: 3:1 (WCAG 1.4.11).
+  const ORILLAS = [["borde-campo", "superficie"], ["borde-campo", "fondo"], ["borde-campo", "superficie-2"], ["foco", "fondo"], ["foco", "superficie"], ["foco", "superficie-2"], ["primario", "primario-suave"]];
   const bajos = [];
   for (const [tema, valores] of Object.entries(temas)) {
     for (const [pares, minimo] of [[TEXTO, 4.5], [ORILLAS, 3]]) {
