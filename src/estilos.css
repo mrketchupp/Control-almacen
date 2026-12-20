@@ -506,63 +506,6 @@ body:has(.marco) {
   font-weight: 600;
 }
 
-.boton {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
-  border-radius: var(--radio-control);
-  border: 1px solid var(--borde);
-  background: var(--superficie);
-  color: var(--texto);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: background var(--dur-corta) ease, border-color var(--dur-corta) ease, color var(--dur-corta) ease, transform var(--dur-corta) ease, box-shadow var(--dur-corta) ease;
-}
-
-.boton:hover:where(:not(:disabled)) {
-  background: var(--superficie-2);
-}
-
-.boton:active:not(:disabled) {
-  transform: scale(0.97);
-}
-
-.boton-primario {
-  background: var(--primario);
-  border-color: var(--primario);
-  color: var(--sobre-primario);
-}
-
-.boton-primario:hover:where(:not(:disabled)) {
-  background: var(--primario-hover);
-}
-
-.boton-peligro {
-  background: var(--error);
-  border-color: var(--error);
-  color: var(--sobre-intenso);
-}
-
-/* Más intenso al pasar el mouse: hacia el color del texto (más oscuro en claro, más claro en oscuro). */
-.boton-peligro:hover:where(:not(:disabled)) {
-  background: color-mix(in srgb, var(--error) 85%, var(--texto));
-  border-color: color-mix(in srgb, var(--error) 85%, var(--texto));
-}
-
-.boton-chico {
-  padding: 5px 10px;
-  font-size: var(--letra-5);
-}
-
-.boton-grande {
-  padding: 12px 20px;
-  font-size: var(--letra-9);
-}
-
 .respaldo-reciente {
   display: flex;
   flex-wrap: wrap;
@@ -586,24 +529,6 @@ body:has(.marco) {
   font-size: var(--letra-13);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-}
-
-.boton-texto {
-  border-color: transparent;
-  background: transparent;
-  color: var(--primario);
-  padding: 4px 8px;
-}
-
-.boton:disabled,
-.boton.deshabilitado {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* Un <label> que hace de botón (ElegirArchivo) no tiene `disabled`: que no responda. */
-.boton.deshabilitado {
-  pointer-events: none;
 }
 
 .acciones-linea {
@@ -812,21 +737,6 @@ body:has(.marco) {
 }
 
 /* Campos: lo que se escribe lleva la orilla de --borde-campo (3:1, se distingue de la tarjeta). */
-input,
-select,
-textarea {
-  font: inherit;
-  color: var(--texto);
-  background: var(--superficie);
-  border: 1px solid var(--borde-campo);
-  border-radius: var(--radio-control);
-  padding: 7px 10px;
-}
-
-textarea {
-  resize: vertical;
-}
-
 /* ---------------------------------------------------------------- tablas */
 
 .filtros {
@@ -1205,21 +1115,6 @@ body.con-ventana .toast-hueco.saliendo .toast {
   color: var(--sobre-velo);
   font-weight: 600;
   font-size: var(--letra-9);
-}
-
-.giro {
-  width: 26px;
-  height: 26px;
-  border: 3px solid color-mix(in srgb, var(--sobre-velo) 40%, transparent);
-  border-top-color: var(--sobre-velo);
-  border-radius: 50%;
-  animation: girar 0.8s linear infinite;
-}
-
-@keyframes girar {
-  to {
-    transform: rotate(calc(360deg * var(--mov-factor)));
-  }
 }
 
 .pantalla-mensaje {
@@ -3233,79 +3128,6 @@ select.con-error {
 
 /* ---------------------------------------------------------------- ventana en primer plano */
 
-body.con-ventana {
-  overflow: hidden;
-}
-
-.ventana-fondo {
-  position: fixed;
-  inset: 0;
-  z-index: var(--capa-ventana);
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  background: var(--velo);
-  backdrop-filter: blur(2px);
-  animation: aparecer var(--dur-media) ease-out;
-}
-
-.ventana {
-  display: flex;
-  flex-direction: column;
-  width: min(720px, 100%);
-  max-height: min(86vh, 900px);
-  background: var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-ventana);
-  box-shadow: var(--sombra-ventana);
-  outline: none;
-  animation: subir var(--dur-media) cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.ventana-cabeza {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--borde);
-}
-
-.ventana-cabeza h2 {
-  flex: 1;
-  margin: 0;
-  font-size: var(--letra-10);
-}
-
-.ventana-cerrar {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 0;
-  border-radius: var(--radio);
-  background: transparent;
-  color: var(--texto-suave);
-  font-size: var(--letra-8);
-  cursor: pointer;
-}
-
-.ventana-cerrar:hover {
-  background: var(--superficie-2);
-  color: var(--texto);
-}
-
-.ventana-cuerpo {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  padding: 16px 18px 20px;
-}
-
-.ventana-cuerpo > p:first-child {
-  margin-top: 0;
-}
-
 .modos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3380,12 +3202,6 @@ body.con-ventana {
 }
 
 /* ---------------------------------------------------------------- animaciones */
-
-@keyframes aparecer {
-  from {
-    opacity: 0;
-  }
-}
 
 @keyframes subir {
   from {
@@ -3469,52 +3285,6 @@ body.con-ventana .toast {
   margin: 10px 0;
 }
 
-.segmentos-campo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-}
-
-.segmentos-etiqueta {
-  width: 110px;
-  font-weight: 600;
-}
-
-.segmentos {
-  display: inline-flex;
-  max-width: 100%;
-  overflow-x: auto;
-  padding: 3px;
-  gap: 3px;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio-medio);
-  background: var(--superficie-2);
-}
-
-.segmento {
-  white-space: nowrap;
-  padding: 6px 14px;
-  border: 0;
-  border-radius: var(--radio);
-  background: transparent;
-  color: var(--texto-suave);
-  font: inherit;
-  cursor: pointer;
-  transition: background var(--dur-corta) ease, color var(--dur-corta) ease, box-shadow var(--dur-corta) ease;
-}
-
-.segmento:hover {
-  color: var(--texto);
-}
-
-.segmento.activo {
-  background: var(--superficie);
-  color: var(--primario);
-  font-weight: 600;
-  box-shadow: var(--sombra);
-}
-
 @keyframes destello {
   0%,
   30% {
@@ -3527,20 +3297,6 @@ body.con-ventana .toast {
   to {
     opacity: 0;
     transform: translateY(calc(-16px * var(--mov-factor))) scale(calc(1 - 0.015 * var(--mov-factor)));
-  }
-}
-
-.ventana-fondo.cerrando {
-  animation: desvanecer 0.3s ease-in forwards;
-}
-
-.ventana-fondo.cerrando .ventana {
-  animation: bajar 0.3s ease-in forwards;
-}
-
-@keyframes desvanecer {
-  to {
-    opacity: 0;
   }
 }
 

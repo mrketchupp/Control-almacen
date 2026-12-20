@@ -224,7 +224,7 @@ test("conteo de auditoría como base oficial en Chromium", async (t) => {
     await page.locator(".toast", { hasText: "DLTA quedó como el Kardex" }).waitFor();
     await ventana.getByRole("button", { name: "Cerrar" }).first().click();
     await page.goto(origen + "/#inventario");
-    await page.locator("input.buscador").fill("711");
+    await page.locator(".buscador input").fill("711");
     const fila = page.locator("tbody tr", { hasText: "711" }).filter({ hasNotText: "MOD:A1" });
     await fila.getByRole("button", { name: /Anotar el NP de 711/ }).click();
     const editor = page.getByRole("dialog", { name: "Anotar el NP" });

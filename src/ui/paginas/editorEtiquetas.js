@@ -473,7 +473,7 @@ function PantallaCompleta({ etiqueta, raiz, children }) {
   }, []);
   return createPortal(
     html`<div class="ventana-fondo edd-fondo">
-      <div class="ventana edd" role="dialog" aria-modal="true" aria-label=${etiqueta} tabindex="-1" ref=${raiz}>${children}</div>
+      <div class="ventana edd pantalla-completa" role="dialog" aria-modal="true" aria-label=${etiqueta} tabindex="-1" ref=${raiz}>${children}</div>
     </div>`,
     document.body,
   );

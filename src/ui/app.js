@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { SIN_RESPUESTA } from "../almacen/archivos.js";
 import { hoyIso, fmtFechaHora } from "../nucleo/fechas.js";
 import { agregarAlmacenista, almacenistas, fijarUsuarioEnTurno, lineasPorUbicar } from "../servicios/consultas.js";
-import { Boton, ContextoSesion, Lista, Ventana, useSesion } from "./componentes.js";
+import { Boton, Cargando, ContextoSesion, Lista, Ventana, useSesion } from "./componentes.js";
 import { html } from "./html.js";
 import { MenusContextuales } from "./menuContextual.js";
 import { Icono } from "./iconos.js";
@@ -477,7 +477,7 @@ function Marco() {
       </main>
     </div>
     ${seccion ? html`<${AjustesYMas} seccion=${seccion} alCerrar=${cerrarMas} />` : null}
-    ${sesion.ocupado ? html`<div class="ocupado" role="status"><div class="giro"></div>${sesion.ocupado}</div>` : null}
+    ${sesion.ocupado ? html`<div class="ocupado" role="status"><${Cargando} tam="grande" />${sesion.ocupado}</div>` : null}
     <${Avisos} />
     ${sesion.dialogo?.tipo === "no-guardado" ? html`<${AvisoNoGuardado} dialogo=${sesion.dialogo} />` : null}
   </div>`;

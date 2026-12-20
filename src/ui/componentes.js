@@ -2,7 +2,11 @@ import { createContext } from "preact";
 import { createPortal } from "preact/compat";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { html } from "./html.js";
+import { Icono } from "./iconos.js";
 import { useMenuContextual } from "./menuContextual.js";
+import { Busqueda, Cargando, Vacio } from "./piezas.js";
+
+export { Busqueda, Cargando, Progreso, Vacio } from "./piezas.js";
 
 export const ContextoSesion = createContext(null);
 
@@ -48,8 +52,11 @@ export function Insignia({ tono = "neutro", children }) {
   return html`<span class=${`insignia insignia-${tono}`}>${children}</span>`;
 }
 
-export function Boton({ tipo = "secundario", tamano = "", children, ...props }) {
-  return html`<button type="button" class=${`boton boton-${tipo} ${tamano ? `boton-${tamano}` : ""}`} ...${props}>${children}</button>`;
+/** Botón de Anaquel. `ocupado`: muestra la carga al principio, no recibe otro clic y lo anuncia (aria-busy). */
+export function Boton({ tipo = "secundario", tamano = "", ocupado = false, children, ...props }) {
+  return html`<button type="button" class=${`boton boton-${tipo} ${tamano ? `boton-${tamano}` : ""}`} aria-busy=${ocupado ? "true" : undefined} ...${props}>
+    ${ocupado ? html`<${Cargando} tam="chica" />` : null}${children}
+  </button>`;
 }
 
 /** Botón que abre el selector de archivos. Con `varios`, `alElegir` recibe la lista de archivos. */
@@ -96,7 +103,7 @@ export function Tabla({ columnas, filas, vacia = "Sin partidas.", limite = null,
   }, [firma, limite]);
   useEffect(() => setMostrar(mostrarInicial), [mostrarInicial]);
   const visibles = mostrar ? filas.slice(0, mostrar) : filas;
-  if (!filas.length) return html`<p class="vacio">${vacia}</p>`;
+  if (!filas.length) return html`<${Vacio} compacto>${vacia}<//>`;
   return html`<div class="tabla-contenedor">
       <table class="tabla">
         <thead>
@@ -127,15 +134,9 @@ export function Tabla({ columnas, filas, vacia = "Sin partidas.", limite = null,
       : null}`;
 }
 
+/** El buscador de las listas: la pieza Busqueda con el ancho de los filtros. */
 export function Buscador({ valor, alCambiar, placeholder = "Buscar…" }) {
-  return html`<input
-    type="search"
-    class="buscador"
-    placeholder=${placeholder}
-    value=${valor}
-    onInput=${(e) => alCambiar(e.currentTarget.value)}
-    aria-label=${placeholder}
-  />`;
+  return html`<${Busqueda} valor=${valor} alCambiar=${alCambiar} etiqueta=${placeholder} placeholder=${placeholder} clase="buscador" />`;
 }
 
 /** Filtro de texto: todas las palabras deben aparecer en alguno de los campos. */
@@ -258,9 +259,59 @@ export function Teclas({ teclas }) {
   return html`<span class="teclas">${teclas.map((t, i) => html`${i ? "+" : ""}<kbd>${t}</kbd>`)}</span>`;
 }
 
+const ENFOCABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
+
+/** Lo que se alcanza con Tab dentro de `raiz`: visible, habilitado y fuera de lo inerte. */
+export function enfocables(raiz) {
+  return [...raiz.querySelectorAll(ENFOCABLE)].filter((el) => !el.closest("[inert]") && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+}
+
+/** Las ventanas abiertas (sin las copias que se están yendo), de abajo hacia arriba. */
+function ventanasAbiertas() {
+  return [...document.querySelectorAll(".ventana")].filter((v) => !v.closest(".saliendo"));
+}
+
 /**
- * Ventana en primer plano sobre la página, con el fondo oscurecido. Se cierra con ✕, con Escape
- * o con un clic fuera de ella.
+ * Al cerrarse, una copia de la ventana se queda encima y se va con su animación (--mov-sale, más corta que la de
+ * entrada): así ninguna ventana se quita de golpe y quien la usa no tiene que esperar a que termine.
+ */
+function dejarSalida(fondo) {
+  if (!fondo?.isConnected || !fondo.classList.contains("ventana-fondo") || fondo.classList.contains("cerrando")) return;
+  const copia = fondo.cloneNode(true);
+  copia.classList.add("saliendo");
+  copia.setAttribute("aria-hidden", "true");
+  copia.inert = true;
+  const antes = fondo.querySelectorAll("*"), despues = copia.querySelectorAll("*");
+  const desplazados = [];
+  antes.forEach((el, i) => {
+    if (el.scrollTop || el.scrollLeft) desplazados.push([despues[i], el.scrollTop, el.scrollLeft]);
+    if ("value" in el && el.value !== undefined && despues[i] && "value" in despues[i]) {
+      try { despues[i].value = el.value; } catch { /* un input de archivo no deja poner valor */ }
+    }
+    if (el.checked !== undefined && despues[i]) despues[i].checked = el.checked;
+  });
+  // Sin ids ni nombres: que nadie encuentre la copia en lugar de la ventana que se abra después.
+  for (const el of copia.querySelectorAll("[id], [name]")) {
+    el.removeAttribute("id");
+    el.removeAttribute("name");
+  }
+  document.body.append(copia);
+  for (const [el, arriba, izquierda] of desplazados) el.scrollTo?.(izquierda, arriba);
+  let quitada = false;
+  const quitar = () => {
+    if (quitada) return;
+    quitada = true;
+    copia.remove();
+  };
+  copia.addEventListener("animationend", (e) => e.target === copia && quitar());
+  setTimeout(quitar, 600);
+}
+
+/**
+ * Ventana en primer plano sobre la página, con el fondo oscurecido (diálogo modal del APG). Se cierra con ✕, con
+ * Escape o con un clic fuera de ella. El foco no se escapa: Tab y Mayús + Tab dan la vuelta adentro, y al cerrarse
+ * vuelve a quien la abrió. Por debajo de 600 px es hoja inferior (solo CSS).
  */
 export function Ventana({ titulo, alCerrar, children, clase = "", etiqueta, cabeza = null, cerrando = false }) {
   const caja = useRef(null);
@@ -268,21 +319,49 @@ export function Ventana({ titulo, alCerrar, children, clase = "", etiqueta, cabe
   cerrar.current = alCerrar;
   useEffect(() => {
     const previo = document.activeElement;
+    const esLaDeArriba = () => ventanasAbiertas().at(-1) === caja.current;
     const tecla = (e) => {
+      if (!caja.current || !esLaDeArriba()) return;
+      if (e.key === "Tab") {
+        // Atrapa el foco (APG): del último al primero y al revés.
+        const lista = enfocables(caja.current);
+        const activo = document.activeElement;
+        const adentro = caja.current.contains(activo);
+        if (!lista.length) {
+          e.preventDefault();
+          caja.current.focus();
+        } else if (e.shiftKey && (!adentro || activo === lista[0] || activo === caja.current)) {
+          e.preventDefault();
+          lista.at(-1).focus();
+        } else if (!e.shiftKey && (!adentro || activo === lista.at(-1))) {
+          e.preventDefault();
+          lista[0].focus();
+        }
+        return;
+      }
       // Escape primero cierra la lista abierta de un campo; la ventana, después (solo la de arriba).
-      if (e.key !== "Escape" || caja.current?.querySelector(".resultados")) return;
-      const ventanas = document.querySelectorAll(".ventana");
-      if (ventanas[ventanas.length - 1] !== caja.current) return;
+      if (e.key !== "Escape" || caja.current.querySelector(".resultados")) return;
       e.stopPropagation();
       cerrar.current();
     };
+    // Si el foco cae en la página de atrás (un clic de programa, un lector de pantalla), vuelve a la ventana.
+    const foco = (e) => {
+      if (!caja.current || !esLaDeArriba() || caja.current.contains(e.target)) return;
+      if (e.target.closest?.('.avisos, .menu-contextual, [role="dialog"], .ventana-fondo')) return;
+      caja.current.focus();
+    };
     document.addEventListener("keydown", tecla);
+    document.addEventListener("focusin", foco);
     document.body.classList.add("con-ventana");
     if (!caja.current?.contains(document.activeElement)) caja.current?.focus();
+    const fondo = caja.current?.parentElement;
     return () => {
       document.removeEventListener("keydown", tecla);
-      if (document.querySelectorAll(".ventana").length <= 1) document.body.classList.remove("con-ventana");
-      if (previo && document.contains(previo)) previo.focus?.();
+      document.removeEventListener("focusin", foco);
+      const quedan = ventanasAbiertas().filter((v) => v !== caja.current);
+      if (!quedan.length) document.body.classList.remove("con-ventana");
+      dejarSalida(fondo);
+      if (previo && document.contains(previo)) previo.focus?.({ preventScroll: true });
     };
   }, []);
   // Siempre sobre toda la página (aunque se abra dentro de otra ventana o de un contenedor).
@@ -296,7 +375,7 @@ export function Ventana({ titulo, alCerrar, children, clase = "", etiqueta, cabe
     <div class=${`ventana ${clase}`} role="dialog" aria-modal="true" aria-label=${etiqueta ?? titulo} tabindex="-1" ref=${caja}>
       <header class="ventana-cabeza">
         ${cabeza ?? html`<h2>${titulo}</h2>`}
-        <button type="button" class="ventana-cerrar" onClick=${alCerrar} title="Cerrar (Esc)" aria-label="Cerrar">✕</button>
+        <button type="button" class="ventana-cerrar" onClick=${alCerrar} title="Cerrar (Esc)" aria-label="Cerrar"><${Icono} nombre="cerrar" tam=${20} /></button>
       </header>
       <div class="ventana-cuerpo">${children}</div>
     </div>
@@ -305,20 +384,36 @@ export function Ventana({ titulo, alCerrar, children, clase = "", etiqueta, cabe
   );
 }
 
-/** Botones de opción en fila (un solo valor elegido). */
+/**
+ * Botones de opción en fila (un solo valor elegido): grupo de radio del APG. Tab entra a la opción elegida; las
+ * flechas cambian la opción (y la eligen), Inicio y Fin van a la primera y a la última.
+ */
 export function Segmentos({ etiqueta, valor, opciones, alCambiar }) {
+  const claves = Object.keys(opciones);
+  const elegida = claves.includes(String(valor)) ? String(valor) : claves[0];
+  const tecla = (e, i) => {
+    const paso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    const j = paso ? (i + paso + claves.length) % claves.length : e.key === "Home" ? 0 : e.key === "End" ? claves.length - 1 : -1;
+    if (j < 0) return;
+    e.preventDefault();
+    const grupo = e.currentTarget.parentElement;
+    alCambiar(claves[j]);
+    grupo.children[j]?.focus();
+  };
   return html`<div class="segmentos-campo">
     ${etiqueta ? html`<span class="segmentos-etiqueta">${etiqueta}</span>` : null}
     <div class="segmentos" role="radiogroup" aria-label=${etiqueta}>
-      ${Object.entries(opciones).map(
-        ([clave, texto]) => html`<button
+      ${claves.map(
+        (clave, i) => html`<button
           type="button"
           role="radio"
           aria-checked=${String(valor) === clave}
+          tabindex=${clave === elegida ? "0" : "-1"}
           class=${`segmento ${String(valor) === clave ? "activo" : ""}`}
           onClick=${() => alCambiar(clave)}
+          onKeyDown=${(e) => tecla(e, i)}
         >
-          ${texto}
+          ${opciones[clave]}
         </button>`,
       )}
     </div>

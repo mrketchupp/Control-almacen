@@ -1,3 +1,592 @@
 /* ================================================================ Anaquel · PIEZAS
    Cada pieza con todos sus estados y solo con tokens de la base y del carácter (la prueba lo revisa).
    Qué hace cada una y por qué: docs/sistema-de-diseno/README.md §5. */
+
+/* ---------------------------------------------------------------- botón
+   Alturas de la base (40 con mouse, 48 con el dedo); capa de estado del color del texto (encima 8 %, foco y presionado
+   10 %); al presionar la esquina baja de 8 a 4 con el resorte espacial rápido (M3, botón cuadrado). */
+
+.boton {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--esp-100);
+  min-height: var(--alto-control);
+  padding: 0 var(--esp-200);
+  border: 1px solid var(--borde);
+  border-radius: var(--esquina-s);
+  background: var(--superficie);
+  color: var(--texto);
+  font: var(--tipo-etiqueta);
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-radius var(--mov-espacial-rapido), background-color var(--mov-efecto-rapido), border-color var(--mov-efecto-rapido), color var(--mov-efecto-rapido);
+}
+
+.boton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--mov-efecto-rapido);
+}
+
+.boton:hover:where(:not(:disabled, .deshabilitado))::after {
+  opacity: var(--estado-encima);
+}
+
+.boton:focus-visible::after {
+  opacity: var(--estado-foco);
+}
+
+.boton:active:where(:not(:disabled, .deshabilitado)) {
+  border-radius: var(--esquina-xs);
+}
+
+.boton:active:where(:not(:disabled, .deshabilitado))::after {
+  opacity: var(--estado-presionado);
+}
+
+.boton-primario {
+  background: var(--primario);
+  border-color: var(--primario);
+  color: var(--sobre-primario);
+}
+
+.boton-peligro {
+  background: var(--error);
+  border-color: var(--error);
+  color: var(--sobre-intenso);
+}
+
+.boton-texto {
+  border-color: transparent;
+  background: transparent;
+  color: var(--primario);
+  padding: 0 var(--esp-150);
+}
+
+.boton-chico {
+  min-height: var(--alto-control-chico);
+  padding: 0 var(--esp-150);
+}
+
+.boton-grande {
+  min-height: var(--esp-600);
+  padding: 0 var(--esp-300);
+  font: var(--tipo-titulo);
+}
+
+.boton:disabled,
+.boton.deshabilitado {
+  opacity: var(--opacidad-deshabilitado);
+  cursor: not-allowed;
+}
+
+/* Un <label> que hace de botón (ElegirArchivo) no tiene `disabled`: que no responda. */
+.boton.deshabilitado {
+  pointer-events: none;
+}
+
+/* Ocupado: la carga ocupa el lugar del ícono; el botón no cambia de ancho ni recibe otro clic. */
+.boton[aria-busy="true"] {
+  cursor: progress;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- campo
+   40 px con mouse, 56 con el dedo (M3); orilla de 3:1; al enfocar, la orilla del color principal se engruesa (como el
+   campo contorneado de M3) en lugar del anillo. :where() deja que cada pantalla ajuste sin pelear especificidad. */
+
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea) {
+  min-height: var(--alto-campo);
+  padding: 0 var(--esp-150);
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--esquina-xs);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  transition: border-color var(--mov-efecto-rapido), box-shadow var(--mov-efecto-rapido);
+}
+
+:where(textarea) {
+  padding: var(--esp-100) var(--esp-150);
+  resize: vertical;
+}
+
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea):hover:not(:disabled, :focus) {
+  border-color: var(--texto-suave);
+}
+
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--foco);
+  box-shadow: 0 0 0 1px var(--foco);
+}
+
+:where(input, select, textarea)[aria-invalid="true"],
+.con-error :where(input, select),
+:where(input, select).con-error {
+  border-color: var(--error);
+  box-shadow: 0 0 0 1px var(--error);
+}
+
+:where(input, select, textarea):disabled {
+  opacity: var(--opacidad-deshabilitado);
+  cursor: not-allowed;
+}
+
+:where(input[type="checkbox"], input[type="radio"]) {
+  width: var(--casilla);
+  height: var(--casilla);
+  margin: 0;
+  accent-color: var(--primario);
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- búsqueda
+   Una sola pieza (Busqueda): lupa, campo y ✕ para borrar. Esc borra; si ya está vacío, Esc sigue su camino. */
+
+.busqueda {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.busqueda > .icono {
+  position: absolute;
+  left: var(--esp-150);
+  color: var(--texto-suave);
+  pointer-events: none;
+}
+
+.busqueda > input {
+  flex: 1;
+  min-width: 0;
+  padding-inline: var(--esp-500);
+  border-radius: var(--esquina-completa);
+}
+
+.busqueda > input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.busqueda-borrar {
+  position: absolute;
+  right: var(--esp-50);
+  display: grid;
+  place-items: center;
+  width: var(--zona-minima);
+  height: var(--zona-minima);
+  padding: 0;
+  border: 0;
+  border-radius: var(--esquina-completa);
+  background: transparent;
+  color: var(--texto-suave);
+  cursor: pointer;
+}
+
+.busqueda-borrar:hover {
+  background: var(--neutro-suave);
+  color: var(--texto);
+}
+
+/* ---------------------------------------------------------------- diálogo (Ventana) y hoja inferior
+   Entra con --mov-entra y sale con --mov-sale (más corto). La salida la anima una copia del diálogo (Ventana la deja
+   al cerrarse): ninguna ventana se quita de golpe. Por debajo de 600 px toda ventana es hoja inferior. */
+
+body.con-ventana {
+  overflow: hidden;
+}
+
+.ventana-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: var(--capa-ventana);
+  display: grid;
+  place-items: center;
+  padding: var(--esp-200);
+  background: var(--velo);
+  animation: aparecer var(--mov-entra) both;
+}
+
+.ventana {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, 100%);
+  max-height: min(86vh, 900px);
+  overflow: clip;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: var(--esquina-xl);
+  box-shadow: var(--elevacion-3);
+  outline: none;
+  animation: ventana-entra var(--mov-entra) both;
+}
+
+.ventana-fondo.saliendo,
+.ventana-fondo.cerrando {
+  pointer-events: none;
+  animation: desvanecer var(--mov-sale) forwards;
+}
+
+.ventana-fondo.saliendo .ventana,
+.ventana-fondo.cerrando .ventana {
+  animation: ventana-sale var(--mov-sale) forwards;
+}
+
+.ventana-cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-150);
+  padding: var(--esp-150) var(--esp-150) var(--esp-150) var(--esp-300);
+  border-bottom: 1px solid var(--borde);
+}
+
+.ventana-cabeza h2 {
+  flex: 1;
+  margin: 0;
+  font: var(--tipo-titulo-seccion);
+}
+
+.ventana-cerrar {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--alto-control);
+  height: var(--alto-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--esquina-completa);
+  background: transparent;
+  color: var(--texto-suave);
+  font: var(--tipo-titulo);
+  cursor: pointer;
+}
+
+.ventana-cerrar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity var(--mov-efecto-rapido);
+}
+
+.ventana-cerrar:hover::after {
+  opacity: var(--estado-encima);
+}
+
+.ventana-cerrar:active::after {
+  opacity: var(--estado-presionado);
+}
+
+.ventana-cerrar:hover {
+  color: var(--texto);
+}
+
+.ventana-cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--esp-200) var(--esp-300) var(--esp-300);
+}
+
+.ventana-cuerpo > p:first-child {
+  margin-top: 0;
+}
+
+@keyframes ventana-entra {
+  from {
+    opacity: 0;
+    transform: translateY(calc(16px * var(--mov-factor))) scale(calc(1 - 0.03 * var(--mov-factor)));
+  }
+}
+
+@keyframes ventana-sale {
+  to {
+    opacity: 0;
+    transform: translateY(calc(8px * var(--mov-factor))) scale(calc(1 - 0.02 * var(--mov-factor)));
+  }
+}
+
+/* La hoja sube sin desvanecerse (M3: «Don't fade a bottom sheet»); con reducir movimiento solo se desvanece. */
+@keyframes hoja-entra {
+  from {
+    opacity: calc(1 - var(--mov-factor));
+    transform: translateY(calc(100% * var(--mov-factor)));
+  }
+}
+
+@keyframes hoja-sale {
+  to {
+    opacity: calc(1 - var(--mov-factor));
+    transform: translateY(calc(100% * var(--mov-factor)));
+  }
+}
+
+@media (max-width: 599px) {
+  .ventana-fondo {
+    place-items: end center;
+    padding: var(--esp-900) 0 0;
+  }
+
+  .ventana-fondo > .ventana:not(.pantalla-completa) {
+    width: 100% !important;
+    max-width: 640px !important;
+    max-height: 100% !important;
+    border-bottom: 0;
+    border-radius: var(--esquina-xl) var(--esquina-xl) 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation-name: hoja-entra;
+  }
+
+  .ventana-fondo.saliendo > .ventana:not(.pantalla-completa),
+  .ventana-fondo.cerrando > .ventana:not(.pantalla-completa) {
+    animation-name: hoja-sale;
+  }
+
+  .ventana-cabeza {
+    padding-left: var(--esp-200);
+  }
+
+  .ventana-cuerpo {
+    padding: var(--esp-150) var(--esp-200) var(--esp-300);
+  }
+}
+
+/* ---------------------------------------------------------------- segmentos (APG radio group: flechas, Inicio, Fin) */
+
+.segmentos-campo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-100) var(--esp-200);
+}
+
+.segmentos-etiqueta {
+  width: 110px;
+  font: var(--tipo-etiqueta);
+}
+
+.segmentos {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: var(--esp-25);
+  gap: var(--esp-25);
+  border: 1px solid var(--borde);
+  border-radius: var(--esquina-completa);
+  background: var(--superficie-2);
+}
+
+.segmento {
+  position: relative;
+  isolation: isolate;
+  min-height: calc(var(--zona-minima) + var(--esp-50));
+  padding: 0 var(--esp-200);
+  white-space: nowrap;
+  border: 0;
+  border-radius: var(--esquina-completa);
+  background: transparent;
+  color: var(--texto-suave);
+  font: var(--tipo-etiqueta);
+  cursor: pointer;
+  transition: background-color var(--mov-efecto-rapido), color var(--mov-efecto-rapido), box-shadow var(--mov-efecto-rapido);
+}
+
+.segmento::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity var(--mov-efecto-rapido);
+}
+
+.segmento:hover {
+  color: var(--texto);
+}
+
+.segmento:hover::after {
+  opacity: var(--estado-encima);
+}
+
+.segmento:active::after {
+  opacity: var(--estado-presionado);
+}
+
+.segmento.activo {
+  background: var(--superficie);
+  color: var(--primario);
+  box-shadow: var(--elevacion-1);
+}
+
+/* ---------------------------------------------------------------- progreso (M3 lineal: pista de 4, separación de 4 y
+   punto final de 4). Avanza continuo, nunca a saltos; sin valor, indeterminado (1750 ms). */
+
+.progreso {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-50);
+  width: 100%;
+  height: var(--esp-50);
+}
+
+.progreso-valor {
+  flex: 0 0 calc(var(--avance, 0) * 1%);
+  height: 100%;
+  border-radius: var(--esquina-completa);
+  background: var(--primario);
+  transition: flex-basis var(--mov-efecto-lento);
+}
+
+.progreso-pista {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  border-radius: var(--esquina-completa);
+  background: var(--primario-suave);
+}
+
+.progreso-pista::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: var(--esp-50);
+  height: 100%;
+  border-radius: var(--esquina-completa);
+  background: var(--primario);
+}
+
+.progreso.indeterminado {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--esquina-completa);
+  background: var(--primario-suave);
+}
+
+.progreso.indeterminado .progreso-valor {
+  position: absolute;
+  left: 0;
+  width: 40%;
+  animation: progreso-indeterminado var(--mov-indeterminado) infinite;
+}
+
+.progreso.indeterminado .progreso-pista {
+  display: none;
+}
+
+@keyframes progreso-indeterminado {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+/* ---------------------------------------------------------------- carga (giro de 24 a 48 px; con reducir movimiento
+   late en lugar de girar: nunca se queda quieta) */
+
+.cargando {
+  display: inline-block;
+  flex: none;
+  width: var(--tam-carga, var(--esp-300));
+  height: var(--tam-carga, var(--esp-300));
+  border: calc(var(--tam-carga, var(--esp-300)) / 8) solid color-mix(in srgb, currentColor 22%, transparent);
+  border-top-color: currentColor;
+  border-radius: var(--esquina-completa);
+  animation: girar var(--mov-giro) infinite;
+}
+
+.cargando-chica {
+  --tam-carga: var(--esp-250);
+}
+
+.cargando-grande {
+  --tam-carga: var(--esp-600);
+}
+
+:root[data-animaciones="no"] :is(.cargando, .arranque-giro),
+:root[data-animaciones="no"] .progreso.indeterminado .progreso-valor {
+  animation: latir var(--mov-latido) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.cargando, .arranque-giro),
+  .progreso.indeterminado .progreso-valor {
+    animation: latir var(--mov-latido) infinite;
+  }
+}
+
+@keyframes latir {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ---------------------------------------------------------------- estado vacío: qué falta y qué hacer (Apple) */
+
+.vacio-pieza {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--esp-150);
+  padding: var(--esp-600) var(--esp-300);
+  color: var(--texto-suave);
+  font: var(--tipo-cuerpo);
+  text-align: center;
+  animation: aparecer var(--mov-efecto) both;
+}
+
+.vacio-pieza > .icono {
+  color: var(--texto-suave);
+}
+
+.vacio-pieza > p {
+  margin: 0;
+  max-width: 48ch;
+}
+
+.vacio-pieza.compacto {
+  flex-direction: row;
+  justify-content: center;
+  padding: var(--esp-300) var(--esp-200);
+  font: var(--tipo-dato);
+}
+
+/* ---------------------------------------------------------------- movimientos que usan varias piezas */
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes desvanecer {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(calc(360deg * var(--mov-factor)));
+  }
+}

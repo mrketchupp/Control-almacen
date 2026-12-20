@@ -116,7 +116,11 @@
   --mov-sale-rapido: 100ms cubic-bezier(0.3, 0, 1, 1);
   --mov-entra-enfasis: 400ms cubic-bezier(0.05, 0.7, 0.1, 1);
   --mov-sale-enfasis: 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
-  --mov-indeterminado: 1750ms;
+  /* Progreso indeterminado: 1750 ms como el lineal de M3 (Compose), con la curva standard. Giro y latido de la carga:
+     criterio (M3 no publica la vuelta del giro simple). */
+  --mov-indeterminado: 1750ms cubic-bezier(0.2, 0, 0, 1);
+  --mov-giro: 1000ms linear;
+  --mov-latido: 1200ms cubic-bezier(0.2, 0, 0, 1);
   /* Multiplica cada desplazamiento, escala y giro: 0 con «reducir movimiento» (quedan los fundidos). */
   --mov-factor: 1;
 
