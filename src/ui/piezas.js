@@ -71,3 +71,44 @@ export function Vacio({ icono = "caja", children, accion = null, compacto = fals
     ${accion}
   </div>`;
 }
+
+/**
+ * Al quitarse algo que flota (una ventana, el cajón del menú), una copia se queda encima con la clase `saliendo` y se
+ * va con su animación (--mov-sale, más corta que la de entrada): nada se quita de golpe y quien lo usa no espera a que
+ * termine. La copia no recibe foco ni clics. `copiarEstilo`: propiedades que dependen de dónde estaba (su `top`);
+ * `sinClases`: las que la harían pasar por el original (el menú que sale no es `.navegacion`).
+ */
+export function dejarSalir(nodo, { copiarEstilo = [], sinClases = [] } = {}) {
+  if (!nodo?.isConnected) return;
+  const copia = nodo.cloneNode(true);
+  copia.classList.remove(...sinClases);
+  copia.classList.add("saliendo");
+  copia.setAttribute("aria-hidden", "true");
+  copia.inert = true;
+  const antes = nodo.querySelectorAll("*"), despues = copia.querySelectorAll("*");
+  const desplazados = [];
+  antes.forEach((el, i) => {
+    if (el.scrollTop || el.scrollLeft) desplazados.push([despues[i], el.scrollTop, el.scrollLeft]);
+    if ("value" in el && el.value !== undefined && despues[i] && "value" in despues[i]) {
+      try { despues[i].value = el.value; } catch { /* un input de archivo no deja poner valor */ }
+    }
+    if (el.checked !== undefined && despues[i]) despues[i].checked = el.checked;
+  });
+  // Sin ids ni nombres: que nadie encuentre la copia en lugar de lo que se abra después.
+  for (const el of copia.querySelectorAll("[id], [name]")) {
+    el.removeAttribute("id");
+    el.removeAttribute("name");
+  }
+  const calculado = getComputedStyle(nodo);
+  for (const propiedad of copiarEstilo) copia.style.setProperty(propiedad, calculado.getPropertyValue(propiedad));
+  document.body.append(copia);
+  for (const [el, arriba, izquierda] of desplazados) el.scrollTo?.(izquierda, arriba);
+  let quitada = false;
+  const quitar = () => {
+    if (quitada) return;
+    quitada = true;
+    copia.remove();
+  };
+  copia.addEventListener("animationend", (e) => e.target === copia && quitar());
+  setTimeout(quitar, 600);
+}

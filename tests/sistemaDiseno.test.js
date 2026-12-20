@@ -135,7 +135,7 @@ test("las piezas y las pantallas rediseñadas solo usan tokens", () => {
         const sinVar = d.valor.replace(/var\([^()]*(?:\([^()]*\))?[^()]*\)/g, "");
         if (/^(?:padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left)/.test(d.propiedad) && /\b(?!0px)\d+(?:\.\d+)?px\b/.test(sinVar)) fuera.push(donde);
         else if (/radius$/.test(d.propiedad) && /\d/.test(sinVar.replace(/\b0\b|50%/g, ""))) fuera.push(donde);
-        else if (d.propiedad === "box-shadow" && sinVar.trim() && !/^(?:none|inset 0 0 0 1px|0 0 0 1px)$/.test(sinVar.trim())) fuera.push(donde);
+        else if (d.propiedad === "box-shadow" && sinVar.trim() && !/^(?:none|inset 0 0 0 1px|0 0 0 1px|inset -?1px 0 0|inset 0 -?1px 0)$/.test(sinVar.trim())) fuera.push(donde);
         else if (/^(?:font|font-size|line-height)$/.test(d.propiedad) && !/^(?:var\(--tipo-[\w-]+\)|inherit|1)$/.test(d.valor)) fuera.push(donde);
         else if (/^(?:transition|animation)(?:-duration|-timing-function)?$/.test(d.propiedad) && /\d+m?s\b|cubic-bezier|ease/.test(sinVar)) fuera.push(donde);
       }

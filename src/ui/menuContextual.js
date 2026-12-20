@@ -5,6 +5,7 @@ import { createPortal } from "preact/compat";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { html } from "./html.js";
 import { recordarElemento } from "./portapapelesElementos.js";
+import { dejarSalir } from "./piezas.js";
 
 const ContextoMenu = createContext(null);
 const CAPTURA = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
@@ -103,6 +104,8 @@ export function MenusContextuales({ children, sesion }) {
   const actual = useRef(null);
   const cerrar = (devolverFoco = false) => {
     const origen = actual.current?.origen;
+    // Se va con un fundido corto (una copia sale encima; ver dejarSalir).
+    if (actual.current) dejarSalir(document.querySelector(".menu-contextual:not(.saliendo)"));
     actual.current = null;
     setDatos(null);
     if (devolverFoco && origen?.isConnected) origen.focus?.({ preventScroll: true });

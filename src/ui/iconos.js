@@ -42,6 +42,7 @@ const TRAZOS = {
   deshacer: ["M9 14 4 9l5-5", "M4 9h10a6 6 0 0 1 0 12h-2"],
   rehacer: ["M15 14l5-5-5-5", "M20 9H10a6 6 0 0 0 0 12h2"],
   // Menú lateral: panel con la flecha hacia donde se mueve (contraer ← / expandir →).
+  menu: ["M4 6h16", "M4 12h16", "M4 18h16"],
   panelCerrar: ["M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M9 3v18", "M16 15l-3-3 3-3"],
   panelAbrir: ["M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M9 3v18", "M13 9l3 3-3 3"],
   izquierda: ["M15 5l-7 7 7 7"],

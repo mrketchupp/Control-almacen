@@ -153,7 +153,8 @@ export class Sesion {
    * `ocupado`, la acción muestra su propio indicador (ver exportarConDialogo). Con `duracion`
    * se quita solo; mientras el mouse o el teclado están en el aviso, el tiempo se detiene (pausarAviso).
    */
-  avisar(tipo, texto, duracion = tipo === "error" ? 0 : 6000, accion = null) {
+  // «No se pudo» y «Atención» se quedan hasta cerrarlos (APG Alert); «Listo» y «Aviso» se van solos.
+  avisar(tipo, texto, duracion = tipo === "error" || tipo === "advertencia" ? 0 : 6000, accion = null) {
     const aviso = { id: Date.now() + Math.random(), tipo, texto, accion, duracion };
     // Se ven a lo más 3: los más viejos se van (con su animación) al llegar otro.
     const activos = this.avisos.filter((a) => !a.saliendo);

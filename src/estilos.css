@@ -61,7 +61,7 @@ body:has(.marco) {
   font-weight: 600;
   letter-spacing: 0.03em;
   cursor: pointer;
-  transition: background var(--dur-corta) ease, color var(--dur-corta) ease;
+  transition: background var(--mov-efecto-rapido), color var(--mov-efecto-rapido);
 }
 
 .inventario-opcion:hover {
@@ -172,16 +172,11 @@ body:has(.marco) {
 }
 
 .marco {
-  --ancho-menu: 236px;
   display: flex;
   flex-direction: column;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-}
-
-.marco.menu-compacto {
-  --ancho-menu: 64px;
 }
 
 .cuerpo {
@@ -203,135 +198,6 @@ body:has(.marco) {
   overscroll-behavior: contain;
 }
 
-/* Por debajo de 1280 px la columna del menú es la de íconos aunque JavaScript todavía no se haya enterado del cambio
-   de tamaño (el aviso de la consulta llega un cuadro después): así el menú completo nunca empuja el contenido fuera
-   de la ventana, ni por un instante. */
-@media (max-width: 1279px) {
-  .marco {
-    --ancho-menu: 64px;
-  }
-
-  .navegacion:not(.encima) {
-    overflow: hidden;
-  }
-}
-
-.navegacion {
-  position: relative;
-  grid-row: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-  overflow: hidden;
-  padding: 12px 10px;
-  border-right: 1px solid var(--borde);
-  background: var(--superficie);
-}
-
-/* Nunca con barra horizontal (Ronda 35: en el menú de íconos los botones medían 1 px más que el espacio). */
-.nav-principal {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-  overflow-x: hidden;
-  overflow-y: auto;
-  min-height: 0;
-  scrollbar-width: thin;
-}
-
-/* Arriba del menú: DLTA | GSM y «Contraer menú» a la derecha (completo), o «Expandir menú» al centro (íconos). */
-.nav-cabeza {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex: none;
-}
-
-.nav-cabeza .selector-inventario {
-  flex: 1;
-  min-width: 0;
-  height: 36px;
-}
-
-.nav-cabeza .inventario-opcion {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0 6px;
-}
-
-.nav-alternar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--superficie);
-  color: var(--texto-suave);
-  cursor: pointer;
-}
-
-.nav-alternar:hover {
-  background: var(--superficie-2);
-  color: var(--texto);
-}
-
-.navegacion a,
-.nav-boton-mas {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 10px;
-  border-radius: var(--radio-control);
-  color: var(--texto);
-  text-decoration: none;
-}
-
-.nav-texto {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.navegacion .icono {
-  flex: none;
-  color: var(--texto-suave);
-}
-
-.navegacion a.activo .icono {
-  color: var(--primario);
-}
-
-.navegacion a:hover {
-  background: var(--superficie-2);
-}
-
-.navegacion a.activo {
-  background: var(--primario-suave);
-  color: var(--primario);
-  font-weight: 600;
-}
-
-.contador {
-  min-width: 22px;
-  padding: 0 6px;
-  border-radius: var(--radio-pastilla);
-  background: var(--alerta);
-  color: var(--sobre-intenso);
-  font-size: var(--letra-2);
-  font-weight: 700;
-  text-align: center;
-}
-
 /* Hasta 1400 px de ancho, a la izquierda como siempre; la barra de desplazamiento queda en la orilla de la ventana. */
 .contenido {
   padding: 24px max(28px, calc(100% - 1372px)) 64px 28px;
@@ -339,114 +205,6 @@ body:has(.marco) {
   min-width: 0;
 }
 
-/* Menú de íconos (64 px): un botón de 44 × 44 por sección; los pendientes, un punto ámbar sobre el ícono
-   (el número va en el aria-label del enlace). La lista ocupa los 63 px: aunque aparezca la barra vertical en una
-   ventana baja, los botones caben y no sale la horizontal. */
-.navegacion.nav-iconos {
-  padding-inline: 0;
-}
-
-.navegacion.nav-iconos .nav-mas {
-  margin-inline: 9px;
-}
-
-.navegacion.nav-iconos .nav-cabeza {
-  justify-content: center;
-}
-
-.navegacion.nav-iconos .nav-alternar {
-  width: 44px;
-  height: 44px;
-}
-
-.navegacion.nav-iconos .nav-texto {
-  display: none;
-}
-
-.navegacion.nav-iconos a,
-.navegacion.nav-iconos .nav-boton-mas {
-  justify-content: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  margin-inline: auto;
-  padding: 0;
-}
-
-.navegacion.nav-iconos .contador {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 11px;
-  min-width: 0;
-  height: 11px;
-  padding: 0;
-  border: 2px solid var(--superficie);
-  background: var(--alerta);
-  font-size: 0;
-  line-height: 0;
-}
-
-/* Si el menú no cabe a lo alto, se compacta (no se desplaza): menos separación entre secciones. */
-@media (max-height: 680px) {
-  .navegacion {
-    gap: 8px;
-    padding-block: 8px;
-  }
-
-  .navegacion a,
-  .nav-boton-mas {
-    padding-block: 5px;
-  }
-
-  .navegacion.nav-iconos a,
-  .navegacion.nav-iconos .nav-boton-mas,
-  .navegacion.nav-iconos .nav-alternar {
-    height: 38px;
-    min-height: 38px;
-  }
-}
-
-@media (max-height: 560px) {
-  .navegacion a,
-  .nav-boton-mas {
-    padding-block: 3px;
-  }
-
-  .navegacion.nav-iconos a,
-  .navegacion.nav-iconos .nav-boton-mas {
-    height: 32px;
-    min-height: 32px;
-  }
-}
-
-/* Ventana angosta: expandir abre el menú completo encima del contenido, con el fondo oscurecido. */
-.navegacion.encima {
-  position: fixed;
-  top: var(--alto-cabecera, 57px);
-  left: 0;
-  bottom: 0;
-  z-index: calc(var(--capa-ventana) + 1);
-  width: 236px;
-  height: auto;
-  box-shadow: 6px 0 28px rgba(0, 0, 0, 0.22);
-  animation: nav-encima var(--dur-corta) ease-out;
-}
-
-.nav-fondo {
-  position: fixed;
-  inset: var(--alto-cabecera, 57px) 0 0 0;
-  z-index: var(--capa-ventana);
-  background: var(--velo-suave);
-}
-
-@keyframes nav-encima {
-  from {
-    transform: translateX(calc(-24px * var(--mov-factor)));
-    opacity: 0;
-  }
-}
 
 @media (max-width: 1100px) {
   .contenido {
@@ -859,55 +617,6 @@ body:has(.marco) {
   }
 }
 
-/* ---------------------------------------------------------------- menú contextual */
-
-.menu-contextual {
-  position: fixed;
-  z-index: var(--capa-menu);
-  width: max-content;
-  min-width: min(220px, calc(100vw - 16px));
-  max-width: min(320px, calc(100vw - 16px));
-  max-height: calc(100vh - 16px);
-  overflow-y: auto;
-  padding: 5px;
-  background: var(--superficie);
-  color: var(--texto);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra-flotante);
-}
-.menu-contextual-titulo {
-  padding: 7px 9px;
-  color: var(--texto-suave);
-  font-size: var(--letra-3);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.menu-contextual button {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 9px;
-  border: 0;
-  border-radius: var(--radio-chico);
-  color: inherit;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-.menu-contextual button:hover, .menu-contextual button:focus-visible {
-  background: var(--primario-suave);
-  outline: 2px solid var(--primario);
-  outline-offset: -2px;
-}
-.menu-contextual button:disabled { opacity: .5; cursor: default; }
-.menu-contextual small { color: var(--texto-suave); white-space: nowrap; }
-.menu-contextual .menu-contextual-peligro { color: var(--error); }
-.menu-contextual-separador { border-top: 1px solid var(--borde); margin: 4px; }
-@media print { .menu-contextual { display: none !important; } }
-
 /* ---------------------------------------------------------------- avisos flotantes */
 
 .avisos {
@@ -928,7 +637,7 @@ body:has(.marco) {
 .toast-hueco {
   display: grid;
   grid-template-rows: 1fr;
-  transition: grid-template-rows 0.24s cubic-bezier(0.4, 0, 0.2, 1) 0.08s;
+  transition: grid-template-rows var(--mov-sale);
 }
 
 .toast-hueco-dentro {
@@ -951,7 +660,7 @@ body:has(.marco) {
 }
 
 .toast-hueco.saliendo .toast {
-  animation: toast-sale-arriba var(--dur-media) cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: toast-sale-arriba var(--mov-sale) forwards;
 }
 
 :root[data-avisos="abajo"] .avisos,
@@ -978,12 +687,12 @@ body.con-ventana .toast-hueco.saliendo .toast {
   position: relative;
   overflow: hidden;
   pointer-events: auto;
-  animation: toast-arriba 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  animation: toast-arriba var(--mov-entra);
   display: flex;
   gap: 12px;
   align-items: flex-start;
   padding: 14px 12px 14px 14px;
-  border-radius: 18px;
+  border-radius: var(--esquina-s);
   background: color-mix(in srgb, var(--superficie) 92%, transparent);
   -webkit-backdrop-filter: blur(18px) saturate(1.5);
   backdrop-filter: blur(18px) saturate(1.5);
@@ -1210,7 +919,7 @@ body.con-ventana .toast-hueco.saliendo .toast {
   border: 2px solid var(--borde);
   border-top-color: var(--primario);
   border-radius: 50%;
-  animation: arranque-giro 0.8s linear infinite;
+  animation: arranque-giro var(--mov-giro) infinite;
 }
 
 @keyframes arranque-giro {
@@ -1369,7 +1078,7 @@ body.con-ventana .toast-hueco.saliendo .toast {
   color: var(--texto);
   font: inherit;
   cursor: pointer;
-  transition: background var(--dur-corta) ease, color var(--dur-corta) ease;
+  transition: background var(--mov-efecto-rapido), color var(--mov-efecto-rapido);
 }
 
 .pestana.activa {
@@ -1450,7 +1159,7 @@ select.con-error {
   border: 1px solid var(--borde);
   border-radius: var(--radio);
   box-shadow: var(--sombra-flotante);
-  animation: desplegar var(--dur-corta) ease-out;
+  animation: desplegar var(--mov-efecto-rapido);
   transform-origin: top;
 }
 
@@ -2494,25 +2203,6 @@ select.con-error {
 
 /* ---------------------------------------------------------------- menú "Ajustes y más" */
 
-.nav-mas {
-  position: relative;
-  border-top: 1px solid var(--borde);
-  padding-top: 10px;
-}
-
-.nav-boton-mas {
-  width: 100%;
-}
-
-.nav-boton-mas:hover,
-.nav-boton-mas.activo {
-  background: var(--superficie-2);
-}
-
-.nav-boton-mas.activo .icono {
-  color: var(--primario);
-}
-
 .logo-mini {
   display: grid;
   place-items: center;
@@ -2596,7 +2286,7 @@ select.con-error {
   border-radius: var(--radio);
   color: var(--texto);
   text-decoration: none;
-  transition: background var(--dur-corta) ease;
+  transition: background var(--mov-efecto-rapido);
 }
 
 .mas-item .icono {
@@ -2622,7 +2312,7 @@ select.con-error {
   overflow: auto;
   container-type: inline-size;
   padding: 20px 26px 32px;
-  animation: aparecer var(--dur-media) ease-out;
+  animation: aparecer var(--mov-efecto);
 }
 
 .mas-contenido-cabeza {
@@ -2724,7 +2414,7 @@ select.con-error {
   border-radius: var(--radio-ventana);
   background: var(--superficie);
   box-shadow: var(--sombra);
-  transition: background var(--dur-media) ease, border-color var(--dur-media) ease, box-shadow var(--dur-media) ease, transform var(--dur-media) ease;
+  transition: background var(--mov-efecto), border-color var(--mov-efecto), box-shadow var(--mov-efecto), transform var(--mov-efecto);
 }
 
 /* Hover discreto en el inicio: un tinte del color principal. */
@@ -2979,7 +2669,7 @@ select.con-error {
   border-radius: var(--radio);
   padding: 14px;
   cursor: pointer;
-  transition: border-color var(--dur-corta), background var(--dur-corta), transform var(--dur-corta), box-shadow var(--dur-corta);
+  transition: border-color var(--mov-efecto-rapido), background var(--mov-efecto-rapido), transform var(--mov-efecto-rapido), box-shadow var(--mov-efecto-rapido);
 }
 
 .archivo-boton:hover:not(:disabled) {
@@ -3033,7 +2723,7 @@ select.con-error {
   background: var(--primario);
   color: var(--sobre-primario);
   font-weight: 600;
-  transition: background var(--dur-corta) ease;
+  transition: background var(--mov-efecto-rapido);
 }
 
 .archivo-boton:hover:not(:disabled) .archivo-accion {
@@ -3251,14 +2941,9 @@ body.con-ventana .toast {
   animation-name: toast-abajo;
 }
 
-/* Cada página aparece suave al entrar. */
-.contenido {
-  animation: aparecer var(--dur-media) ease-out;
-}
-
 .tarjeta,
 .bento-celda {
-  animation: subir var(--dur-media) ease-out backwards;
+  animation: subir var(--mov-efecto) backwards;
 }
 
 .bento-celda:nth-child(2) {
@@ -3319,7 +3004,7 @@ body.con-ventana .toast {
   padding: 14px;
   border-radius: var(--radio);
   background: var(--ok-suave);
-  animation: aparecer var(--dur-media) ease-out;
+  animation: aparecer var(--mov-efecto);
 }
 
 .ia-listo > span:nth-child(2) {
@@ -3343,7 +3028,7 @@ body.con-ventana .toast {
   color: var(--sobre-intenso);
   font-size: var(--letra-11);
   font-weight: 700;
-  animation: rebote 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  animation: rebote var(--mov-expresivo-rapido);
 }
 
 @keyframes rebote {
@@ -3389,7 +3074,7 @@ body.con-ventana .toast {
   gap: 6px 12px;
   padding: 6px 10px;
   border-radius: var(--radio-control);
-  transition: background var(--dur-corta) ease, opacity var(--dur-corta) ease;
+  transition: background var(--mov-efecto-rapido), opacity var(--mov-efecto-rapido);
 }
 
 .grupo-nombres > li.queda {
@@ -3473,7 +3158,7 @@ body.con-ventana .toast {
   height: 100%;
   border-radius: inherit;
   background: var(--ok);
-  transition: width var(--dur-media) ease;
+  transition: width var(--mov-efecto);
 }
 
 .bento-exportar-ajuste .boton {
@@ -3497,7 +3182,7 @@ body.con-ventana .toast {
   border: 1px solid var(--borde);
   border-radius: var(--radio);
   background: var(--superficie-2);
-  animation: aparecer var(--dur-media) ease-out;
+  animation: aparecer var(--mov-efecto);
 }
 
 .lado {
@@ -3681,7 +3366,7 @@ button.mosaico:focus-visible {
   font-size: var(--letra-3);
   color: var(--primario);
   opacity: 0.7;
-  transition: opacity var(--dur-corta) ease, transform var(--dur-corta) ease;
+  transition: opacity var(--mov-efecto-rapido), transform var(--mov-efecto-rapido);
 }
 
 button.mosaico:hover .mosaico-abrir {
@@ -4703,7 +4388,7 @@ button.mosaico:hover .mosaico-abrir {
   text-align: left;
   cursor: pointer;
   box-shadow: var(--sombra);
-  transition: border-color var(--dur-corta), background var(--dur-corta);
+  transition: border-color var(--mov-efecto-rapido), background var(--mov-efecto-rapido);
 }
 
 .etq-fuente:hover {
@@ -5259,7 +4944,7 @@ button.mosaico:hover .mosaico-abrir {
 
 .edd-franja.edd-intento {
   background: var(--alerta-suave);
-  animation: edd-sacudir 0.35s ease-out;
+  animation: edd-sacudir var(--mov-espacial-rapido);
 }
 
 .edd-franja.edd-intento > .icono {
@@ -6114,12 +5799,6 @@ button.mosaico:hover .mosaico-abrir {
   }
 }
 
-@media print {
-  .navegacion,
-  .nav-fondo {
-    display: none !important;
-  }
-}
 /* Primera carga: archivos claros, tres pasos y revisión por secciones. */
 .primera-carga {
   max-width: 1120px;
@@ -6128,7 +5807,7 @@ button.mosaico:hover .mosaico-abrir {
 
 /* Ronda 35: un paso a la vez; abajo, Regresar y Continuar en grande. */
 .carga-paso {
-  animation: carga-entra var(--dur-media) ease-out;
+  animation: carga-entra var(--mov-efecto);
 }
 
 @keyframes carga-entra {
@@ -6236,7 +5915,7 @@ button.mosaico:hover .mosaico-abrir {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--dur-corta) ease, transform var(--dur-corta) ease;
+  transition: border-color var(--mov-efecto-rapido), transform var(--mov-efecto-rapido);
 }
 
 .camino:hover,
@@ -6628,7 +6307,7 @@ button.mosaico:hover .mosaico-abrir {
   border-bottom-width: 4px;
   border-radius: var(--radio-grande);
   cursor: pointer;
-  transition: transform 0.1s ease, border-color var(--dur-corta) ease, background-color var(--dur-corta) ease;
+  transition: transform var(--mov-sale-rapido), border-color var(--mov-efecto-rapido), background-color var(--mov-efecto-rapido);
 }
 
 .relacionar-item.rel-DLTA { --rel: var(--dlta); }
@@ -7784,7 +7463,7 @@ button.mosaico:hover .mosaico-abrir {
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
-  transition: background var(--dur-corta) ease, border-color var(--dur-corta) ease;
+  transition: background var(--mov-efecto-rapido), border-color var(--mov-efecto-rapido);
 }
 
 .boton-editar::before {
@@ -8098,7 +7777,7 @@ button.mosaico:hover .mosaico-abrir {
   font-weight: 600;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--dur-corta) ease, background var(--dur-corta) ease;
+  transition: border-color var(--mov-efecto-rapido), background var(--mov-efecto-rapido);
 }
 
 .opcion-grande > span:first-child {
@@ -9636,7 +9315,7 @@ kbd.tecla {
   border: 2px dashed color-mix(in srgb, var(--frasco) 55%, var(--borde));
   border-radius: 26px 26px var(--esquina-l) var(--esquina-l);
   background: color-mix(in srgb, var(--frasco-suave) 75%, var(--superficie));
-  transition: border-color var(--dur-corta) ease, box-shadow var(--dur-corta) ease;
+  transition: border-color var(--mov-efecto-rapido), box-shadow var(--mov-efecto-rapido);
 }
 
 .frasco-ok {
@@ -11055,7 +10734,7 @@ kbd.tecla {
   height: 100%;
   border-radius: inherit;
   background: var(--ok);
-  transition: width var(--dur-media) ease;
+  transition: width var(--mov-efecto);
 }
 
 .faltan-acomodo {

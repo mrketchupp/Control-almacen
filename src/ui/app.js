@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { SIN_RESPUESTA } from "../almacen/archivos.js";
 import { hoyIso, fmtFechaHora } from "../nucleo/fechas.js";
 import { agregarAlmacenista, almacenistas, fijarUsuarioEnTurno, lineasPorUbicar } from "../servicios/consultas.js";
-import { Boton, Cargando, ContextoSesion, Lista, Ventana, useSesion } from "./componentes.js";
+import { Boton, Cargando, ContextoSesion, Lista, Ventana, dejarSalir, useSesion } from "./componentes.js";
 import { html } from "./html.js";
 import { MenusContextuales } from "./menuContextual.js";
 import { Icono } from "./iconos.js";
@@ -340,10 +340,10 @@ function Navegacion({ actual, masAbierta, iconos, encima, conInventario, alAlter
     <${Insignia} clave=${clave} valor=${insignia[clave]} titulos=${titulos} />
   </a>`;
   return html`${encima ? html`<div class="nav-fondo" aria-hidden="true" onClick=${alCerrarEncima}></div>` : null}
-    <nav class=${`navegacion ${iconos ? "nav-iconos" : ""} ${encima ? "encima" : ""}`} aria-label="Secciones">
+    <nav class=${`navegacion menu-lateral ${iconos ? "nav-iconos" : ""} ${encima ? "encima" : ""}`} aria-label="Secciones">
       <div class="nav-cabeza">
         ${conInventario ? html`<${SelectorInventario} conEtiqueta=${false} />` : null}
-        <button class="nav-alternar" type="button" title=${`${textoAlternar} (Ctrl + B)`} aria-label=${textoAlternar}
+        <button class="nav-alternar boton-icono" type="button" title=${`${textoAlternar} (Ctrl + B)`} aria-label=${textoAlternar}
           aria-expanded=${!iconos} aria-controls="menu-principal" onClick=${alAlternar}>
           <${Icono} nombre=${iconos ? "panelAbrir" : "panelCerrar"} />
         </button>
@@ -377,10 +377,43 @@ function BannerPermiso() {
   </div>`;
 }
 
+/**
+ * Cambio de página (M27): la anterior se desvanece del todo y luego entra la nueva, solo en el área de trabajo; la
+ * cabecera y el menú no se mueven. Los tiempos están en el CSS (`::view-transition-*(contenido)`).
+ */
+let paginasCambiando = 0;
+function cambiarDePagina(cambiar) {
+  if (!document.startViewTransition || document.hidden) return cambiar();
+  // Solo mientras cambia, el área de trabajo lleva nombre de transición: un nombre fijo la haría capa aparte y lo que
+  // flota adentro (la vista ampliada del vale) quedaría debajo de la cabecera.
+  const raiz = document.documentElement;
+  paginasCambiando += 1;
+  raiz.classList.add("cambiando-pagina");
+  // Preact dibuja en una microtarea: el setTimeout espera a que la página nueva ya esté en el DOM.
+  const transicion = document.startViewTransition(() => {
+    cambiar();
+    return new Promise((listo) => setTimeout(listo));
+  });
+  // Si se salta (otra navegación, la ventana cambió de tamaño), la página ya cambió: no es un error.
+  transicion.ready.catch(() => {});
+  transicion.updateCallbackDone.catch(() => {});
+  transicion.finished.catch(() => {}).finally(() => {
+    paginasCambiando -= 1;
+    if (!paginasCambiando) raiz.classList.remove("cambiando-pagina");
+  });
+}
+
 function Marco() {
   const sesion = useSesion();
   const [ruta, setRuta] = useState(location.hash);
   const [menuCompacto, setMenuCompacto] = useState(menuRecordado);
+  // El ancho del menú se anima solo cuando la persona lo cambia; al cambiar el tamaño de la ventana, no.
+  const [menuAnimado, setMenuAnimado] = useState(false);
+  useEffect(() => {
+    if (!menuAnimado) return undefined;
+    const reloj = setTimeout(() => setMenuAnimado(false), 1000);
+    return () => clearTimeout(reloj);
+  }, [menuAnimado, menuCompacto]);
   const [encimaAbierto, setEncima] = useState(false);
   const estrecho = useMenuEstrecho(), compacto = estrecho || menuCompacto;
   const encima = estrecho && encimaAbierto;
@@ -394,13 +427,19 @@ function Marco() {
   }, []);
   // Ancho: lo que eligió el usuario (se queda aunque la ventana crezca). Angosta: abre o cierra el menú encima.
   const alternarMenu = () => {
-    if (estrecho) return setEncima((antes) => !antes);
+    if (estrecho) return encima ? cerrarEncima() : setEncima(true);
+    setMenuAnimado(true);
     setMenuCompacto((antes) => {
       try { localStorage.setItem(CLAVE_MENU, antes ? "0" : "1"); } catch { /* La preferencia sigue funcionando en esta sesión. */ }
       return !antes;
     });
   };
-  const cerrarEncima = () => setEncima(false);
+  // El cajón se va deslizándose: una copia sale encima mientras el menú vuelve a ser riel (o se oculta).
+  const cerrarEncima = () => {
+    dejarSalir(document.querySelector(".nav-fondo"), { copiarEstilo: ["top"] });
+    dejarSalir(document.querySelector(".navegacion.encima"), { copiarEstilo: ["top"], sinClases: ["navegacion"] });
+    setEncima(false);
+  };
   const alternar = useRef(alternarMenu);
   alternar.current = alternarMenu;
   useEffect(() => {
@@ -413,13 +452,17 @@ function Marco() {
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, []);
-  useEffect(() => {
+  // Esc cierra el cajón. El oyente se pone antes de pintar (useLayoutEffect): un Esc justo después de abrirlo también
+  // lo cierra.
+  useLayoutEffect(() => {
     if (!encima) return undefined;
     const tecla = (e) => {
       if (e.key !== "Escape") return;
       e.stopPropagation();
-      setEncima(false);
-      document.querySelector(".nav-alternar")?.focus();
+      cerrarEncima();
+      // Sin riel (teléfono), el foco vuelve al botón de la cabecera; con riel, al de «Expandir menú».
+      const enCabecera = document.querySelector(".cabecera-menu");
+      (enCabecera?.checkVisibility() ? enCabecera : document.querySelector(".nav-alternar"))?.focus();
     };
     window.addEventListener("keydown", tecla, true);
     return () => window.removeEventListener("keydown", tecla, true);
@@ -433,8 +476,13 @@ function Marco() {
     const alCambiar = () => {
       const nueva = location.hash;
       capturarHistorialAntesDeNavegar();
-      if (!esDeMas(nueva) && nueva !== fondo.current) irArriba();
-      setRuta(nueva);
+      const otraRuta = !esDeMas(nueva) && nueva !== fondo.current;
+      const cambiar = () => {
+        if (otraRuta) irArriba();
+        setRuta(nueva);
+      };
+      if (otraRuta && paginaDeHash(nueva) !== paginaDeHash(fondo.current)) cambiarDePagina(cambiar);
+      else cambiar();
     };
     window.addEventListener("hashchange", alCambiar);
     return () => window.removeEventListener("hashchange", alCambiar);
@@ -451,9 +499,12 @@ function Marco() {
   const cerrarMas = () => {
     location.hash = fondo.current || "#inicio";
   };
-  return html`<div class=${`marco ${compacto ? "menu-compacto" : ""}`} style=${{ "--alto-cabecera": `${altoCabecera}px` }}>
+  return html`<div class=${`marco ${compacto ? "menu-compacto" : ""} ${menuAnimado ? "menu-animado" : ""}`} style=${{ "--alto-cabecera": `${altoCabecera}px` }}
+    onTransitionEnd=${(e) => e.target === e.currentTarget && setMenuAnimado(false)}>
     <header class="cabecera" ref=${cabecera}>
       <div class="cabecera-izquierda">
+        <button class="cabecera-menu boton-icono" type="button" title="Menú (Ctrl + B)" aria-label="Menú"
+          aria-expanded=${encima} aria-controls="menu-principal" onClick=${alternarMenu}><${Icono} nombre="menu" /></button>
         <a class="marca" href="#inicio">
           <span class="logo" aria-hidden="true">▦</span>
           <span><strong>Control de Almacén</strong><small>RIG 91</small></span>

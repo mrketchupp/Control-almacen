@@ -75,7 +75,11 @@ test("el historial conserva su recorrido en Chromium", async (t) => {
     await page.locator('[data-historial="salidas"] tbody tr').first().waitFor();
     return { page, verificar: () => { assert.deepEqual(errores, []); assert.deepEqual(externas, []); } };
   }
-  const pausa = (page) => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  // Ronda 44: al cambiar de página la nueva entra con una transición (la clase se quita al terminar).
+  const pausa = async (page) => {
+    await page.waitForFunction(() => !document.documentElement.classList.contains("cambiando-pagina"));
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  };
   const filas = (page) => page.locator("[data-historial] tbody tr");
   const posicion = (page) => page.evaluate(() => ({ y: document.querySelector(".cuerpo > main.contenido").scrollTop, x: document.querySelector("[data-historial] .tabla-contenedor")?.scrollLeft ?? 0,
     tablaY: document.querySelector("[data-historial] .tabla-contenedor")?.scrollTop ?? 0 }));

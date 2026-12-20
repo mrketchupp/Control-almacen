@@ -257,6 +257,7 @@ body.con-ventana {
   font: var(--tipo-titulo-seccion);
 }
 
+.boton-icono,
 .ventana-cerrar {
   position: relative;
   isolation: isolate;
@@ -274,6 +275,7 @@ body.con-ventana {
   cursor: pointer;
 }
 
+.boton-icono::after,
 .ventana-cerrar::after {
   content: "";
   position: absolute;
@@ -285,14 +287,17 @@ body.con-ventana {
   transition: opacity var(--mov-efecto-rapido);
 }
 
+.boton-icono:hover::after,
 .ventana-cerrar:hover::after {
   opacity: var(--estado-encima);
 }
 
+.boton-icono:active::after,
 .ventana-cerrar:active::after {
   opacity: var(--estado-presionado);
 }
 
+.boton-icono:hover,
 .ventana-cerrar:hover {
   color: var(--texto);
 }
@@ -569,6 +574,401 @@ body.con-ventana {
   justify-content: center;
   padding: var(--esp-300) var(--esp-200);
   font: var(--tipo-dato);
+}
+
+/* ---------------------------------------------------------------- menú (contextual): esquina 12, elevación 2 y filas
+   de la altura de un control. Aparece con un fundido rápido y se va en 100 ms (lo frecuente solo con efectos). */
+.menu-contextual {
+  position: fixed;
+  z-index: var(--capa-menu);
+  width: max-content;
+  min-width: min(220px, calc(100vw - var(--esp-200)));
+  max-width: min(320px, calc(100vw - var(--esp-200)));
+  max-height: calc(100vh - var(--esp-200));
+  overflow-y: auto;
+  padding: var(--esp-50);
+  border: 1px solid var(--borde);
+  border-radius: var(--esquina-m);
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: var(--elevacion-2);
+  animation: aparecer var(--mov-efecto-rapido) both;
+}
+
+.menu-contextual.saliendo {
+  pointer-events: none;
+  animation: desvanecer var(--mov-sale-rapido) forwards;
+}
+
+.menu-contextual-titulo {
+  padding: var(--esp-100) var(--esp-150);
+  color: var(--texto-suave);
+  font: var(--tipo-etiqueta);
+  overflow-wrap: anywhere;
+}
+
+.menu-contextual button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-200);
+  width: 100%;
+  min-height: var(--alto-control);
+  padding: 0 var(--esp-150);
+  border: 0;
+  border-radius: var(--esquina-s);
+  background: transparent;
+  color: inherit;
+  font: var(--tipo-dato);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--mov-efecto-rapido);
+}
+
+.menu-contextual button:hover,
+.menu-contextual button:focus-visible {
+  background: var(--primario-suave);
+}
+
+.menu-contextual button:focus-visible {
+  outline: var(--foco-grosor) solid var(--foco);
+  outline-offset: calc(-1 * var(--foco-grosor));
+}
+
+.menu-contextual button:disabled {
+  background: transparent;
+  cursor: default;
+  opacity: var(--opacidad-deshabilitado);
+}
+
+.menu-contextual small {
+  color: var(--texto-suave);
+  font: var(--tipo-apoyo);
+  white-space: nowrap;
+}
+
+.menu-contextual .menu-contextual-peligro {
+  color: var(--error);
+}
+
+.menu-contextual-separador {
+  margin: var(--esp-50);
+  border-top: 1px solid var(--borde);
+}
+
+@media print {
+  .menu-contextual {
+    display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- navegación (menú lateral, riel y cajón)
+   Riel de íconos ↔ menú completo: el ancho se anima (Ctrl + B; --ancho-menu está registrado en base.css) y el
+   contenido se recoloca al mismo tiempo. Los íconos no se mueven: el mismo relleno en los dos modos, el nombre solo se
+   desvanece. Por debajo de 600 px no hay riel (M9: en ventanas compactas el riel se cambia por otra navegación): el
+   menú es un cajón que se abre desde la cabecera. La copia que sale (`.menu-lateral.saliendo`) no lleva la clase
+   `navegacion`: así nadie la confunde con el menú. */
+:root {
+  --ancho-menu-completo: 236px;
+  --ancho-riel: 64px;
+  --alto-nav: var(--alto-control);
+}
+
+.marco {
+  --ancho-menu: var(--ancho-menu-completo);
+}
+
+/* Solo cuando la persona lo abre o lo cierra; al cambiar el tamaño de la ventana, el menú se acomoda sin animarse. */
+.marco.menu-animado {
+  transition: --ancho-menu var(--mov-espacial);
+}
+
+.marco.menu-compacto {
+  --ancho-menu: var(--ancho-riel);
+}
+
+/* Por debajo de 1280 px la columna es la del riel aunque JavaScript todavía no se haya enterado del cambio de tamaño
+   (el aviso de la consulta llega un cuadro después): el menú completo nunca empuja el contenido fuera de la ventana. */
+@media (max-width: 1279px) {
+  .marco {
+    --ancho-menu: var(--ancho-riel);
+  }
+}
+
+@media (max-width: 599px) {
+  .marco,
+  .marco.menu-compacto {
+    --ancho-menu: 0px;
+  }
+
+  .menu-lateral:not(.encima, .saliendo) {
+    display: none;
+  }
+}
+
+.menu-lateral {
+  position: relative;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-150);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--esp-150) var(--esp-125);
+  background: var(--superficie);
+  box-shadow: inset -1px 0 0 var(--borde);
+}
+
+/* Nunca con barra horizontal: las secciones se estiran al ancho que queda (también si sale la barra vertical). */
+.nav-principal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-25);
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Arriba: DLTA | GSM y «Contraer menú» a la derecha. El relleno de la derecha deja el botón centrado sobre los íconos
+   cuando el menú es riel (mismo eje que cada ícono). */
+.nav-cabeza {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--esp-100);
+  padding-inline-end: calc((var(--ancho-riel) - 2 * var(--esp-125) - var(--alto-nav)) / 2);
+}
+
+.nav-cabeza .selector-inventario {
+  flex: 1;
+  min-width: 0;
+  height: var(--alto-nav);
+}
+
+.nav-cabeza .inventario-opcion {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 var(--esp-75);
+}
+
+.nav-alternar {
+  width: var(--alto-nav);
+  height: var(--alto-nav);
+  border-radius: var(--esquina-s);
+}
+
+.menu-lateral a,
+.nav-boton-mas {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-150);
+  min-height: var(--alto-nav);
+  padding: 0 var(--esp-150);
+  border-radius: var(--esquina-s);
+  color: var(--texto);
+  font: var(--tipo-dato);
+  text-decoration: none;
+  transition: background-color var(--mov-efecto-rapido);
+}
+
+.menu-lateral .icono {
+  flex: none;
+  color: var(--texto-suave);
+}
+
+.menu-lateral a:hover {
+  background: var(--superficie-2);
+}
+
+.menu-lateral a.activo {
+  background: var(--primario-suave);
+  color: var(--primario);
+  font: var(--tipo-dato-fuerte);
+}
+
+.menu-lateral a.activo .icono {
+  color: var(--primario);
+}
+
+.nav-texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: opacity var(--mov-efecto), visibility var(--mov-efecto);
+}
+
+.menu-lateral.nav-iconos .nav-texto {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* Pendientes: un número a la derecha; en el riel, un punto ámbar sobre el ícono (el número va en el aria-label). */
+.contador {
+  min-width: var(--esp-250);
+  padding: 0 var(--esp-75);
+  border-radius: var(--esquina-completa);
+  background: var(--alerta);
+  color: var(--sobre-intenso);
+  font: var(--tipo-apoyo-fuerte);
+  text-align: center;
+}
+
+.menu-lateral.nav-iconos .contador {
+  position: absolute;
+  top: var(--esp-75);
+  left: calc(var(--esp-150) + var(--esp-200));
+  width: var(--esp-150);
+  min-width: 0;
+  height: var(--esp-150);
+  padding: 0;
+  border: 2px solid var(--superficie);
+  overflow: hidden;
+  background: var(--alerta);
+  color: transparent;
+}
+
+/* «Ajustes y más», abajo y separado. */
+.nav-mas {
+  position: relative;
+  padding-top: var(--esp-125);
+  border-top: 1px solid var(--borde);
+}
+
+.nav-boton-mas {
+  width: 100%;
+}
+
+.nav-boton-mas:hover,
+.nav-boton-mas.activo {
+  background: var(--superficie-2);
+}
+
+.nav-boton-mas.activo .icono {
+  color: var(--primario);
+}
+
+/* Si el menú no cabe a lo alto se compacta (no se desplaza): menos separación y secciones más bajas. */
+@media (max-height: 680px) {
+  :root {
+    --alto-nav: var(--esp-450);
+  }
+
+  .menu-lateral {
+    gap: var(--esp-100);
+    padding-block: var(--esp-100);
+  }
+}
+
+@media (max-height: 560px) {
+  :root {
+    --alto-nav: var(--alto-control-chico);
+  }
+}
+
+/* Cajón: el menú completo encima del contenido, con el fondo oscurecido. Entra deslizándose desde la orilla y sale
+   igual, más corto; sin desvanecerse (M27), salvo con reducir movimiento. */
+.menu-lateral.encima {
+  position: fixed;
+  top: var(--alto-cabecera, 57px);
+  bottom: 0;
+  left: 0;
+  z-index: calc(var(--capa-ventana) + 1);
+  width: var(--ancho-menu-completo);
+  max-width: calc(100vw - var(--esp-700));
+  padding-bottom: max(var(--esp-150), env(safe-area-inset-bottom));
+  padding-left: max(var(--esp-125), env(safe-area-inset-left));
+  box-shadow: var(--elevacion-2);
+  animation: cajon-entra var(--mov-entra) both;
+}
+
+.menu-lateral.encima.saliendo {
+  animation: cajon-sale var(--mov-sale) forwards;
+}
+
+.nav-fondo {
+  position: fixed;
+  inset: var(--alto-cabecera, 57px) 0 0 0;
+  z-index: var(--capa-ventana);
+  background: var(--velo-suave);
+  animation: aparecer var(--mov-entra) both;
+}
+
+.nav-fondo.saliendo {
+  animation: desvanecer var(--mov-sale) forwards;
+}
+
+/* Botón del cajón en la cabecera: solo cuando no hay riel. */
+.cabecera-menu {
+  display: none;
+}
+
+@media (max-width: 599px) {
+  .cabecera-menu {
+    display: grid;
+  }
+}
+
+@keyframes cajon-entra {
+  from {
+    opacity: calc(1 - var(--mov-factor));
+    transform: translateX(calc(-100% * var(--mov-factor)));
+  }
+}
+
+@keyframes cajon-sale {
+  to {
+    opacity: calc(1 - var(--mov-factor));
+    transform: translateX(calc(-100% * var(--mov-factor)));
+  }
+}
+
+/* Cambio de página (M27: «Fully fade out content before fading new content in»; con el menú, «a quick fade»): la
+   anterior se va en 100 ms y después entra la nueva. Solo el área de trabajo; la cabecera y el menú siguen vivos. */
+:root {
+  view-transition-name: none;
+}
+
+.cambiando-pagina .cuerpo > .contenido {
+  view-transition-name: contenido;
+}
+
+::view-transition-group(contenido) {
+  animation-duration: var(--dur-sale-rapido);
+}
+
+::view-transition-old(contenido) {
+  animation: desvanecer var(--mov-sale-rapido) both;
+}
+
+::view-transition-new(contenido) {
+  animation: aparecer var(--mov-efecto-rapido) var(--dur-sale-rapido) both;
+}
+
+/* DLTA | GSM aparece suave al cambiar de lugar (menú ↔ cabecera). */
+.selector-inventario {
+  transition: opacity var(--mov-efecto);
+}
+
+@starting-style {
+  .selector-inventario {
+    opacity: 0;
+  }
+}
+
+@media print {
+  .menu-lateral,
+  .nav-fondo,
+  .cabecera-menu {
+    display: none !important;
+  }
 }
 
 /* ---------------------------------------------------------------- movimientos que usan varias piezas */

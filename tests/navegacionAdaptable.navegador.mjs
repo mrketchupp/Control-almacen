@@ -55,14 +55,19 @@ test("navegación adaptable y preferencia de menú compacto en Chromium", async 
       }); db.close();
     }, fixture);
     await page.goto(origen + (vacia ? "/#carga" : "/#inventario"));
-    await page.locator(".navegacion").waitFor();
+    await page.locator(".navegacion").waitFor({ state: "attached" }); // por debajo de 600 px no hay riel (Ronda 44)
     const terminar = async () => { assert.deepEqual(errores, []); assert.deepEqual(externas, []); await context.close(); };
     return { page, terminar };
   }
   async function sinDesbordamiento(page) {
     assert.equal(await page.evaluate(() => (() => { const a = document.querySelector(".cuerpo > main.contenido"); return Math.max(document.documentElement.scrollWidth - innerWidth, a ? a.scrollWidth - a.clientWidth : 0); })() <= 1), true, "La página se sale del ancho de la ventana");
   }
-  const ancho = async (loc) => Math.round((await loc.boundingBox()).width);
+  // Ronda 44: el ancho del menú se anima (Ctrl + B); se mide cuando terminó.
+  const quieto = (page) => page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === "running"));
+  const ancho = async (loc) => {
+    await quieto(loc.page());
+    return Math.round((await loc.boundingBox()).width);
+  };
 
   await t.test("escritorio: contraer y expandir con el botón y con Ctrl + B, recordado al recargar; nada al pasar el cursor", async () => {
     const { page, terminar } = await abrir({ width: 1440, height: 600 });
@@ -93,7 +98,15 @@ test("navegación adaptable y preferencia de menú compacto en Chromium", async 
     const inventario = nav.getByRole("link", { name: "Inventario", exact: true });
     assert.equal(await inventario.getAttribute("title"), "Inventario");
     const boton = await inventario.boundingBox();
-    assert.deepEqual([Math.round(boton.width), Math.round(boton.height)], [44, 38], "compacto a lo alto en una ventana baja");
+    assert.deepEqual([Math.round(boton.width), Math.round(boton.height)], [44, 36], "compacto a lo alto en una ventana baja");
+    // Ronda 44: los íconos no se mueven al contraer o expandir (mismo eje en el riel y en el menú completo).
+    const icono = async () => Math.round((await inventario.locator(".icono").boundingBox()).x);
+    const enRiel = await icono();
+    await page.keyboard.press("Control+b");
+    await quieto(page);
+    assert.equal(await icono(), enRiel, "el ícono se queda en su lugar");
+    await page.keyboard.press("Control+b");
+    await quieto(page);
     await nav.hover(); await page.waitForTimeout(300);
     assert.equal(await ancho(nav), 64, "no se abre solo al pasar el cursor");
     await page.reload();
@@ -142,21 +155,42 @@ test("navegación adaptable y preferencia de menú compacto en Chromium", async 
     await sinDesbordamiento(page); await terminar();
   });
 
-  await t.test("640, 390 y 320: el menú de íconos se queda, sin barra inferior ni desbordamiento", async () => {
+  await t.test("640: el menú de íconos se queda; 390 y 320: sin riel, el menú se abre como cajón desde la cabecera", async () => {
     const { page, terminar } = await abrir({ width: 640, height: 700 });
     const nav = page.locator(".navegacion");
-    for (const width of [640, 390, 320]) {
+    await page.setViewportSize({ width: 640, height: 680 });
+    assert.equal(await ancho(nav), 64);
+    assert.equal(await page.locator(".nav-inferior").count(), 0);
+    assert.equal(await page.locator(".cabecera-menu").isVisible(), false, "con riel no hay botón de menú en la cabecera");
+    for (const nombre of ["Inicio", "Vales de salida", "Inventario"]) assert.equal(await nav.getByRole("link", { name: new RegExp(`^${nombre}`) }).isVisible(), true);
+    await sinDesbordamiento(page);
+    await page.getByRole("button", { name: "Expandir menú", exact: true }).click();
+    const encima = page.locator(".navegacion.encima");
+    await encima.getByRole("link", { name: "Vales de entrada", exact: true }).click();
+    await page.waitForFunction(() => location.hash === "#entradas");
+    assert.equal(await encima.count(), 0);
+    await nav.getByRole("link", { name: "Inventario", exact: true }).click();
+    await page.waitForFunction(() => location.hash === "#inventario");
+    for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 680 });
-      assert.equal(await ancho(nav), 64);
-      assert.equal(await page.locator(".nav-inferior").count(), 0);
-      for (const nombre of ["Inicio", "Vales de salida", "Inventario"]) assert.equal(await nav.getByRole("link", { name: new RegExp(`^${nombre}`) }).isVisible(), true);
+      await quieto(page);
+      assert.equal(await nav.isVisible(), false, "sin riel");
+      assert.equal((await page.locator(".contenido").boundingBox()).x, 0, "el contenido usa todo el ancho");
       await sinDesbordamiento(page);
-      await page.getByRole("button", { name: "Expandir menú", exact: true }).click();
-      const encima = page.locator(".navegacion.encima");
+      const menu = page.getByRole("button", { name: "Menú", exact: true });
+      assert.equal(await menu.getAttribute("aria-expanded"), "false");
+      await menu.click();
+      await encima.waitFor();
+      assert.equal(await menu.getAttribute("aria-expanded"), "true");
+      await page.keyboard.press("Escape");
+      assert.equal(await encima.count(), 0);
+      assert.equal(await menu.evaluate((e) => e === document.activeElement), true, "el foco vuelve al botón de la cabecera");
+      await menu.click();
       await encima.getByRole("link", { name: "Vales de entrada", exact: true }).click();
       await page.waitForFunction(() => location.hash === "#entradas");
       assert.equal(await encima.count(), 0);
-      await nav.getByRole("link", { name: "Inventario", exact: true }).click();
+      await page.keyboard.press("Control+b");
+      await encima.getByRole("link", { name: "Inventario", exact: true }).click();
       await page.waitForFunction(() => location.hash === "#inventario");
     }
     await terminar();
@@ -177,6 +211,8 @@ test("navegación adaptable y preferencia de menú compacto en Chromium", async 
     const { page, terminar } = await abrir({ width: 320, height: 680 }, true);
     await sinDesbordamiento(page);
     const nav = page.locator(".navegacion");
+    await page.getByRole("button", { name: "Menú", exact: true }).click();
+    await page.locator(".navegacion.encima").waitFor();
     assert.deepEqual(await nav.getByRole("link").evaluateAll((a) => a.map((x) => x.getAttribute("aria-label"))), ["Inicio"]);
     assert.equal(await nav.getByRole("link", { name: /^Ajustes y más/ }).count(), 0);
     await page.evaluate(() => { location.hash = "#inicio"; });

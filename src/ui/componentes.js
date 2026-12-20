@@ -4,9 +4,9 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } fro
 import { html } from "./html.js";
 import { Icono } from "./iconos.js";
 import { useMenuContextual } from "./menuContextual.js";
-import { Busqueda, Cargando, Vacio } from "./piezas.js";
+import { Busqueda, Cargando, Vacio, dejarSalir } from "./piezas.js";
 
-export { Busqueda, Cargando, Progreso, Vacio } from "./piezas.js";
+export { Busqueda, Cargando, Progreso, Vacio, dejarSalir } from "./piezas.js";
 
 export const ContextoSesion = createContext(null);
 
@@ -272,40 +272,9 @@ function ventanasAbiertas() {
   return [...document.querySelectorAll(".ventana")].filter((v) => !v.closest(".saliendo"));
 }
 
-/**
- * Al cerrarse, una copia de la ventana se queda encima y se va con su animación (--mov-sale, más corta que la de
- * entrada): así ninguna ventana se quita de golpe y quien la usa no tiene que esperar a que termine.
- */
 function dejarSalida(fondo) {
   if (!fondo?.isConnected || !fondo.classList.contains("ventana-fondo") || fondo.classList.contains("cerrando")) return;
-  const copia = fondo.cloneNode(true);
-  copia.classList.add("saliendo");
-  copia.setAttribute("aria-hidden", "true");
-  copia.inert = true;
-  const antes = fondo.querySelectorAll("*"), despues = copia.querySelectorAll("*");
-  const desplazados = [];
-  antes.forEach((el, i) => {
-    if (el.scrollTop || el.scrollLeft) desplazados.push([despues[i], el.scrollTop, el.scrollLeft]);
-    if ("value" in el && el.value !== undefined && despues[i] && "value" in despues[i]) {
-      try { despues[i].value = el.value; } catch { /* un input de archivo no deja poner valor */ }
-    }
-    if (el.checked !== undefined && despues[i]) despues[i].checked = el.checked;
-  });
-  // Sin ids ni nombres: que nadie encuentre la copia en lugar de la ventana que se abra después.
-  for (const el of copia.querySelectorAll("[id], [name]")) {
-    el.removeAttribute("id");
-    el.removeAttribute("name");
-  }
-  document.body.append(copia);
-  for (const [el, arriba, izquierda] of desplazados) el.scrollTo?.(izquierda, arriba);
-  let quitada = false;
-  const quitar = () => {
-    if (quitada) return;
-    quitada = true;
-    copia.remove();
-  };
-  copia.addEventListener("animationend", (e) => e.target === copia && quitar());
-  setTimeout(quitar, 600);
+  dejarSalir(fondo);
 }
 
 /**
