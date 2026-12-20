@@ -27,6 +27,110 @@ palabra. Si una regla del sistema no tiene cita aquí, es un **supuesto** y lo d
 | M14 | «loading indicators are a better alternative for short processes between 200ms and 5s.» | https://m3.material.io/components/loading-indicator/guidelines |
 | M15 | «As more information about a process becomes available, a progress indicator should change from indeterminate to determinate.» | https://m3.material.io/components/progress-indicators/guidelines |
 | M16 | «Similar elements should have the same spacing and sizing in a layout to show they’re related.» | https://m3.material.io/foundations/layout/understanding-layout/spacing |
+| M17 | «Consider making pointer targets minimums 44 x 44dp.» | https://m3.material.io/foundations/designing/structure |
+| M18 | «The size of state layers is 40dp while the interactive target size is 48dp.» | https://m3.material.io/foundations/interaction/states/state-layers |
+| M19 | «Spatial spring tokens are used for animations that move something on screen, for example the x and y position, rotation, size, rounded corners. This spring overshoots the final value and bounces into place.» | https://m3.material.io/styles/motion/overview/how-it-works |
+| M20 | «M3 transitions use the legacy easing and duration system.» | https://m3.material.io/styles/motion/transitions/applying-transitions |
+| M21 | «Common transitions should not use overt style effects like bouncy springs» | idem |
+| M22 | «Jump cuts should generally be avoided as a default setting since they can be disorienting.» · «If pure efficiency is a top priority, like opening a menu in a productivity app, a jump cut may be preferred.» | idem |
+| M23 | «Avoid content shifting positions or instantly popping in as it loads.» | idem |
+| M24 | Con *reducir movimiento*: «Use subtle fades instead of intense sliding or scaling animations» · «Disable decorative effects like parallax or shape morphing» | idem |
+| M25 | Pares de curva y duración: «Emphasized decelerate 400ms Enter the screen» · «Emphasized accelerate 200ms Exit the screen» | https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration |
+| M26 | «Use the progress bar accessibility role, and write an accessibility label that describes the purpose of the progress indicator.» | https://m3.material.io/components/progress-indicators/accessibility |
+
+### Números de Material 3 para la Fase 2
+
+Salen de tres fuentes descargadas el 2026-12-20: la página de la guía; la base de tokens con la que la guía dibuja sus
+tablas (DSDB, publicada `2026-12-17_12-20-16`, en `https://m3.material.io/_dsm/data/dsdb-m3/…`); y los tokens de
+código de Jetpack Compose (`androidx-main`, `tokens/*.kt`, «VERSION: 41.1.19») y de material-web (commit `86a9ab8`).
+(2) o (3) = el número coincide en ese número de fuentes. En web, 1 dp = 1 px de CSS (material-web escribe
+`$corner-extra-large: 28px;`); la letra, `rem = sp / 16` (lo dice la guía).
+
+**Resortes** (rigidez / amortiguamiento; Compose `ExpressiveMotionTokens.kt` y `StandardMotionTokens.kt` + DSDB):
+
+| Esquema | Espacial rápido | Espacial normal | Espacial lento | Efectos rápido · normal · lento |
+|---|---|---|---|---|
+| Expressive | 800 / 0.6 | 380 / 0.8 | 200 / 0.8 | 3800 · 1600 · 800, todos / 1.0 |
+| Standard | 1400 / 0.9 | 700 / 0.9 | 300 / 0.9 | iguales a Expressive |
+
+Espacial = posición, tamaño y esquinas (rebota); efectos = color y opacidad (sin rebote) — M3, M19. Las piezas usan el
+rápido; lo que cubre parte de la pantalla, el normal; la pantalla completa, el lento (página *how it works*). La DSDB y
+material-web usan **Standard por omisión**; la guía recomienda Expressive «for most situations» (ver contradicciones).
+
+**Resorte → curva para web** (tabla «Web: Convert springs to curves» de https://m3.material.io/styles/motion/overview/specs):
+
+| Resorte | `cubic-bezier` | Duración |
+|---|---|---|
+| Expressive espacial rápido · normal · lento | 0.42, 1.67, 0.21, 0.90 · 0.38, 1.21, 0.22, 1.00 · 0.39, 1.29, 0.35, 0.98 | 350 · 500 · 650 ms |
+| Standard espacial rápido · normal · lento | 0.27, 1.06, 0.18, 1.00 (la misma curva) | 350 · 500 · 750 ms |
+| Efectos rápido · normal · lento (los dos esquemas) | 0.31, 0.94, 0.34, 1.00 · 0.34, 0.80, 0.34, 1.00 · 0.34, 0.88, 0.34, 1.00 | 150 · 200 · 300 ms |
+
+**Curvas y duraciones de las transiciones** (sistema anterior, que M3 aún usa para transiciones — M20; https://m3.material.io/styles/motion/easing-and-duration/tokens-specs, (3)):
+emphasized-decelerate `cubic-bezier(0.05, 0.7, 0.1, 1.0)`, emphasized-accelerate `cubic-bezier(0.3, 0.0, 0.8, 0.15)`,
+standard `cubic-bezier(0.2, 0.0, 0, 1.0)`, standard-decelerate `(0, 0, 0, 1)`, standard-accelerate `(0.3, 0, 1, 1)`;
+duraciones short 50–200, medium 250–400, long 450–600, extra-long 700–1000 ms (pasos de 50 / 100). *Emphasized* no
+tiene versión CSS: la guía dice «N/A (Use standard as a fallback)».
+
+**Progreso determinado** (la guía no dice cómo animar de un valor a otro — NO ENCONTRADO): Compose
+(`ProgressIndicator.kt`) recomienda un resorte sin rebote, `SpringSpec(dampingRatio = Spring.DampingRatioNoBouncy,
+stiffness = Spring.StiffnessVeryLow, …)` = 1.0 / 50; MDC-Android usa el mismo y lo salta si las animaciones están
+apagadas (`if (systemAnimatorDurationScale == 0) { skipAnimationOnLevelChange = true;`). Lineal indeterminado: 1750 ms.
+
+**Base** (guía + Compose + material-web):
+
+| Qué | Valores | Estado |
+|---|---|---|
+| Esquinas | 0, 4, 8, 12, 16, 20, 28, 32, 48, completa (`9999px` en material-web) | (3) |
+| Espacio `md.sys.measurement` | 0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 36, 40, 48, 56, 64, 72 | (2) |
+| Elevación 0–5 | 0, 1, 3, 6, 8, 12 dp; en reposo 0–3, 4–5 solo al interactuar | (3) |
+| Capa de estado | encima 8 %, foco 10 %, presionado 10 %, arrastrado 16 %; deshabilitado 38 % | (3) |
+| Anillo de foco | 3 px de grosor, 2 px de separación hacia afuera | (2) |
+| Velo (scrim) | 0.4 en la DSDB, 0.32 en Compose | discrepan |
+| Puntos de quiebre | compacto < 600, medio 600–839, expandido 840–1199, grande 1200–1599, extra ≥ 1600 | guía |
+
+**Letra** (DSDB + `TypeScaleTokens.kt`, (2); tamaño / interlineado en px; peso; los 15 *enfatizados* = mismo tamaño,
+peso mayor):
+
+| Rol | Grande | Mediano | Chico |
+|---|---|---|---|
+| display | 57 / 64 · 400 | 45 / 52 · 400 | 36 / 44 · 400 |
+| headline | 32 / 40 · 400 | 28 / 36 · 400 | 24 / 32 · 400 |
+| title | 22 / 28 · 400 | 16 / 24 · 500 | 14 / 20 · 500 |
+| body | 16 / 24 · 400 | 14 / 20 · 400 | 12 / 16 · 400 |
+| label | 14 / 20 · 500 | 12 / 16 · 500 | 11 / 16 · 500 |
+
+**Piezas** (DSDB, contexto web; entre paréntesis la segunda fuente):
+
+| Pieza | Medidas |
+|---|---|
+| Botón | XS 32, S 40 (el común), M 56, L 96, XL 136 de alto; esquina completa; al presionar se vuelve más cuadrado (S: 8) con el resorte espacial rápido (Compose `ButtonSmallTokens.kt`) |
+| Botón de ícono | 32 / 40 / 56 / 96 / 136; capa de estado 40; los XS y S necesitan zona de 48 |
+| Campo de texto | 56 de alto; texto escrito body-large; orilla 1, enfocado 3 (contorneado) o 2 (relleno) (Compose) |
+| Lista | 1, 2 y 3 líneas = 56, 72, 88; lados 16 |
+| Menú | 112–280 de ancho; elemento 48 (Expressive: elemento 44, contenedor con esquina 16) |
+| Hoja inferior | hasta 640 de ancho; esquinas de arriba 28; asa 32 × 4 (Compose) |
+| Diálogo | 280–560 de ancho; esquina 28; relleno 24; entre botones 8; elevación 6 (Compose) |
+| Aviso (snackbar) | 48 (una línea) / 68 (dos); esquina 4; elevación 6 (Compose) |
+| Barra de navegación | 64 de alto; indicador 56 × 32 |
+| Riel de navegación | colapsado 96 (estrecho 80); expandido 220–360 |
+| Búsqueda | 56 de alto; 360–720 de ancho; esquina completa |
+| Progreso | lineal 4 de grosor, separación 4, punto final 4; circular 40 |
+| Indicador de carga | 48 (forma de 38); entre 24 y 240 |
+
+**Contradicciones dentro de Material 3** (para decidir criterio):
+
+1. La guía recomienda Expressive (con rebote) «for most situations», pero la de transiciones dice M21 y la DSDB y
+   material-web usan Standard por omisión.
+2. El velo: 0.4 (DSDB) contra 0.32 (Compose).
+3. Esquina del campo de texto Expressive: 16 en la página de medidas, 12 en su token.
+4. **No hay versión web oficial de las piezas Expressive**: en la DSDB, «Web: Expressive» = `UNAVAILABLE` en botones,
+   campos, listas, menús, progreso, navegación y búsqueda; el cambio de forma («shape morph») dice «Web is not
+   currently available». En web solo están los tokens.
+5. La guía dice que los resortes cambian por dispositivo, pero la DSDB y Compose publican un solo juego.
+
+**No encontrado en Material 3:** una página de estados vacíos (solo dos frases sueltas); *cerrar más corto que abrir*
+dentro del sistema de resortes (solo en el de curvas y duraciones, M25); cómo animar el avance del progreso (solo en
+código); resortes por dispositivo. No cargó: `https://m3.material.io/styles/color/system/how-the-system-works`.
 
 ## Apple — Human Interface Guidelines y documentación
 

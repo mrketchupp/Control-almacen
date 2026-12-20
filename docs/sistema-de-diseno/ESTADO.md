@@ -16,7 +16,9 @@ Léelo primero si retomas este trabajo: cada sesión empieza de cero.
 ## Siguiente paso
 
 Esperar la respuesta del usuario a la auditoría y a las preguntas de abajo. Con eso, la Fase 2: proponer el sistema
-completo (con los números de M3 y Apple citados en `fuentes.md`) y la pantalla piloto, y **parar**.
+completo (con los números de M3 y Apple citados en `fuentes.md`: resortes, curvas para web, letra, base y medidas de
+cada pieza) y la pantalla piloto, y **parar**. Las descargas crudas de las guías no se guardan: lo que se usa está
+citado en `fuentes.md`.
 
 ## Preguntas abiertas para el usuario
 

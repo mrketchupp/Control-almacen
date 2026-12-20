@@ -88,10 +88,10 @@ base: el sistema nuevo la ordena en capas y completa lo que falta; no la tira.**
 | # | Qué no cumple (dato medido) | Qué dice la guía | Importa | Cómo se arregla |
 |---|---|---|---|---|
 | T1 | **El foco se escapa de las ventanas.** Con *Ajustes y más* abierta, 71 de 80 Tab cayeron en la página de atrás. | APG, Dialog (Modal): «Tab: Moves focus to the next tabbable element inside the dialog. If focus is on the last tabbable element inside the dialog, moves focus to the first…» — comprobado | **Mucho** | `Ventana` con foco encerrado y el resto de la página `inert` (Edge 102, Safari 15.5 — comprobado). Una sola vez, en la pieza. |
-| T2 | **Zonas táctiles chicas.** Teléfono: 41 % de los controles mide ≥ 44 px y 11 % ≥ 48 px. Escritorio: 7 % ≥ 44 px. Los más repetidos: «Editar» 23–31 px, lápiz de descripción 24 px, selector DLTA/GSM 25–28 px, «Sin respaldos» 25–28 px, cerrar ventana 32 px, segmentos 34 px, listas 34–38 px, campos 36–38 px, casillas 13 px. | Apple: iOS 44×44 pt por omisión, 28×28 mínimo; macOS 28×28 y 20×20 — comprobado. Material: «at least 48 x 48dp» — comprobado. WCAG 2.5.8 (AA) 24×24 CSS px y 2.5.5 (AAA) 44×44 — comprobado. **WCAG AA sí se cumple** (axe: 0 fallas de tamaño). | **Mucho** con pantalla táctil · **poco** con mouse | Criterio de §5.1: zona de 48 px con puntero táctil, 32 px mínimo con mouse; la zona puede ser más grande que lo que se ve. |
-| T3 | **Lo que aparece y desaparece salta.** 28 de 29 ventanas se cierran sin animación (se quitan del DOM; solo *Llenar con Copilot* sale animada); el menú pasa de 236 a 64 px en un solo cuadro con `Ctrl + B`; la página nueva entra con un fundido pero la anterior desaparece de golpe; listas, pasos y tarjetas que aparecen no recolocan lo de alrededor. | Tu regla. M3: «Transitions that exit, dismiss, or collapse an element use shorter durations» y «Don't slowly fade components on top of other content as they enter or exit» — comprobado. Apple no lo dice como regla (NO ENCONTRADO) y pide lo contrario en lo frecuente (ver §5.3). | **Mucho** (pedido) | Pieza `Presencia` que deja el elemento montado hasta que termina su salida; alto con la rejilla `1fr → 0fr` (ya usada en los avisos); `@starting-style` para entradas (Edge 117, Safari 17.5 — comprobado). |
+| T2 | **Zonas táctiles chicas.** Teléfono: 41 % de los controles mide ≥ 44 px y 11 % ≥ 48 px. Escritorio: 7 % ≥ 44 px. Los más repetidos: «Editar» 23–31 px, lápiz de descripción 24 px, selector DLTA/GSM 25–28 px, «Sin respaldos» 25–28 px, cerrar ventana 32 px, segmentos 34 px, listas 34–38 px, campos 36–38 px, casillas 13 px. | Apple: iOS 44×44 pt por omisión, 28×28 mínimo; macOS 28×28 y 20×20 — comprobado. Material: «at least 48 x 48dp» con el dedo y «Consider making pointer targets minimums 44 x 44dp» con puntero — comprobado. WCAG 2.5.8 (AA) 24×24 CSS px y 2.5.5 (AAA) 44×44 — comprobado. **WCAG AA sí se cumple** (axe: 0 fallas de tamaño). | **Mucho** con pantalla táctil · **poco** con mouse | Criterio de §5.1: zona de 48 px con puntero táctil, 32 px mínimo con mouse; la zona puede ser más grande que lo que se ve. |
+| T3 | **Lo que aparece y desaparece salta.** 28 de 29 ventanas se cierran sin animación (se quitan del DOM; solo *Llenar con Copilot* sale animada); el menú pasa de 236 a 64 px en un solo cuadro con `Ctrl + B`; la página nueva entra con un fundido pero la anterior desaparece de golpe; listas, pasos y tarjetas que aparecen no recolocan lo de alrededor. | Tu regla, y M3 la apoya: «Jump cuts should generally be avoided as a default setting since they can be disorienting» y «Avoid content shifting positions or instantly popping in as it loads» (aunque admite el corte en apps de productividad, §5.3). M3: «Transitions that exit, dismiss, or collapse an element use shorter durations» y «Don't slowly fade components on top of other content as they enter or exit» — comprobado. Apple no lo dice como regla (NO ENCONTRADO) y pide lo contrario en lo frecuente (ver §5.3). | **Mucho** (pedido) | Pieza `Presencia` que deja el elemento montado hasta que termina su salida; alto con la rejilla `1fr → 0fr` (ya usada en los avisos); `@starting-style` para entradas (Edge 117, Safari 17.5 — comprobado). |
 | T4 | **Sin resortes.** El movimiento usa 2 tokens (0.15 s y 0.22 s), 18 tiempos sueltos y 5 curvas inventadas. | M3: el sistema de física «is replacing the previous system based on easing and duration»; en web, «Use springs when possible, otherwise use curves that mimic the springs for animations without interruptions or gestures» — comprobado. Apple: posición y velocidad continuas; si hay duda, rebote 0 — comprobado. | **Mucho** (pedido) | Tokens de resorte convertidos a `linear()` de CSS al compilar (Edge 113, Safari 17.2 — comprobado), sin dependencias; ver §5.2. |
-| T5 | **Reducir movimiento lo apaga todo**, también los fundidos. Y el indicador *Ocupado* se queda **congelado** (medido: el giro se queda en −108° todos los cuadros), así que no se ve que siga trabajando. | Apple: «Replacing transitions in x-, y-, and z-axes with fades», «Tightening animation springs to reduce bounce effects» y «Keep progress indicators moving» — comprobado. WCAG: la opacidad no cuenta como «motion animation» — comprobado. | **Medio** | Con reducir movimiento: sin desplazamientos ni escalas, sí fundidos cortos; *Ocupado* late (opacidad) en lugar de girar. |
+| T5 | **Reducir movimiento lo apaga todo**, también los fundidos. Y el indicador *Ocupado* se queda **congelado** (medido: el giro se queda en −108° todos los cuadros), así que no se ve que siga trabajando. | Apple: «Replacing transitions in x-, y-, and z-axes with fades», «Tightening animation springs to reduce bounce effects» y «Keep progress indicators moving» — comprobado. M3: «Use subtle fades instead of intense sliding or scaling animations» — comprobado. WCAG: la opacidad no cuenta como «motion animation» — comprobado. | **Medio** | Con reducir movimiento: sin desplazamientos ni escalas, sí fundidos cortos; *Ocupado* late (opacidad) en lugar de girar. |
 | T6 | **Botones de opción sin flechas.** `Segmentos` (`role="radiogroup"`) no cambia con → ni ←; cada opción es una parada de Tab. | APG, Radio Group: «Right Arrow and Down Arrow: move focus to the next radio button in the group, uncheck the previously focused button, and check the newly focused button» — comprobado | **Medio** | Teclado en la pieza `Segmentos` (una sola parada de Tab). |
 | T7 | **Textos largos.** 25 párrafos de 25 palabras o más y 14 de 40 o más a la vista (máximo 77 en Conciliación, 65 en Conteo, 56 en Ajustes, 54 en Ayuda). | Tu regla y la convención de `CLAUDE.md` (Ronda 36). Apple, Writing: «If you can use fewer words, do so.» — comprobado. | **Medio** | Una línea y un botón; la explicación, en Ayuda. Se hace pantalla por pantalla (Fase 5). |
 | T8 | **Áreas seguras incompletas.** `env(safe-area-inset-bottom)` está en 6 lugares, pero la meta `viewport` no trae `viewport-fit=cover`; los lados (muesca en horizontal) no se cuidan. | WebKit: `viewport-fit=cover` + `env(safe-area-inset-*)`; solo Safari iOS lo entiende; en pantallas rectangulares vale 0 — comprobado. Apple, Layout: «Respecting the safe area is essential» — comprobado. | **Poco** (solo iPhone) | `viewport-fit=cover` y márgenes con `max(espacio, env(...))` en la base. |
@@ -101,11 +101,11 @@ base: el sistema nuevo la ordena en capas y completa lo que falta; no la tira.**
 
 | # | Qué no cumple | Qué dice la guía | Importa | Cómo se arregla |
 |---|---|---|---|---|
-| B1 | **Espacios sin tokens**: 1,131 declaraciones con 30 medidas. | M3: «Similar elements should have the same spacing and sizing» — comprobado. La rejilla exacta de M3 (4 dp) — supuesto hasta leer su página de densidad. | **Medio** | Escala de espacio en múltiplos de 4 como tokens; se migra pantalla por pantalla. |
+| B1 | **Espacios sin tokens**: 1,131 declaraciones con 30 medidas. | M3: «Similar elements should have the same spacing and sizing» — comprobado. Escala de M3 (`md.sys.measurement`): 0, 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 36, 40, 48, 56, 64, 72 — comprobado (`fuentes.md`). | **Medio** | Esa escala como tokens; se migra pantalla por pantalla. |
 | B2 | **Esquinas propias** (4, 6, 8, 10, 12, 14, 999 px). | M3: escala de 10 pasos — 0, 4, 8, 12, 16, 20, 28, 32, 48 dp y completa — comprobado. Apple no da escala (NO ENCONTRADO). | **Poco** | Adoptar la escala de M3; 6, 10 y 14 px desaparecen. |
-| B3 | **Letra sin roles**: 14 tamaños (10.5 a 28.5 px) con interlineado único de 1.45 y 8 sueltos. Lo más chico (10.5 y 11.25 px) queda bajo el mínimo de iOS. | Apple: iOS 17 pt por omisión y 11 mínimo; macOS 13 y 10 — comprobado. M3: escala por roles (display, headline, title, body, label) — comprobado que existe; sus medidas van en la Fase 2. | **Medio** | Escala por roles con su interlineado; letra mínima 12 px (supuesto, a decidir en Fase 2). |
+| B3 | **Letra sin roles**: 14 tamaños (10.5 a 28.5 px) con interlineado único de 1.45 y 8 sueltos. Lo más chico (10.5 y 11.25 px) queda bajo el mínimo de iOS. | Apple: iOS 17 pt por omisión y 11 mínimo; macOS 13 y 10 — comprobado. M3: escala por roles (display, headline, title, body, label) — 15 estilos con tamaño, interlineado y peso — comprobado (`fuentes.md`); el más chico, label-small, es de 11 px. | **Medio** | Escala por roles con su interlineado; letra mínima 12 px (supuesto, a decidir en Fase 2). |
 | B4 | **Elevación** = 5 sombras con nombre de pieza y 10 propias; sin niveles. | M3: «Use elevation level tokens (0–5)» y «Stick to using a small amount of elevation levels» — comprobado. | **Poco** | Niveles 0–5 como tokens de la base. |
-| B5 | **Estados** (mouse, foco, presionado, arrastrado) resueltos uno por uno con colores distintos en cada pieza. | M3: «The state layer is an overlay with a fixed opacity for each state and uses the same color as the content» — comprobado; los porcentajes, en la Fase 2. | **Medio** | Una capa de estado común (`::after` con opacidad del token) en todas las piezas. |
+| B5 | **Estados** (mouse, foco, presionado, arrastrado) resueltos uno por uno con colores distintos en cada pieza. | M3: «The state layer is an overlay with a fixed opacity for each state and uses the same color as the content»; encima 8 %, foco 10 %, presionado 10 %, arrastrado 16 % — comprobado. | **Medio** | Una capa de estado común (`::after` con opacidad del token) en todas las piezas. |
 
 ### 3.3 Carácter (lo que cambia entre temas)
 
@@ -127,8 +127,8 @@ base: el sistema nuevo la ordena en capas y completa lo que falta; no la tira.**
 | P5 | Diálogo | Foco (T1). Además 6 `window.prompt` / `confirm` y 23 `confirmar()` nativos: no siguen el tema, no se animan. | APG Alert Dialog — comprobado. | **Medio** | Pieza `Confirmar` (alertdialog) que reemplaza los nativos. |
 | P6 | Aviso | Bien: región viva persistente, pausa, salida animada. Pendiente T9 y el vocabulario `exito`/`advertencia` (docs/16 §6). | WAI-ARIA 1.2 status/alert — comprobado. | **Poco** | — |
 | P7 | Navegación | En teléfono queda el riel de 64 px (16 % del ancho) y no hay barra inferior. | M3: «a bottom navigation bar in a compact layout can be swapped with a navigation rail in a medium layout» — comprobado. | **Medio** si hay teléfono · **nada** si solo PC | Barra inferior por debajo de 600 px. |
-| P8 | Búsqueda | `Buscador` (input) y el buscador del paso 2 son dos piezas distintas; el primero no tiene ícono ni ✕. | M3 Search — comprobado que existe; medidas en Fase 2. | **Poco** | Una sola pieza `Busqueda`. |
-| P9 | Progreso | **Ninguna barra tiene `role="progressbar"`** (0 en todo el código); las barras de avance y el medidor no se anuncian. | WAI-ARIA 1.2: actualizar `aria-valuenow` cada vez que avanza la barra; WCAG 4.1.3 — comprobado. Apple: «Keep progress indicators moving», ritmo parejo — comprobado. | **Medio** | Pieza `Progreso` (lineal y circular) con `role`, valor y avance continuo. |
+| P8 | Búsqueda | `Buscador` (input) y el buscador del paso 2 son dos piezas distintas; el primero no tiene ícono ni ✕. | M3 Search: 56 de alto, 360–720 de ancho, esquina completa — comprobado. | **Poco** | Una sola pieza `Busqueda`. |
+| P9 | Progreso | **Ninguna barra tiene `role="progressbar"`** (0 en todo el código); las barras de avance y el medidor no se anuncian. | WAI-ARIA 1.2: actualizar `aria-valuenow` cada vez que avanza la barra; WCAG 4.1.3; M3: «Use the progress bar accessibility role» — comprobado. Apple: «Keep progress indicators moving», ritmo parejo — comprobado. | **Medio** | Pieza `Progreso` (lineal y circular) con `role`, valor y avance continuo. |
 | P10 | Carga | *Ocupado* = velo + giro sin tiempo ni avance; arranque con pasos en texto; «Cargando Control de Almacén…». | M3: indicador de carga para esperas de 200 ms a 5 s — comprobado. Apple: «Avoid vague terms like loading» — comprobado. | **Poco** | Carga corta → indicador; larga → progreso con pasos. |
 | P11 | Estado vacío | `Tabla` muestra «Sin partidas.» como texto suelto; 13 vacíos distintos sin pieza común. | Apple: «guide people on actions they can take, and give them a button or link» y `ContentUnavailableView` (ícono + título + descripción + acción) — comprobado. | **Medio** | Pieza `Vacio` con ícono, una línea y la acción. |
 | P12 | Foco visible | Anillo visible en 174 de 175 elementos probados; falta en un campo de Historial. | WCAG 2.4.7 — comprobado. | **Poco** | Anillo común en la base. |
@@ -146,24 +146,33 @@ asistentes de vales y entradas.
 
 ## 5. Donde las guías chocan — criterio propuesto
 
-1. **Zona táctil.** Apple: 44 pt (iOS) y 28 pt (macOS) por omisión; Android 48 dp; WCAG 24 px (AA) y 44 px (AAA).
+1. **Zona táctil.** Apple: 44 pt (iOS) y 28 pt (macOS) por omisión; Android 48 dp; WCAG 24 px (AA) y 44 px (AAA);
+   M3, con puntero: «Consider making pointer targets minimums 44 x 44dp» (comprobado).
    **Criterio:** 48 px de CSS con puntero táctil (`pointer: coarse`), que cubre los tres — 48 dp ≈ 48 px es
    comprobado; que 44 pt de Apple ≈ 44 px de CSS en Safari es **supuesto** (ninguna fuente lo iguala). Con mouse,
-   **32 px** mínimo y 40 px la acción principal: encima de macOS (28) y de WCAG AA (24). Lo que se ve puede ser más
-   chico que la zona. *Si prefieres 44 también con mouse:* las filas de tabla pasan de 36 a 44 px (≈ 20 % menos
-   partidas a la vista).
+   **32 px** mínimo y 40 px la acción principal: encima de macOS (28) y de WCAG AA (24), pero **debajo de los 44 que M3
+   sugiere** («consider», no «must»). Lo que se ve puede ser más chico que la zona. *Si prefieres 44 también con
+   mouse:* las filas de tabla pasan de 36 a 44 px (≈ 20 % menos partidas a la vista). Lo decides tú en la Fase 2.
 2. **Rebote.** Pediste resortes de M3 Expressive, pero M3 dice: «Standard feels more functional with minimal bounce,
-   and should be used for utilitarian products» y Expressive «particularly hero moments and key interactions»
-   (comprobado). Apple: «When you're not sure, use a spring with bounce 0» y no pasar de ~0.4 (comprobado).
-   **Criterio:** esquema *Standard* para todo lo que se repite y *Expressive* solo en momentos clave (emitir un vale,
-   registrar una entrada). Los dos son resortes del sistema físico de M3 Expressive.
+   and should be used for utilitarian products» y Expressive «particularly hero moments and key interactions»; en
+   transiciones, «Common transitions should not use overt style effects like bouncy springs»; y su propia base de
+   tokens y material-web usan *Standard* por omisión (comprobado). Apple: «When you're not sure, use a spring with
+   bounce 0» y no pasar de ~0.4 (comprobado). Además, M3 no tiene versión web de sus piezas Expressive: solo publica
+   los tokens. **Criterio:** esquema *Standard* para todo lo que se repite y *Expressive* solo en momentos clave
+   (emitir un vale, registrar una entrada). Los dos son resortes del sistema físico de M3.
 3. **Animar lo frecuente.** Tu regla: nada aparece de golpe. Apple: «generally avoid adding motion to UI interactions
-   that occur frequently» y «don't make people wait for an animation to complete» (comprobado). **Criterio:** en lo
-   que se repite muchas veces al día (agregar una partida, cambiar de pestaña) solo resortes de *efectos* (opacidad,
-   alto) rápidos, sin desplazamiento, y nunca bloquean el teclado: se puede seguir escribiendo mientras se mueve.
-4. **Cerrar más corto que abrir.** M3 lo dice en su página de curvas y duraciones (comprobado); Apple no
-   (NO ENCONTRADO). Con resortes no hay «duración»: **criterio (supuesto)** abrir con la velocidad *default* y cerrar
-   con *fast*.
+   that occur frequently» y «don't make people wait for an animation to complete» (comprobado). M3 evita los cortes
+   bruscos «as a default setting», pero «If pure efficiency is a top priority, like opening a menu in a productivity
+   app, a jump cut may be preferred» (comprobado). **Criterio:** en lo que se repite muchas veces al día (agregar una
+   partida, abrir un menú, cambiar de pestaña) solo resortes de *efectos* rápidos (150 ms en web), sin
+   desplazamiento, y nunca bloquean el teclado: se puede seguir escribiendo mientras se mueve. Así se cumple tu regla
+   sin el costo que temen Apple y M3.
+4. **Cerrar más corto que abrir.** El sistema de resortes de M3 no lo dice (NO ENCONTRADO), pero M3 aclara que
+   «M3 transitions use the legacy easing and duration system», y ese sistema sí: «Emphasized decelerate 400ms Enter
+   the screen» / «Emphasized accelerate 200ms Exit the screen», y la versión *standard* 250 / 200 ms (comprobado).
+   Apple no lo dice (NO ENCONTRADO). **Criterio:** lo que entra o sale (ventanas, hojas, avisos, páginas) usa ese par
+   de curvas, con la versión *standard* (250 ms al abrir, 200 ms al cerrar) por ser una herramienta de trabajo; lo que
+   cambia dentro de una pieza (tamaño, color, posición) usa resortes.
 5. **Avisos que se cierran solos.** Ver T9: criterio intermedio entre APG/Apple (no) y WCAG 2.2.1 (sí, si se puede
    consultar en otro lado).
 6. **Negritas.** Apple acepta 3:1 para cualquier texto en negrita; WCAG solo desde 14 pt (≈ 18.66 px). **Criterio:**
@@ -183,8 +192,9 @@ asistentes de vales y entradas.
 - **Lectores de pantalla reales** (Narrador, NVDA, VoiceOver): solo reglas y árbol de accesibilidad.
 - **Zoom al 200 %, alto contraste de Windows (`forced-colors`), textos larguísimos y errores:** van en la página de
   muestra de la Fase 3.
-- **Material 3:** lo usado aquí está comprobado (`fuentes.md`); las medidas finas de cada pieza (alturas, tipografía,
-  resortes con números) se terminan de citar en la Fase 2.
+- **Material 3:** los números de resortes, letra, base y piezas ya están citados en `fuentes.md` (con lo que no se
+  encontró y las contradicciones de M3 consigo mismo). No cargó su página de cómo se arma el color; no hizo falta,
+  porque el contraste sale de WCAG.
 
 ---
 
