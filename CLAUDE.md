@@ -384,6 +384,13 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   código); `conRenglonExistente` solo conserva la de la partida si es del mismo código. Una partida que ya tenía la de
   otro código se corrige con *Editar* → *Listo*. Pruebas `materialEntrada.test.js` y Chromium
   `editarPartidaEntrada.navegador.mjs` (con `CAPTURAS=<carpeta>`: a 1440, 1147 y 820 px).
+- Ronda 43 (pedido del usuario): **cambiar de inventario sin salir de la sección**. `rutaEnOtroInventario(hash, { vacio })`
+  (`ui/app.js`): la misma ruta (`#reporte/<día>`, `#vales`…); `#vale/n` → `#historial/salidas`, `#entrada/n` →
+  `#historial/entradas`; sin datos lo que los requiere → `#inicio` (y `#carga` / `#inicio/<camino>` solo sin datos).
+  `main.js`: `cambiarInventario(id, { pagina })` → `abrirInventario(id, { ruta })`, que pone la ruta ya abierto y antes de
+  dibujar (si no abre, no cambia). `Sesion.pestanaInicial(coleccion)` / `recordarPestana` (mapa del módulo por inventario,
+  solo en la pestaña): *Vales de salida* y *Vales de entrada* abren el borrador que tenían abierto. `SelectorInventario`
+  devuelve el foco a la opción activa. Pruebas `cambiarInventario.test.js` y Chromium `cambiarInventario.navegador.mjs`.
 - Antes de empezar cada fase nueva, confirma que el usuario dio luz verde. Siguiente: F5 piloto en paralelo (ver `docs/08-plan.md`).
 - Formato del estado: `FORMATO_ESTADO = 18` (`src/nucleo/estado.js`, `migrarEstado`; el 18, base oficial: `existencia.dueno`, partidas de baja y el conteo `tipo: "AUDITORIA"`). El 3 agregó el tipo de área y la etapa de perforación; el 4, firmas extra, puesto de autoriza, fotos y quitó el folio mínimo (las áreas se completan leyendo otra vez la plantilla en `Almacen.iniciar`); el 5, `borradores_entrada`, `conteo_en_curso`, `reacomodos` y `alcance` de los conteos; el 6, `cortes_ax`, `equivalencias_ax` y `config.almacen_ax`; el 7, `seguimientos_base` (archivo de vales de la base); el 8, `corte.asignaciones` (vales asignados a faltantes); el 9,
 `config.inventario` (ids de `src/nucleo/inventarios.js`; los estados anteriores usan el inventario predeterminado) y, opcional, `config.vale_impreso` (textos y logos al imprimir); el 10,

@@ -319,6 +319,13 @@ Criterios de aceptación (✔ = verificado por el desarrollo; ☐ = lo verifica 
 3. Al cerrar la fase: `ControlAlmacen.html` nuevo + notas de versión + lista de verificación de aceptación para el usuario.
 4. Los datos del usuario pasan de una versión a otra sin hacer nada: se quedan en su navegador (y en sus respaldos).
 
+**Ronda 43 — cambiar de inventario sin salir de la sección (pedido del usuario).** El selector DLTA | GSM ya no manda
+al Inicio: el otro inventario se abre en la misma sección (el reporte diario del mismo día, los vales, el historial, el
+inventario…). El detalle de un vale o de una entrada va al historial del otro (ese vale no existe ahí); si el otro aún no
+tiene datos, a Inicio. En *Vales de salida* y *Vales de entrada* se abre el borrador que estaba abierto en cada
+inventario, y el foco vuelve al selector. Pruebas `cambiarInventario.test.js` y Chromium
+`cambiarInventario.navegador.mjs`. **Aplicado.**
+
 **Ronda 42 — editar una partida de la entrada (pedido del usuario, con capturas).** *Listo* va arriba junto a
 *Cancelar · Esc*, en la cabeza del panel, que se queda fija al desplazar la lista de claves; *No lleva existencia* pasa
 antes de la lista. Al corregir el código de una partida, la tarjeta toma la descripción del código nuevo (antes se

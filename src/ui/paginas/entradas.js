@@ -80,7 +80,8 @@ function ConfirmadaOk({ vale, alNueva }) {
 export function PaginaValesEntrada() {
   const sesion = useSesion();
   const estado = sesion.estado;
-  const [activo, setActivo] = useState(() => sesion.tomarPestana("borradores_entrada") ?? estado.borradores_entrada[0]?.id ?? null);
+  const [activo, setActivo] = useState(() => sesion.pestanaInicial("borradores_entrada"));
+  useEffect(() => sesion.recordarPestana("borradores_entrada", activo), [activo]);
   const [datos, setDatos] = useState(null);
   const [confirmada, setConfirmada] = useState(null);
   const [ventanaIA, setVentanaIA] = useState(false);

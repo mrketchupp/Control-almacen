@@ -127,7 +127,11 @@ base de IndexedDB (estado, plantillas, ajustes —carpeta, último respaldo— y
 conciliación. `src/nucleo/inventarios.js` los define (base, prefijo de respaldos, almacén de AX propuesto, palabras que
 los identifican en un nombre de archivo). `main.js` abre el último usado (recordado en `localStorage` solo para el
 arranque; si no se puede leer, Inventario A) y cambia de uno a otro **en la misma pestaña** (sin recargar: crea otro `Almacen` y
-otra `Sesion` y vuelve a dibujar la app con otra `key`). El candado de pestaña única es uno solo. `estado.config.inventario`
+otra `Sesion` y vuelve a dibujar la app con otra `key`). Desde la Ronda 43 el otro se abre **en la misma sección**
+(`rutaEnOtroInventario` en `ui/app.js`: el reporte del mismo día, los vales…; el detalle de un vale o de una entrada va a
+su pestaña del historial y, si el otro no tiene datos, a Inicio); la ruta se pone ya abierto, antes de dibujar. El borrador
+abierto de cada inventario se recuerda mientras la pestaña está abierta (`Sesion.pestanaInicial` / `recordarPestana`).
+El candado de pestaña única es uno solo. `estado.config.inventario`
 dice de cuál es cada estado: un respaldo de uno no se restaura en el otro, y la primera carga no acepta datos ajenos.
 
 ## Consistencia (el equivalente a las transacciones de SQLite)

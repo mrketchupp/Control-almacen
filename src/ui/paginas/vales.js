@@ -241,7 +241,8 @@ function EmitidoOk({ vales, alNuevo, alCopiar }) {
 export function PaginaValesSalida() {
   const sesion = useSesion();
   const estado = sesion.estado;
-  const [activo, setActivo] = useState(() => sesion.tomarPestana("borradores") ?? estado.borradores[0]?.id ?? null);
+  const [activo, setActivo] = useState(() => sesion.pestanaInicial("borradores"));
+  useEffect(() => sesion.recordarPestana("borradores", activo), [activo]);
   const [datos, setDatos] = useState(null);
   const [errores, setErrores] = useState([]);
   const [emitidos, setEmitidos] = useState(null);

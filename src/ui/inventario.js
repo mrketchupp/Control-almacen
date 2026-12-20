@@ -8,14 +8,18 @@ import { html } from "./html.js";
 /**
  * DLTA | GSM: el activo va en su color; el otro se abre en esta misma pestaña. Con el menú lateral completo va arriba
  * del menú, junto a «Contraer menú» (Ronda 35, sin la palabra «Inventario»); con el menú de íconos, en la cabecera.
+ * Ronda 43: el otro se abre en la misma sección (`rutaEnOtroInventario` en app.js) y el foco vuelve al selector.
  */
 export function SelectorInventario({ conEtiqueta = true }) {
   const sesion = useSesion();
   if (!sesion.cambiarInventario) return null;
   const actual = sesion.inventario.id;
-  const cambiar = (id) => {
+  const cambiar = async (id) => {
     if (id === actual || sesion.ocupado) return;
-    return sesion.tarea(`Abriendo el inventario ${id}…`, () => sesion.cambiarInventario(id));
+    const conFoco = Boolean(document.activeElement?.closest?.(".selector-inventario"));
+    await sesion.tarea(`Abriendo el inventario ${id}…`, () => sesion.cambiarInventario(id));
+    // La herramienta se dibujó de nuevo: el foco seguía en un botón que ya no existe.
+    if (conFoco) document.querySelector('.selector-inventario [aria-checked="true"]')?.focus();
   };
   return html`<div class="selector-inventario" role="radiogroup" aria-label="Inventario">
     ${conEtiqueta ? html`<span class="selector-inventario-etiqueta">Inventario</span>` : null}

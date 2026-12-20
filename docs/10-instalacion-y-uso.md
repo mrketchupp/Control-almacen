@@ -60,7 +60,7 @@ leer tus Excel, guardar datos entre sesiones y escribir en OneDrive.
 
 **Dos inventarios:** arriba, junto al nombre, eliges **Inventario A** (azul) o **Inventario B** (morado). Cada uno tiene sus datos por
 separado; la primera vez Inventario B está vacío y se hace su *Primera carga* con los archivos de Inventario B. Al abrir, entra al último
-que usaste. Si el libro de vales de Inventario B trae los textos o el logo de Inventario A, se corrigen en *Ajustes → Vale impreso de Inventario B*
+que usaste; al cambiar, sigues en la misma sección (el reporte del mismo día, los vales…). Si el libro de vales de Inventario B trae los textos o el logo de Inventario A, se corrigen en *Ajustes → Vale impreso de Inventario B*
 (valen para todas las hojas). En Inventario B toda la interfaz va en morado. La **etapa de perforación**, la **personalización**
 (tema, avisos, animaciones) y **NP en el lote** son las mismas en los dos: si cambias algo en uno, el otro lo toma al
 abrirlo.

@@ -63,7 +63,8 @@ export function PaginaAyuda() {
           de arriba y el logo toman su color para que siempre sepas en cuál estás. Cada uno va <strong>por separado</strong>: sus vales y
           folios, entradas, inventario, conteos, plantillas de Excel, respaldos (los de GSM se llaman <code>almacen_GSM_…</code>) y
           conciliación contra AX. Lo que haces en uno no cambia el otro. La primera vez GSM está vacío: haz su <em>Primera carga</em> con
-          los archivos de GSM. Al abrir, la herramienta entra al último que usaste; si eliges un archivo cuyo nombre dice el otro
+          los archivos de GSM. Al abrir, la herramienta entra al último que usaste; al cambiar, sigues en la misma sección (el
+          reporte del mismo día, los vales…). Si eliges un archivo cuyo nombre dice el otro
           inventario (por ejemplo «DLTA» estando en GSM), te pregunta antes de leerlo.
         </dd>
         <dt>El vale de GSM sale con el nombre, la dirección o el logo de DLTA</dt>

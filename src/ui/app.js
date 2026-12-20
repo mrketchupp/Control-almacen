@@ -63,6 +63,22 @@ function paginaDeHash(hash = location.hash) {
 
 const esDeMas = (hash) => PAGINAS[paginaDeHash(hash)].grupo === "mas";
 
+/**
+ * Ronda 43 (pedido del usuario): al cambiar de inventario se queda en la misma sección (el reporte del mismo día, los
+ * vales, el historial…). Un vale o una entrada de este inventario (`#vale/12`, `#entrada/3/corregir`) no existe en el
+ * otro: va a su pestaña del historial. Si el otro aún no tiene datos, a Inicio (y lo que solo es sin datos, al revés).
+ * @param vacio  el otro inventario no tiene datos (sin primera carga)
+ */
+export function rutaEnOtroInventario(hash, { vacio = false } = {}) {
+  const [clave] = String(hash ?? "").replace(/^#\/?/, "").split("/");
+  const ruta = clave === "vale" ? "#historial/salidas" : clave === "entrada" ? "#historial/entradas" : PAGINAS[clave] ? hash : "#inicio";
+  const pagina = PAGINAS[paginaDeHash(ruta)];
+  if (vacio ? pagina.requiereDatos : pagina.soloVacia) return "#inicio";
+  // `#inicio/cero` y `#inicio/respaldo` son caminos de la bienvenida: con datos no se usan.
+  if (!vacio && clave === "inicio") return "#inicio";
+  return ruta;
+}
+
 export function irA(pagina) {
   location.hash = `#${pagina}`;
 }

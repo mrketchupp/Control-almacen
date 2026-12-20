@@ -65,6 +65,12 @@ export const LIMITE_RETENCION_MS = 20000;
 /** Lo que dura la salida de un aviso (se desvanece y su hueco se cierra; en estilos.css, .toast-hueco.saliendo). */
 export const SALIDA_AVISO_MS = 340;
 
+/**
+ * Ronda 43: el borrador abierto en cada inventario («DLTA:borradores» → id), solo mientras la pestaña está abierta.
+ * Cada inventario tiene su propia Sesion; esto sigue al cambiar de uno a otro y al volver a la página.
+ */
+const pestanasAbiertas = new Map();
+
 /** ¿Se animan los avisos? No si el usuario quitó las animaciones o Windows pide reducir el movimiento (ni en Node). */
 function animarAvisos() {
   if (typeof document === "undefined") return false;
@@ -220,6 +226,23 @@ export class Sesion {
     const id = this.pestanaPorAbrir.id;
     this.pestanaPorAbrir = null;
     return id;
+  }
+
+  /**
+   * El borrador que abre una página: el que pidió «Deshacer»; si no, el que tenía abierto en este inventario (si
+   * sigue); si no, el primero. @param coleccion 'borradores' | 'borradores_entrada'
+   */
+  pestanaInicial(coleccion) {
+    const pedida = this.tomarPestana(coleccion);
+    if (pedida !== null) return pedida;
+    const lista = this.estado?.[coleccion] ?? [];
+    const abierta = pestanasAbiertas.get(`${this.almacen.inventario}:${coleccion}`);
+    return lista.some((b) => b.id === abierta) ? abierta : lista[0]?.id ?? null;
+  }
+
+  /** Anota el borrador abierto en este inventario (lo usa `pestanaInicial`). */
+  recordarPestana(coleccion, id) {
+    pestanasAbiertas.set(`${this.almacen.inventario}:${coleccion}`, id);
   }
 
   /**

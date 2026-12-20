@@ -15,7 +15,7 @@ import { anotar } from "./almacen/registro.js";
 import { copiaDeRescate, restaurarDeEmergencia, revisarRespaldo } from "./almacen/rescate.js";
 import { oSiNo } from "./almacen/tiempo.js";
 import { INVENTARIO_DEFECTO, inventarioPorId } from "./nucleo/inventarios.js";
-import { App } from "./ui/app.js";
+import { App, rutaEnOtroInventario } from "./ui/app.js";
 import { PantallaCarga, PantallaError, PantallaRescate, PantallaRobada, PantallaYaAbierta, TEXTOS_PASO, textoDiagnostico } from "./ui/arranque.js";
 import { html } from "./ui/html.js";
 import { Sesion } from "./ui/sesion.js";
@@ -175,8 +175,11 @@ async function leerOtroInventario(id) {
   }
 }
 
-/** Abre un inventario con su propia base y dibuja la herramienta para él. */
-async function abrirInventario(id, { alPaso = () => {} } = {}) {
+/**
+ * Abre un inventario con su propia base y dibuja la herramienta para él.
+ * @param ruta  (sesion) => hash con el que se dibuja (al cambiar de inventario; se pone ya abierto, antes de dibujar)
+ */
+async function abrirInventario(id, { alPaso = () => {}, ruta = null } = {}) {
   const inventario = inventarioPorId(id);
   const backend = baseDe(inventario.bd);
   const almacen = new Almacen(backend, { version: VERSION, inventario: inventario.id });
@@ -189,6 +192,10 @@ async function abrirInventario(id, { alPaso = () => {} } = {}) {
     throw error;
   }
   if (perdida) return null;
+  if (ruta) {
+    const nueva = ruta(sesion);
+    if (nueva !== location.hash) history.replaceState(null, "", nueva);
+  }
   const anterior = abierta;
   abierta = sesion;
   recordarInventario(inventario.id);
@@ -202,13 +209,16 @@ async function abrirInventario(id, { alPaso = () => {} } = {}) {
   return sesion;
 }
 
-/** Cambia de inventario sin recargar: el otro se abre desde el inicio (o en `pagina`, p. ej. "#conteo"). */
-async function cambiarInventario(id, { pagina = "#inicio" } = {}) {
+/**
+ * Cambia de inventario sin recargar. Ronda 43: se queda en la misma sección (`rutaEnOtroInventario`) o va a `pagina`
+ * (p. ej. "#conteo"). La ruta cambia solo si el otro abrió.
+ */
+async function cambiarInventario(id, { pagina = null } = {}) {
   if (inventarioPorId(id).id === abierta?.almacen.inventario) return abierta;
   // Que la etapa recién cambiada ya esté guardada (si la base común no responde, no se espera para siempre).
   await oSiNo(abierta?.compartidos?.terminar(), ESPERA_COMPARTIDOS_MS, null);
-  if ((location.hash || "#inicio") !== pagina) history.replaceState(null, "", pagina);
-  return abrirInventario(id);
+  const desde = pagina ?? (location.hash || "#inicio");
+  return abrirInventario(id, { ruta: (sesion) => rutaEnOtroInventario(desde, { vacio: sesion.almacen.vacio }) });
 }
 
 function pantallaError(titulo, texto) {
