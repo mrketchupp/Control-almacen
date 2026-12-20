@@ -37,6 +37,11 @@ palabra. Si una regla del sistema no tiene cita aquí, es un **supuesto** y lo d
 | M24 | Con *reducir movimiento*: «Use subtle fades instead of intense sliding or scaling animations» · «Disable decorative effects like parallax or shape morphing» | idem |
 | M25 | Pares de curva y duración: «Emphasized decelerate 400ms Enter the screen» · «Emphasized accelerate 200ms Exit the screen» | https://m3.material.io/styles/motion/easing-and-duration/applying-easing-and-duration |
 | M26 | «Use the progress bar accessibility role, and write an accessibility label that describes the purpose of the progress indicator.» | https://m3.material.io/components/progress-indicators/accessibility |
+| M27 | «Fully fade out content before fading new content in.» · «Don't fade a bottom sheet as it enters and exits, it creates distracting cross faded frames» · «When tapping a navigation bar, rail or drawer, a quick fade is used to transition to a new destination.» | https://m3.material.io/styles/motion/transitions/applying-transitions |
+| M28 | «Be careful not to apply large or full corners to information-dense components, such as cards» | https://m3.material.io/styles/shape/corner-radius-scale |
+| M29 | «By default, Material 3's surfaces use tonal difference to indicate separation.» | https://m3.material.io/styles/elevation/applying-elevation |
+| M30 | «The indicator itself must have 3:1 contrast with the background, but the container does not.» | https://m3.material.io/components/loading-indicator/accessibility |
+| M31 | «Disabled components can’t be focused, dragged, or pressed, and they don’t change state when tapped or hovered over.» | https://m3.material.io/foundations/interaction/states/applying-states |
 
 ### Números de Material 3 para la Fase 2
 
