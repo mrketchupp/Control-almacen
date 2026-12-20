@@ -391,6 +391,11 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   dibujar (si no abre, no cambia). `Sesion.pestanaInicial(coleccion)` / `recordarPestana` (mapa del módulo por inventario,
   solo en la pestaña): *Vales de salida* y *Vales de entrada* abren el borrador que tenían abierto. `SelectorInventario`
   devuelve el foco a la opción activa. Pruebas `cambiarInventario.test.js` y Chromium `cambiarInventario.navegador.mjs`.
+- Ronda 44 (en curso, pedido del usuario): **sistema de diseño nuevo** en tres capas (base, carácter, piezas) con
+  reglas citadas de Material 3 / M3 Expressive, la HIG de Apple, WCAG 2.2 y WAI-ARIA. Fases 0 y 1 (lectura y auditoría)
+  entregadas: `docs/sistema-de-diseno/` (`ESTADO.md` primero, `auditoria.md`, `fuentes.md`) y
+  `scripts/auditoria-interfaz.mjs`. **No empezar la Fase 2 sin la aprobación del usuario.** Solo interfaz: no cambia
+  funciones ni datos.
 - Antes de empezar cada fase nueva, confirma que el usuario dio luz verde. Siguiente: F5 piloto en paralelo (ver `docs/08-plan.md`).
 - Formato del estado: `FORMATO_ESTADO = 18` (`src/nucleo/estado.js`, `migrarEstado`; el 18, base oficial: `existencia.dueno`, partidas de baja y el conteo `tipo: "AUDITORIA"`). El 3 agregó el tipo de área y la etapa de perforación; el 4, firmas extra, puesto de autoriza, fotos y quitó el folio mínimo (las áreas se completan leyendo otra vez la plantilla en `Almacen.iniciar`); el 5, `borradores_entrada`, `conteo_en_curso`, `reacomodos` y `alcance` de los conteos; el 6, `cortes_ax`, `equivalencias_ax` y `config.almacen_ax`; el 7, `seguimientos_base` (archivo de vales de la base); el 8, `corte.asignaciones` (vales asignados a faltantes); el 9,
 `config.inventario` (ids de `src/nucleo/inventarios.js`; los estados anteriores usan el inventario predeterminado) y, opcional, `config.vale_impreso` (textos y logos al imprimir); el 10,

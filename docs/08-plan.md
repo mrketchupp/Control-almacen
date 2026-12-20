@@ -319,6 +319,11 @@ Criterios de aceptación (✔ = verificado por el desarrollo; ☐ = lo verifica 
 3. Al cerrar la fase: `ControlAlmacen.html` nuevo + notas de versión + lista de verificación de aceptación para el usuario.
 4. Los datos del usuario pasan de una versión a otra sin hacer nada: se quedan en su navegador (y en sus respaldos).
 
+**Ronda 44 — sistema de diseño nuevo, Fases 0 y 1 (pedido del usuario).** Lectura del proyecto y auditoría de la
+interfaz contra Material 3 / M3 Expressive, la HIG de Apple, WCAG 2.2 y WAI-ARIA, con capturas en teléfono, tableta y
+escritorio, claro y oscuro (`docs/sistema-de-diseno/`). Sin cambios en la herramienta. **En espera:** la Fase 2
+(proponer el sistema y la pantalla piloto) necesita la aprobación del usuario.
+
 **Ronda 43 — cambiar de inventario sin salir de la sección (pedido del usuario).** El selector DLTA | GSM ya no manda
 al Inicio: el otro inventario se abre en la misma sección (el reporte diario del mismo día, los vales, el historial, el
 inventario…). El detalle de un vale o de una entrada va al historial del otro (ese vale no existe ahí); si el otro aún no
