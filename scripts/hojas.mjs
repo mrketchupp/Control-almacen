@@ -6,7 +6,10 @@ import { join } from "node:path";
 
 export const HOJAS = ["src/anaquel/base.css", "src/anaquel/caracter.css", "src/anaquel/piezas.css", "src/estilos.css"];
 
+/** La página de muestra del sistema (dist/Anaquel.html): lo de la herramienta más su propio acomodo. */
+export const HOJAS_MUESTRA = [...HOJAS, "src/muestra/muestra.css"];
+
 /** Todo el CSS, en orden, con una marca de dónde empieza cada hoja. */
-export function cssCompleto(raiz) {
-  return HOJAS.map((hoja) => `/* ==== ${hoja} ==== */\n${readFileSync(join(raiz, hoja), "utf8")}`).join("\n");
+export function cssCompleto(raiz, hojas = HOJAS) {
+  return hojas.map((hoja) => `/* ==== ${hoja} ==== */\n${readFileSync(join(raiz, hoja), "utf8")}`).join("\n");
 }

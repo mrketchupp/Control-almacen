@@ -1,0 +1,232 @@
+/* Página de muestra de Anaquel (dist/Anaquel.html). Solo acomoda las piezas para verlas juntas: todo con tokens. */
+
+.muestra {
+  min-height: 100vh;
+  background: var(--fondo);
+}
+
+.muestra-cabeza {
+  position: sticky;
+  top: 0;
+  z-index: var(--capa-cabecera);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--esp-150) var(--esp-300);
+  padding: var(--esp-200) var(--esp-300);
+  border-bottom: 1px solid var(--borde);
+  background: var(--superficie);
+}
+
+.muestra-cabeza h1 {
+  margin: 0;
+}
+
+.muestra-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--esp-150) var(--esp-200);
+}
+
+.muestra-indice {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--esp-50);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.muestra-indice a {
+  flex: none;
+  padding: var(--esp-75) var(--esp-150);
+  border-radius: var(--esquina-completa);
+  color: var(--texto-suave);
+  font: var(--tipo-etiqueta);
+  text-decoration: none;
+}
+
+.muestra-indice a:hover {
+  background: var(--superficie-2);
+  color: var(--texto);
+}
+
+.muestra-cuerpo {
+  display: grid;
+  gap: var(--esp-300);
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--esp-300) var(--esp-300) var(--esp-800);
+}
+
+.muestra-seccion {
+  display: grid;
+  gap: var(--esp-200);
+  padding: var(--esp-300);
+  border: 1px solid var(--borde);
+  border-radius: var(--esquina-m);
+  background: var(--superficie);
+  scroll-margin-top: var(--esp-900);
+}
+
+.muestra-seccion h2 {
+  margin: 0;
+  font: var(--tipo-titulo-seccion);
+}
+
+.muestra-seccion h3 {
+  margin: var(--esp-100) 0 0;
+  color: var(--texto-suave);
+  font: var(--tipo-etiqueta);
+}
+
+.muestra-nota {
+  margin: 0;
+  color: var(--texto-suave);
+  font: var(--tipo-dato);
+}
+
+.muestra-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  align-items: start;
+  gap: var(--esp-200) var(--esp-300);
+}
+
+.muestra-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-150);
+}
+
+.muestra-angosta {
+  max-width: 320px;
+}
+
+.muestra-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--esp-100);
+  margin-top: var(--esp-200);
+}
+
+.muestra-casilla {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-100);
+  min-height: var(--zona-minima);
+  cursor: pointer;
+}
+
+.muestra-espacio {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-150);
+  min-height: var(--esp-300);
+}
+
+.muestra-espacio > span {
+  height: var(--esp-150);
+  border-radius: var(--esquina-xs);
+  background: var(--primario);
+}
+
+.muestra-esquinas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-200);
+}
+
+.muestra-esquinas > span {
+  display: grid;
+  place-items: center;
+  width: var(--esp-900);
+  height: var(--esp-800);
+  border: 1px solid var(--borde);
+  background: var(--superficie-2);
+}
+
+.muestra-tipo {
+  margin: 0;
+}
+
+.muestra-tipo code,
+.muestra-espacio code {
+  color: var(--texto-suave);
+  font: var(--tipo-apoyo);
+}
+
+.muestra-avisos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: var(--esp-150);
+}
+
+.muestra-menus {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-300);
+}
+
+.muestra-menu {
+  display: flex;
+  width: var(--ancho-riel);
+  height: 360px;
+  overflow: hidden;
+  border: 1px solid var(--borde);
+  border-radius: var(--esquina-m);
+}
+
+.muestra-menu-completo {
+  width: var(--ancho-menu-completo);
+}
+
+.muestra-menu > .menu-lateral {
+  flex: 1;
+}
+
+.muestra-progresos {
+  display: grid;
+  gap: var(--esp-300);
+  max-width: 480px;
+}
+
+.muestra-contrastes td {
+  vertical-align: middle;
+}
+
+.muestra-par {
+  display: inline-grid;
+  place-items: center;
+  width: var(--esp-500);
+  height: var(--esp-400);
+  border: 1px solid var(--borde);
+  border-radius: var(--esquina-xs);
+  font: var(--tipo-etiqueta);
+  vertical-align: middle;
+}
+
+/* Orillas, foco y lo elegido piden 3:1 como figura, no como texto: se muestran como una orilla gruesa. */
+.muestra-par-orilla {
+  border-width: var(--foco-grosor);
+}
+
+@media (max-width: 599px) {
+  .muestra-cabeza {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--esp-150) var(--esp-200);
+  }
+
+  .muestra-cuerpo {
+    padding: var(--esp-200) var(--esp-150) var(--esp-800);
+  }
+
+  .muestra-seccion {
+    padding: var(--esp-200);
+  }
+
+  /* En teléfono el menú de la herramienta es un cajón; aquí se ven igual para compararlos. */
+  .muestra-menu > .menu-lateral:not(.encima, .saliendo) {
+    display: flex;
+  }
+}

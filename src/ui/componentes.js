@@ -576,6 +576,7 @@ export function Lista({ id, valor, opciones, alCambiar, ariaLabel, placeholder =
       if (i !== undefined) setMarcado(i);
     }
   };
+  // El nombre incluye lo que se ve en el botón (WCAG 2.5.3): «Contenedor: #2», no solo «Contenedor».
   return html`<div class=${`lista ${clase}`}>
     <button
       type="button"
@@ -583,14 +584,14 @@ export function Lista({ id, valor, opciones, alCambiar, ariaLabel, placeholder =
       class="lista-boton"
       aria-haspopup="listbox"
       aria-expanded=${abierta}
-      aria-label=${ariaLabel}
+      aria-label=${ariaLabel && !mostrar ? `${ariaLabel}: ${actual ? actual.etiqueta : placeholder}` : ariaLabel}
       title=${titulo}
       disabled=${deshabilitado}
       onClick=${() => (abierta ? setAbierta(false) : abrir())}
       onKeyDown=${tecla}
       onBlur=${() => setAbierta(false)}
     >
-      ${mostrar ? mostrar(actual) : html`<span class=${`lista-valor ${actual ? "" : "lista-vacia"}`}>${actual ? actual.etiqueta : placeholder}</span>`}
+      ${mostrar ? mostrar(actual) : html`<span class=${`lista-valor ${actual ? "" : "lista-sin-valor"}`}>${actual ? actual.etiqueta : placeholder}</span>`}
       <span class="lista-flecha" aria-hidden="true">▾</span>
     </button>
     ${abierta && opciones.length

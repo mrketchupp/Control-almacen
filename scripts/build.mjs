@@ -1,6 +1,7 @@
 // Compila la herramienta en UN solo archivo HTML autocontenido (sin red, sin instalar nada):
 //   dist/ControlAlmacen.html  → para abrir con doble clic en Edge
 //   dist/index.html           → la misma página, para publicarla en un sitio estático
+//   dist/Anaquel.html         → la muestra del sistema de diseño (cada pieza con sus estados; sin datos)
 //
 // Uso: npm run build
 
@@ -9,7 +10,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-import { cssCompleto } from "./hojas.mjs";
+import { HOJAS_MUESTRA, cssCompleto } from "./hojas.mjs";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const paquete = JSON.parse(await readFile(join(raiz, "package.json"), "utf8"));
@@ -54,7 +55,29 @@ const html =
     .replace("%JS%", () => js) +
   `<!--\nControl de Almacén ${version}\nComponentes de terceros incluidos en este archivo:\n\n${licencias.join("\n\n")}\n-->\n`;
 
+// La muestra de Anaquel: mismo HTML (CSP incluida) con su propio código y su CSS.
+const muestra = await build({
+  entryPoints: [join(raiz, "src/muestra/muestra.js")],
+  bundle: true,
+  format: "iife",
+  minify: true,
+  target: ["chrome110", "edge110", "firefox115", "safari16"],
+  charset: "utf8",
+  legalComments: "none",
+  write: false,
+});
+const jsMuestra = muestra.outputFiles[0].text.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--");
+const htmlMuestra = plantilla
+  .replace("%HASH_SCRIPT%", `sha256-${createHash("sha256").update(jsMuestra, "utf8").digest("base64")}`)
+  .replace("%VERSION%", version)
+  .replace("<title>Control de Almacén</title>", "<title>Anaquel · sistema de diseño</title>")
+  .replace("Cargando Control de Almacén…", "Cargando la muestra…")
+  .replace("%CSS%", () => cssCompleto(raiz, HOJAS_MUESTRA))
+  .replace("%JS%", () => jsMuestra);
+
 await mkdir(join(raiz, "dist"), { recursive: true });
 await writeFile(join(raiz, "dist/ControlAlmacen.html"), html);
 await writeFile(join(raiz, "dist/index.html"), html);
+await writeFile(join(raiz, "dist/Anaquel.html"), htmlMuestra);
 console.log(`dist/ControlAlmacen.html · ${(html.length / 1024).toFixed(0)} KB · versión ${version}`);
+console.log(`dist/Anaquel.html · ${(htmlMuestra.length / 1024).toFixed(0)} KB · muestra del sistema de diseño`);

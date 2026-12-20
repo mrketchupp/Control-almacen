@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { HOJAS, cssCompleto } from "../scripts/hojas.mjs";
+import { HOJAS, HOJAS_MUESTRA, cssCompleto } from "../scripts/hojas.mjs";
 import { palabrasPegadas, plantillasHtml, reglasCss } from "./ayudaDiseno.js";
 
 const RAIZ = new URL("../", import.meta.url).pathname;
@@ -122,7 +122,7 @@ test("un radio, una sombra o una duración igual a un token se escribe con el to
 
 // Las piezas de Anaquel y las pantallas ya rediseñadas no llevan medidas sueltas: espacio, esquina, sombra, letra y
 // movimiento salen de los tokens (pedido del usuario: «todo con variables, sin valores sueltos»).
-const SIN_SUELTOS = HOJAS.filter((h) => h === "src/anaquel/piezas.css" || h.startsWith("src/pantallas/"));
+const SIN_SUELTOS = [...HOJAS_MUESTRA].filter((h) => h === "src/anaquel/piezas.css" || h.startsWith("src/pantallas/") || h.startsWith("src/muestra/"));
 
 test("las piezas y las pantallas rediseñadas solo usan tokens", () => {
   const fuera = [];
@@ -142,6 +142,19 @@ test("las piezas y las pantallas rediseñadas solo usan tokens", () => {
     }
   }
   assert.deepEqual(fuera, []);
+});
+
+// Una pieza se define una vez (src/anaquel/piezas.css). Las pantallas pueden ajustarla en su contexto
+// (`.tarjeta .boton`), pero no volver a escribir la misma regla: la de la pantalla ganaría sin que nadie lo note
+// (así le cayó `min-height: 100vh` del texto de arranque a la carga, que también se llamaba `.cargando`).
+test("las pantallas no redefinen una pieza con el mismo selector", () => {
+  const sencillo = (sel) => sel.split(",").map((x) => x.trim()).filter((x) => /^\.[\w-]+$/.test(x));
+  const dePiezas = new Set(reglasCss(readFileSync(join(RAIZ, "src/anaquel/piezas.css"), "utf8"))
+    .filter((r) => !r.contexto.length).flatMap((r) => sencillo(r.selector)));
+  const repetidas = reglasCss(readFileSync(join(RAIZ, "src/estilos.css"), "utf8"))
+    .filter((r) => !r.contexto.length)
+    .flatMap((r) => sencillo(r.selector).filter((x) => dePiezas.has(x)).map((x) => `estilos.css: ${x}`));
+  assert.deepEqual(repetidas, []);
 });
 
 test("el tema oscuro dice lo mismo en sus dos copias (elegido y como Windows)", () => {

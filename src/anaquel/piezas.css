@@ -13,16 +13,19 @@
   align-items: center;
   justify-content: center;
   gap: var(--esp-100);
+  max-width: 100%;
   min-height: var(--alto-control);
-  padding: 0 var(--esp-200);
+  padding: var(--esp-50) var(--esp-200);
   border: 1px solid var(--borde);
   border-radius: var(--esquina-s);
   background: var(--superficie);
   color: var(--texto);
   font: var(--tipo-etiqueta);
   cursor: pointer;
+  text-align: center;
   text-decoration: none;
-  white-space: nowrap;
+  /* Una línea mientras quepa; si no, parte el texto en lugar de salirse de la pantalla (textos largos, teléfono). */
+  text-wrap: balance;
   transition: border-radius var(--mov-espacial-rapido), background-color var(--mov-efecto-rapido), border-color var(--mov-efecto-rapido), color var(--mov-efecto-rapido);
 }
 
@@ -151,6 +154,21 @@
   cursor: pointer;
 }
 
+/* Debajo del campo: una nota corta o, si algo está mal, qué está mal (con texto, no solo el color rojo). El campo
+   la nombra con aria-describedby. */
+.campo-nota {
+  color: var(--texto-suave);
+  font: var(--tipo-apoyo);
+}
+
+.campo-mensaje-error {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-50);
+  color: var(--error);
+  font: var(--tipo-apoyo-fuerte);
+}
+
 /* ---------------------------------------------------------------- búsqueda
    Una sola pieza (Busqueda): lupa, campo y ✕ para borrar. Esc borra; si ya está vacío, Esc sigue su camino. */
 
@@ -212,6 +230,7 @@ body.con-ventana {
   inset: 0;
   z-index: var(--capa-ventana);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: var(--esp-200);
   background: var(--velo);
@@ -222,6 +241,7 @@ body.con-ventana {
   display: flex;
   flex-direction: column;
   width: min(720px, 100%);
+  min-width: 0;
   max-height: min(86vh, 900px);
   overflow: clip;
   background: var(--superficie);
@@ -450,6 +470,7 @@ body.con-ventana {
   gap: var(--esp-50);
   width: 100%;
   height: var(--esp-50);
+  overflow: hidden;
 }
 
 .progreso-valor {
@@ -629,7 +650,7 @@ body.con-ventana {
   white-space: nowrap;
 }
 
-.lista-vacia {
+.lista-sin-valor {
   color: var(--texto-suave);
 }
 
@@ -795,6 +816,11 @@ body.con-ventana {
 
 .marco {
   --ancho-menu: var(--ancho-menu-completo);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 /* Solo cuando la persona lo abre o lo cierra; al cambiar el tamaño de la ventana, el menú se acomoda sin animarse. */
@@ -1072,12 +1098,14 @@ body.con-ventana {
 }
 
 /* DLTA | GSM aparece suave al cambiar de lugar (menú ↔ cabecera). */
-.selector-inventario {
+.cabecera .selector-inventario,
+.nav-cabeza .selector-inventario {
   transition: opacity var(--mov-efecto);
 }
 
 @starting-style {
-  .selector-inventario {
+  .cabecera .selector-inventario,
+  .nav-cabeza .selector-inventario {
     opacity: 0;
   }
 }
