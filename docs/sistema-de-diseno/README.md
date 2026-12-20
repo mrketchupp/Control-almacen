@@ -1,7 +1,7 @@
 # Anaquel — sistema de diseño de Control de Almacén
 
-**Anaquel** porque cada pieza tiene su lugar y se encuentra siempre en el mismo. Este documento es la propuesta de la
-Fase 2 (Ronda 44). Las citas que lo respaldan están en `fuentes.md` (ids M…, A…, W…); lo que no tiene cita se marca
+**Anaquel** porque cada pieza tiene su lugar y se encuentra siempre en el mismo. Este documento nació como la propuesta
+de la Fase 2 (Ronda 44) y ahora describe lo construido en las Fases 3 y 4 (§9 y §10). Las citas que lo respaldan están en `fuentes.md` (ids M…, A…, W…); lo que no tiene cita se marca
 **supuesto** o **criterio** (decisión propia donde las guías no dicen nada o chocan). El estado de cada fase está en
 `ESTADO.md`; lo que no cumplía, en `auditoria.md`.
 
@@ -21,11 +21,17 @@ Fase 2 (Ronda 44). Las citas que lo respaldan están en `fuentes.md` (ids M…, 
 |---|---|---|---|
 | **Base** | Espacio, esquinas, letra, elevación, capa de estado, foco, zonas, movimiento | `src/anaquel/base.css` | No: igual en DLTA, GSM, claro y oscuro |
 | **Carácter** | Colores (claro, oscuro, DLTA, GSM, FX), letra de títulos | `src/anaquel/caracter.css` | Sí: es lo único que cambia |
-| **Piezas** | Botón, campo, lista, menú, hoja inferior, diálogo, aviso, navegación, búsqueda, progreso, carga, estado vacío, segmentos | `src/anaquel/piezas.css` + `src/ui/componentes.js` / `src/ui/piezas.js` | No: solo usan tokens |
+| **Piezas** | Botón, campo, lista, menú, hoja inferior, diálogo, aviso, navegación, búsqueda, progreso, carga, estado vacío, segmentos, tabla, encabezado de página y barra de filtros | `src/anaquel/piezas.css` + `src/ui/componentes.js` / `src/ui/piezas.js` | No: solo usan tokens |
 
-Las pantallas (`src/estilos.css`) solo combinan piezas y tokens. **Si una pantalla necesita algo que no existe, se
-agrega al sistema, no a la pantalla.** El build pega las cuatro hojas en ese orden (`scripts/hojas.mjs`), y la prueba
-`tests/sistemaDiseno.test.js` las revisa juntas.
+Las pantallas (`src/estilos.css` y, las ya rediseñadas, `src/pantallas/<pantalla>.css`) solo combinan piezas y
+tokens. **Si una pantalla necesita algo que no existe, se agrega al sistema, no a la pantalla.** El build pega las
+hojas en ese orden (`scripts/hojas.mjs`: base, carácter, piezas, `estilos.css`, pantallas), y la prueba
+`tests/sistemaDiseno.test.js` las revisa juntas: las piezas y las pantallas rediseñadas solo con tokens, y una pieza
+no se vuelve a escribir en `estilos.css` con el mismo selector (ganaría sin que nadie lo note).
+
+**Página de muestra:** `npm run build` también genera `dist/Anaquel.html` (`src/muestra/`): cada pieza con sus
+estados, el tema claro u oscuro, los dos inventarios, sin animaciones y el contraste de los pares de color calculado
+en vivo. Es la referencia para revisar una pieza sin abrir la herramienta.
 
 Los tokens viejos de la Ronda 41 (`--radio-control`, `--sombra`, `--dur-corta`…) se quedan como **alias** de los
 nuevos: todas las pantallas reciben la base nueva de una vez, y cada una cambia a los nombres nuevos cuando se
@@ -165,6 +171,9 @@ ocupado, vacío.
 | **Carga** (`Cargando`) | Giro de 24 a 48 px; con reducir movimiento, late | `role="status"` y texto corto («Guardando», no «Cargando», A7) | Gira o late, nunca se congela |
 | **Estado vacío** (`Vacio`) | Una línea que dice qué falta y un botón con qué hacer (A8) | Texto normal | Entra con efectos |
 | **Segmentos** | Zona de §3.4; **las flechas cambian la opción** | APG radio group (W6) con foco itinerante | Capa con efectos rápido |
+| **Tabla** (`Tabla`, Fase 4) | Filas de 40 (táctil 48), letra de datos, encabezado fijo; `adaptable` esconde columnas por el ancho de la tabla (`en: "ancha" / "amplia" / "angosta"`); `botonMenu` = botón ⋯ por fila; `vacia` acepta un estado vacío con acción | Tabla de verdad (`aria-label`); el botón ⋯ es APG menu button | Fila con efectos rápido al pasar el mouse |
+| **Encabezado de página y barra de filtros** (Fase 4) | Título, una línea de apoyo y acciones; búsqueda que crece y listas a su lado (en teléfono, mitad y mitad); `pagina-llena` = solo se desplaza la tabla | — | — |
+| **Campos en ventana** (Fase 4) | `ventana-campos` (rejilla que pasa a una columna) y `ventana-acciones` (al final, la principal a la derecha, separadas 8) | — | — |
 
 ## 6. Pantalla piloto: Inventario
 
@@ -183,7 +192,7 @@ Qué se rehace:
 - Vacío y «sin resultados» con `Vacio`.
 - Textos de una línea.
 
-## 7. Qué cambia en toda la herramienta en la Fase 3 (sin rediseñar cada pantalla)
+## 7. Qué cambió en toda la herramienta en la Fase 3 (sin rediseñar cada pantalla)
 
 Las piezas compartidas cambian para todas a la vez: base nueva (esquinas, sombras, foco de 3 px, tiempos), botones y
 campos con capa de estado y alturas de §3.4, **ventanas con el foco atrapado y salida animada**, hoja inferior en
@@ -193,7 +202,49 @@ una por una en la Fase 5.
 
 ## 8. Qué no se puede comprobar aquí
 
-- **WebKit / iPhone:** no está instalado en el contenedor. Lo de teléfono se prueba en Chromium con tamaño y puntero
-  táctil emulados.
-- **Segoe UI y Edge en Windows**, **lectores de pantalla reales**: los prueba el usuario en la Fase 4.
+- **WebKit / iPhone:** no está instalado en el contenedor (y no se debe instalar). Lo de teléfono y tableta se prueba
+  en Chromium con tamaño y puntero táctil emulados.
+- **Segoe UI y Edge 159 en Windows**, **lectores de pantalla reales** (Narrador, NVDA) y **dispositivos de verdad**:
+  los prueba el usuario en la Fase 4.
 - La forma exacta de las sombras de M3 en web (solo se citaron los niveles en dp).
+- Cómo se siente el movimiento a 60 Hz en la PC del almacén (aquí solo se miden duraciones y curvas).
+
+## 9. Lo que se construyó en la Fase 3 (y por qué)
+
+| Qué | Cómo quedó | Por qué |
+|---|---|---|
+| Salidas animadas | `dejarSalir(nodo)` (`src/ui/piezas.js`) deja una copia inerte (`aria-hidden`, `inert`, sin id) que se desvanece encima mientras Preact ya quitó el original. La usan ventanas, listas desplegables (`Desplegable`), el menú contextual y el cajón del menú | Nada desaparece de golpe (pedido del usuario, M23) sin cambiar cómo cada pantalla monta y desmonta sus piezas. Funciona porque Preact corre las limpiezas de los efectos antes de quitar el DOM |
+| Cerrar más rápido que abrir | Entrar con `--mov-entra` (250 ms) o efectos rápido (150 ms); salir con `--mov-sale` (200 ms) o `--mov-sale-rapido` (100 ms) | M25 y el pedido del usuario |
+| Cambio de página | View Transition de 100 ms (sale) + 150 ms (entra) solo del área de trabajo, con el nombre `view-transition-name` **solo mientras** `<html>` tiene `cambiando-pagina` | Un nombre fijo convertía `main` en un contexto de apilamiento y dejaba las ventanas fijas debajo de la cabecera. Se ignoran los rechazos de la transición (al cambiar el tamaño de la ventana el navegador la salta) |
+| Menú lateral | El ancho (`--ancho-menu`, `@property`) se anima solo con la clase `menu-animado`, que pone el clic o Ctrl + B (estado de Preact) | Al cambiar el tamaño de la ventana, el menú no debe animarse: la página desbordaba durante la animación. Los íconos no se mueven al abrir o cerrar (mismo relleno) |
+| Cajón (< 600 px) | Sin riel; botón «Menú» en la cabecera (`aria-expanded`), el cajón entra desde la izquierda; Esc, un clic fuera o un enlace lo cierran y el foco vuelve al botón | M3 (navegación en ventanas compactas) y APG disclosure. El Esc se escucha en `useLayoutEffect`: con `useEffect` un Esc rápido se perdía |
+| Lista desplegable | El nombre accesible incluye lo elegido («Contenedor: #1 Inventariable») | WCAG 2.5.3: el nombre debe contener el texto visible |
+| Botón con texto largo | Parte la línea (`text-wrap: balance`) en lugar de salirse | En teléfono, un botón largo desbordaba 111 px |
+| Ventana (`Ventana`) | Registra Esc y Tab **antes de pintar** (`useLayoutEffect`) | Un Esc pulsado justo al aparecer la ventana se perdía (lo encontró la prueba del botón ⋯) |
+
+## 10. La pantalla piloto (Fase 4): Inventario
+
+Capturas antes y después: `capturas/ronda-44/inventario/antes/` y `…/despues/` (no se suben; se regeneran con el
+script de la sesión). Lo que cambió y por qué:
+
+| Antes | Ahora | Por qué |
+|---|---|---|
+| En cada fila *Editar* y *Mover* (48 × 23 px) y dos lápices de 24 px (descripción y NP), aunque no hubiera NP | Un solo botón ⋯ (`acciones`, tres puntos en vertical) de 32 px (48 con el dedo) que abre el **mismo menú** que el clic derecho: *Anotar/Cambiar el NP…*, *Editar dimensión y NP…*, *Editar la descripción…*, *Mover a otro contenedor…* | Zonas de 32 / 48 (§3.4); la fila se lee sin ruido; M3 usa el ícono «more_vert» para el menú de un elemento. Es un *menu button* del APG: `aria-haspopup`, `aria-expanded`, Enter o Espacio lo abren, Esc devuelve el foco y otro clic lo cierra. La fila ya no es otra parada del tabulador (antes eran cinco por fila) |
+| *Mover* abría una tarjeta arriba de la página y la llevaba arriba | *Mover a otro contenedor* es una ventana | El foco no se pierde ni la página salta |
+| Párrafo de tres líneas explicando Cantidad, Consumo e Ingreso | Una línea: «20 partidas · Cantidad al empezar el 20/12/2026 · Consumo e ingreso de hoy»; el detalle sigue en el título de cada columna | Textos cortos (convención del usuario) |
+| «20 de 20» suelto junto a los filtros | El conteo va en esa línea, anunciado al filtrar (`role="status"`) | En teléfono ocupaba una línea sola |
+| La página se desplazaba y la tabla tenía su propio desplazamiento (70 % del alto) | **Página que llena el área de trabajo** (`pagina-llena`): título y filtros siempre a la vista; solo se desplaza la tabla, con su encabezado fijo | Un solo desplazamiento; el encabezado de la tabla nunca se pierde |
+| Columna *Nota* con ✎ y ✚ que solo se veían al pasar el mouse | La nota va debajo de la descripción, en letra de apoyo; lo agregado en la herramienta lleva la pastilla «Nueva» | Información que no depende del mouse (WCAG 1.3.1) |
+| Filtros con textos largos («NP o dimensión que Excel volvió fecha (revisar)») | «Parecen fecha» con su detalle en la lista; «Con movimiento hoy», «En cero o negativas» | Textos cortos |
+| 12 columnas en cualquier ancho (en tableta y teléfono había que desplazarse a lo ancho) | **Tabla adaptable**: ≥ 900 px todas; 600–899 sin Cantidad, Consumo e Ingreso (el Total sí); < 600 una **lista de dos líneas**: descripción arriba; código · dimensión · NP · contenedor abajo; a la derecha lo que hay y su unidad | M3: lista de dos líneas en ventanas compactas. Las columnas se esconden con una *container query* de la tabla, así que también funciona con el menú abierto o dentro de una ventana. Sigue siendo una tabla (los lectores de pantalla leen sus encabezados) |
+| «Ninguna partida coincide con el filtro.» | Estado vacío con **Quitar filtros** | Apple: qué falta y qué hacer (A8) |
+| Filas de 30 px y letra de 13 px | Filas de 40 (48 con el dedo), letra de datos 14 / 20 | §3.3 y §3.4 |
+
+**Criterio:** la lista angosta mide 60 px por fila (12 + 20 + 16 + 12), no los 72 de la lista de dos líneas de M3,
+porque usa la letra de datos (14 / 20) y de apoyo (12 / 16) en lugar de la de cuerpo (16 / 24 y 14 / 20): mantiene la
+misma densidad que el resto de la herramienta.
+
+Medido en Chromium (escritorio 1440 × 900 y × 700, tableta 820 × 1180, teléfono 390 × 844 y 320 × 640; claro y
+oscuro): sin errores en la consola, sin peticiones de red, sin desplazamiento a lo ancho, **0 hallazgos de axe**
+(WCAG 2.0 a 2.2, A y AA; antes había 2) y ningún control de menos de 24 px dentro de la página (antes, *Editar* y
+*Mover* de 23 px de alto).

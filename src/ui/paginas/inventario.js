@@ -6,30 +6,30 @@ import { npAnteriores } from "../../servicios/baseOficial.js";
 import { filasInventario } from "../../servicios/consultas.js";
 import { corregirDimensionNp, lugarCorto, renglonDe, sugerenciasClave, ubicacionesOrdenadas } from "../../servicios/inventario.js";
 import { ErrorReacomodo, historialReacomodos, reacomodar } from "../../servicios/reacomodos.js";
-import { Boton, Buscador, CampoSugerido, Detalles, Lista, Pastilla, Segmentos, Tabla, Tarjeta, Ventana, num, useFiltroTexto, useSesion } from "../componentes.js";
+import { Aviso, Boton, Busqueda, CampoSugerido, Lista, Pastilla, Segmentos, Tabla, Vacio, Ventana, num, useFiltroTexto, useSesion } from "../componentes.js";
 import { html } from "../html.js";
-import { irArriba } from "../desplazamiento.js";
-import { Icono } from "../iconos.js";
 import { EditorClave, useCorreccion } from "./clave.js";
-import { BotonDescripcion, EditorDescripcion } from "./descripcion.js";
+import { EditorDescripcion } from "./descripcion.js";
 
-/** La descripción con el lápiz pegado a su última palabra (si la descripción se parte en líneas, no queda solo). */
-function descripcionConLapiz({ codigo, descripcion }) {
-  const corte = descripcion.lastIndexOf(" ") + 1;
-  return html`${descripcion.slice(0, corte)}<span class="sin-corte">${descripcion.slice(corte)}<${BotonDescripcion} codigo=${codigo} /></span>`;
+/** Qué partida es, arriba de cada ventana: código, descripción, contenedor y cuánto hay. */
+function QuePartida({ fila, conClave = false }) {
+  const clave = [fila.dimension || "S/D", fila.np && `NP ${fila.np}`].filter(Boolean).join(" · ");
+  return html`<p class="que-partida">
+    <strong>${fila.codigo}</strong> ${fila.descripcion}${conClave ? ` · ${clave}` : ""}${" "}
+    <${Pastilla} tono="lugar" titulo=${fila.hoja}>${lugarDe(fila)}<//>${" "}
+    <${Pastilla} tono=${fila.total > 0 ? "ok" : "alerta"}>hay ${num(fila.total)} ${fila.um}<//>
+  </p>`;
 }
+
+const lugarDe = (fila) => lugarCorto({ contenedor: fila.contenedor, clase: fila.clase === "Inventariable" ? "INV" : "CONS" });
 
 /** Corregir la dimensión y el NP de una partida del inventario (o de todas las de su variante), con sugerencias de AX. */
 function CorregirClave({ fila, alTerminar }) {
   const sesion = useSesion();
   const corregir = useCorreccion();
   return html`<${Ventana} titulo="Corregir dimensión y NP" alCerrar=${alTerminar}>
-    <p>
-      <strong>${fila.codigo}</strong> ${fila.descripcion}${" "}
-      <${Pastilla} tono="lugar" titulo=${fila.hoja}>${lugarCorto({ contenedor: fila.contenedor, clase: fila.clase === "Inventariable" ? "INV" : "CONS" })}<//>${" "}
-      <${Pastilla} tono=${fila.total > 0 ? "ok" : "alerta"}>hay ${num(fila.total)} ${fila.um}<//>
-    </p>
-    <p class="nota">Las sugerencias dicen cómo lo escribe AX (su dimensión es Tamaño + Color; AX no trae NP) y cómo está en otras partidas.</p>
+    <${QuePartida} fila=${fila} />
+    <p class="campo-nota">Sugerencias: cómo lo escribe AX y cómo está en otras partidas.</p>
     <${EditorClave}
       cual=${{ existenciaId: fila.id }}
       codigo=${fila.codigo}
@@ -66,27 +66,23 @@ function EditarNp({ fila, alTerminar }) {
     ).then((r) => r && alTerminar());
   const cambia = np.trim() !== (fila.np ?? "");
   return html`<${Ventana} titulo=${fila.np ? "Cambiar el NP" : "Anotar el NP"} alCerrar=${alTerminar}>
-    <p>
-      <strong>${fila.codigo}</strong> ${fila.descripcion} · ${fila.dimension || "SIN DIMENSIÓN"}${" "}
-      <${Pastilla} tono="lugar" titulo=${fila.hoja}>${lugarCorto({ contenedor: fila.contenedor, clase: fila.clase === "Inventariable" ? "INV" : "CONS" })}<//>${" "}
-      <${Pastilla} tono=${fila.total > 0 ? "ok" : "alerta"}>hay ${num(fila.total)} ${fila.um}<//>
-    </p>
+    <${QuePartida} fila=${fila} conClave />
     <label class="campo">
       <span>NP (número de parte)</span>
       <${CampoSugerido} id="np-rapido" valor=${np} alCambiar=${setNp} sugerencias=${sugerencias} placeholder="Vacío = sin NP" ariaLabel="NP" />
     </label>
     ${anteriores.length
       ? html`<div class="np-anteriores">
-          <p class="nota">Antes del conteo de auditoría este código tenía:</p>
+          <p class="campo-nota">Antes de la auditoría tenía:</p>
           <ul>
             ${anteriores.map((a) => html`<li key=${a.np}><button type="button" class="boton boton-texto" onClick=${() => setNp(a.np)}>${a.np}</button> <span class="nota">${a.detalle}</span></li>`)}
           </ul>
         </div>`
       : null}
-    <p class="nota">Solo cambia el NP de esta partida; la dimensión, la cantidad y los vales se quedan igual.</p>
-    <div class="acciones-linea">
-      <${Boton} tipo="primario" disabled=${!cambia || sesion.ocupado} onClick=${guardar}>Guardar<//>
+    <p class="campo-nota">Solo cambia el NP de esta partida.</p>
+    <div class="ventana-acciones">
       <${Boton} onClick=${alTerminar}>Cancelar<//>
+      <${Boton} tipo="primario" disabled=${!cambia || sesion.ocupado} onClick=${guardar}>Guardar<//>
     </div>
   <//>`;
 }
@@ -119,39 +115,31 @@ function MoverRenglon({ fila, alTerminar }) {
         else throw e;
       }
     });
-  return html`<${Tarjeta} titulo="Mover a otro contenedor" clase="tarjeta-correccion">
-    <p>
-      <strong>${fila.codigo}</strong> ${fila.descripcion} · ${[fila.dimension, fila.np && `NP ${fila.np}`].filter(Boolean).join(" · ") || "S/D"}${" "}
-      <${Pastilla} tono="lugar" titulo=${fila.hoja}>${lugarCorto({ contenedor: fila.contenedor, clase: fila.clase === "Inventariable" ? "INV" : "CONS" })}<//>${" "}
-      <${Pastilla} tono=${fila.total > 0 ? "ok" : "alerta"}>hay ${num(fila.total)} ${fila.um}<//>
-    </p>
-    <div class="acciones-linea">
-      <label class="filtro"><span>Cantidad a mover</span><input class="entrada-cantidad" inputmode="decimal" value=${cantidad} onInput=${(e) => setCantidad(e.currentTarget.value.replace(",", "."))} /></label>
-      <div class="filtro">
+  return html`<${Ventana} titulo="Mover a otro contenedor" alCerrar=${alTerminar}>
+    <${QuePartida} fila=${fila} conClave />
+    <div class="ventana-campos">
+      <label class="campo"><span>Cantidad</span><input class="entrada-cantidad" inputmode="decimal" value=${cantidad} onInput=${(e) => setCantidad(e.currentTarget.value.replace(",", "."))} /></label>
+      <div class="campo">
         <span>A qué contenedor</span>
-        <${Lista} valor=${destino} alCambiar=${setDestino} ariaLabel="Contenedor de destino" placeholder="— Elige —" opciones=${opciones} />
+        <${Lista} valor=${destino} alCambiar=${setDestino} ariaLabel="A qué contenedor" placeholder="Elige uno" opciones=${opciones} />
       </div>
-      <label class="filtro"><span>Fecha</span><input type="date" value=${fecha} onChange=${(e) => setFecha(e.currentTarget.value)} /></label>
-      <label class="filtro filtro-ancho"><span>Motivo (opcional)</span><input value=${motivo} onInput=${(e) => setMotivo(e.currentTarget.value)} placeholder="Ej. se reacomodó el contenedor 2" /></label>
+      <label class="campo"><span>Fecha</span><input type="date" value=${fecha} onChange=${(e) => setFecha(e.currentTarget.value)} /></label>
+      <label class="campo ventana-campo-ancho"><span>Motivo (opcional)</span><input value=${motivo} onInput=${(e) => setMotivo(e.currentTarget.value)} placeholder="Ej. se reacomodó el contenedor 2" /></label>
     </div>
-    <p class="nota">
-      El total no cambia: las dos partidas quedan como recién contadas (CANTIDAD = lo que queda en cada una). Si el material no tiene
-      partida en ese contenedor, se agrega al final de su hoja.
-    </p>
-    ${error ? html`<p class="alerta">${error}</p>` : null}
-    <div class="acciones-linea">
+    <p class="campo-nota">El total no cambia. Si no tiene partida en ese contenedor, se agrega una.</p>
+    ${error ? html`<${Aviso} tipo="error">${error}<//>` : null}
+    <div class="ventana-acciones">
       <${Boton} onClick=${alTerminar}>Cancelar<//>
-      <${Boton} tipo="primario" disabled=${!destino} onClick=${mover}>Mover<//>
+      <${Boton} tipo="primario" disabled=${!destino || sesion.ocupado} onClick=${mover}>Mover<//>
     </div>
   <//>`;
 }
 
-function Reacomodos() {
-  const sesion = useSesion();
-  const filas = useMemo(() => historialReacomodos(sesion.estado), [sesion.estado.reacomodos]);
-  if (!filas.length) return null;
-  return html`<${Detalles} resumen=${`Movimientos entre contenedores (${filas.length})`}>
+/** Movimientos entre contenedores: los más recientes primero, en una ventana. */
+function Reacomodos({ filas, alCerrar }) {
+  return html`<${Ventana} titulo="Movimientos entre contenedores" clase="ventana-ancha" alCerrar=${alCerrar}>
     <${Tabla}
+      titulo="Movimientos entre contenedores"
       limite=${50}
       filas=${filas}
       columnas=${[
@@ -167,11 +155,25 @@ function Reacomodos() {
   <//>`;
 }
 
+/** Qué partidas se ven (Lista «Mostrar»). */
+const VISTAS = [
+  { valor: "todos", etiqueta: "Todas las partidas" },
+  { valor: "movimiento", etiqueta: "Con movimiento hoy" },
+  { valor: "agotado", etiqueta: "En cero o negativas" },
+  { valor: "notas", etiqueta: "Con nota" },
+  { valor: "nuevos", etiqueta: "Agregadas en la herramienta" },
+  { valor: "fecha", etiqueta: "Parecen fecha", detalle: "Excel cambió el NP o la dimensión" },
+];
+
+const pastillaFx = (f) => (f.dueno === DUENO_FX ? html` <${Pastilla} tono="fx" titulo="Material de FX (se descuenta en los vales de GSM)">FX<//>` : null);
+const pastillaNueva = (f) => (f.origen ? html` <${Pastilla} tono="info" titulo=${`Agregada por ${f.origen.toLowerCase()}`}>Nueva<//>` : null);
+
 export function PaginaInventario() {
   const sesion = useSesion();
   // Como el Excel diario: CANTIDAD = lo que había al empezar hoy; CONSUMO e INGRESO = los vales de hoy.
   const dia = hoyIso();
   const filas = useMemo(() => filasInventario(sesion.estado, { dia }), [sesion.estado, dia]);
+  const movimientos = useMemo(() => historialReacomodos(sesion.estado), [sesion.estado.reacomodos]);
   const [texto, setTexto] = useState("");
   const [hoja, setHoja] = useState("");
   const [vista, setVista] = useState("todos");
@@ -182,7 +184,12 @@ export function PaginaInventario() {
   const [corrigiendo, setCorrigiendo] = useState(null);
   const [describiendo, setDescribiendo] = useState(null);
   const [anotandoNp, setAnotandoNp] = useState(null);
-  const hojas = useMemo(() => [...new Set(filas.map((f) => f.hoja))], [filas]);
+  const [verMovimientos, setVerMovimientos] = useState(false);
+  const hojas = useMemo(() => {
+    const porHoja = new Map();
+    for (const f of filas) if (!porHoja.has(f.hoja)) porHoja.set(f.hoja, `#${f.contenedor} ${f.clase}`);
+    return [...porHoja];
+  }, [filas]);
   const porTexto = useFiltroTexto(filas, texto, ["codigo", "descripcion", "dimension", "np", "nota"]);
   const visibles = porTexto.filter((f) => {
     if (hoja && f.hoja !== hoja) return false;
@@ -194,101 +201,89 @@ export function PaginaInventario() {
     if (vista === "fecha") return pareceFecha(f.np) || pareceFecha(f.dimension);
     return true;
   });
+  const conFiltros = Boolean(texto || hoja || vista !== "todos" || dueno !== "todo");
+  const quitarFiltros = () => { setTexto(""); setHoja(""); setVista("todos"); setDueno("todo"); };
   const fila = moviendo ? filas.find((f) => f.id === moviendo) : null;
   const aCorregir = corrigiendo ? filas.find((f) => f.id === corrigiendo) : null;
   const conNp = anotandoNp ? filas.find((f) => f.id === anotandoNp) : null;
-  return html`
+  return html`<div class="pagina-llena pagina-inventario">
     ${fila ? html`<${MoverRenglon} key=${fila.id} fila=${fila} alTerminar=${() => setMoviendo(null)} />` : null}
     ${aCorregir ? html`<${CorregirClave} key=${aCorregir.id} fila=${aCorregir} alTerminar=${() => setCorrigiendo(null)} />` : null}
     ${conNp ? html`<${EditarNp} key=${conNp.id} fila=${conNp} alTerminar=${() => setAnotandoNp(null)} />` : null}
     ${describiendo !== null ? html`<${EditorDescripcion} key=${describiendo} codigo=${describiendo} alTerminar=${() => setDescribiendo(null)} />` : null}
-    <div class="filtros">
-      <${Buscador} valor=${texto} alCambiar=${setTexto} placeholder="Código, descripción, dimensión, NP…" />
+    ${verMovimientos ? html`<${Reacomodos} filas=${movimientos} alCerrar=${() => setVerMovimientos(false)} />` : null}
+    <header class="encabezado-pagina">
+      <div>
+        <h1>Inventario</h1>
+        <p class="encabezado-pagina-apoyo">
+          <span role="status">${visibles.length === filas.length ? `${num(filas.length)} partidas` : `${num(visibles.length)} de ${num(filas.length)} partidas`}</span>${" "}
+          · Cantidad al empezar el ${fmtFecha(dia)} · Consumo e ingreso de hoy
+        </p>
+      </div>
+      ${movimientos.length
+        ? html`<div class="encabezado-pagina-acciones">
+            <${Boton} onClick=${() => setVerMovimientos(true)}>Movimientos · ${num(movimientos.length)}<//>
+          </div>`
+        : null}
+    </header>
+    <div class="barra-filtros">
+      <${Busqueda} valor=${texto} alCambiar=${setTexto} etiqueta="Buscar en el inventario" placeholder="Código, descripción, dimensión o NP" clase="buscador" />
       <${Lista}
-        clase="lista-filtro"
         valor=${hoja}
         alCambiar=${setHoja}
         ariaLabel="Contenedor"
-        opciones=${[{ valor: "", etiqueta: "Todos los contenedores" }, ...hojas.map((h) => ({ valor: h, etiqueta: h }))]}
+        opciones=${[{ valor: "", etiqueta: "Todos los contenedores" }, ...hojas.map(([h, nombre]) => ({ valor: h, etiqueta: nombre }))]}
       />
-      <${Lista}
-        clase="lista-filtro"
-        valor=${vista}
-        alCambiar=${setVista}
-        ariaLabel="Vista"
-        opciones=${[
-          { valor: "todos", etiqueta: "Todas las partidas" },
-          { valor: "movimiento", etiqueta: "Con consumo o ingreso hoy" },
-          { valor: "agotado", etiqueta: "Existencia 0 o negativa" },
-          { valor: "notas", etiqueta: "Con nota" },
-          { valor: "nuevos", etiqueta: "Agregados en la herramienta" },
-          { valor: "fecha", etiqueta: "NP o dimensión que Excel volvió fecha (revisar)" },
-        ]}
-      />
+      <${Lista} valor=${vista} alCambiar=${setVista} ariaLabel="Mostrar" opciones=${VISTAS} />
       ${conFx ? html`<${Segmentos} etiqueta="Material" valor=${dueno} alCambiar=${setDueno} opciones=${{ todo: "Todo", propio: sesion.inventario.id, [DUENO_FX]: "FX" }} />` : null}
-      <span class="conteo">${num(visibles.length)} de ${num(filas.length)}</span>
     </div>
-    <p class="nota nota-inventario-dia">
-      Como el Excel diario: <strong>Cantidad</strong> es lo que había al empezar hoy
-      (${fmtFecha(dia)}); <strong>Consumo</strong> e <strong>Ingreso</strong> son solo los vales de hoy (las entradas, por el día en que se
-      recibieron). Los de días anteriores ya están en la cantidad.
-    </p>
     <${Tabla}
+      titulo="Partidas del inventario"
+      adaptable
+      botonMenu
       limite=${300}
       filas=${visibles.map((f) => ({ ...f, _clase: f.total < 0 ? "fila-negativa" : "" }))}
+      vacia=${conFiltros
+        ? html`<${Vacio} icono="buscar" accion=${html`<${Boton} onClick=${quitarFiltros}>Quitar filtros<//>`}>Ninguna partida coincide.<//>`
+        : html`<${Vacio}>El inventario no tiene partidas.<//>`}
       menuFila=${(f) => ({
-        titulo: `Inventario: ${f.codigo} ${f.dimension || ""}`,
-        opciones: sesion.ocupado ? [] : [
-          { texto: f.np ? "Cambiar el NP…" : "Anotar el NP…", accion: () => setAnotandoNp(f.id) },
-          { texto: "Editar dimensión y NP…", accion: () => setCorrigiendo(f.id) },
-          { texto: "Editar la descripción del código…", accion: () => setDescribiendo(f.codigo) },
-          { texto: "Mover a otro contenedor…", accion: () => { setMoviendo(f.id); irArriba(); } },
+        titulo: [f.codigo, f.dimension || "S/D", f.np && `NP ${f.np}`].filter(Boolean).join(" · "),
+        opciones: [
+          { texto: f.np ? "Cambiar el NP…" : "Anotar el NP…", accion: () => setAnotandoNp(f.id), deshabilitado: Boolean(sesion.ocupado) },
+          { texto: "Editar dimensión y NP…", accion: () => setCorrigiendo(f.id), deshabilitado: Boolean(sesion.ocupado) },
+          { texto: "Editar la descripción…", accion: () => setDescribiendo(f.codigo), deshabilitado: Boolean(sesion.ocupado) },
+          { texto: "Mover a otro contenedor…", accion: () => setMoviendo(f.id), deshabilitado: Boolean(sesion.ocupado) },
         ],
       })}
       columnas=${[
-        {
-          titulo: "Cont.",
-          render: (f) => html`<span class="sin-corte" title=${f.hoja}>#${f.contenedor} ${f.clase === "Inventariable" ? "Inv." : "Cons."}</span>`,
-        },
-        { clave: "codigo", titulo: "Código", numero: true },
+        { titulo: "Cont.", en: "ancha", render: (f) => html`<span class="sin-corte" title=${f.hoja}>${lugarDe(f)}</span>` },
+        { clave: "codigo", titulo: "Código", numero: true, en: "ancha" },
         {
           titulo: "Descripción",
-          render: (f) => html`${descripcionConLapiz(f)}${f.dueno === DUENO_FX ? html` <${Pastilla} tono="fx" titulo="Material de FX (se descuenta en los vales de GSM)">FX<//>` : null}`,
+          en: "ancha",
+          render: (f) => html`<span class="celda-titulo">${f.descripcion}${pastillaFx(f)}${pastillaNueva(f)}</span>${f.nota ? html`<span class="celda-detalle">${f.nota}</span>` : null}`,
         },
-        { clave: "dimension", titulo: "Dimensión" },
+        { clave: "dimension", titulo: "Dimensión", en: "ancha" },
+        { clave: "np", titulo: "NP", en: "ancha" },
+        { clave: "um", titulo: "UM", en: "ancha" },
+        { titulo: html`<span title="Lo que había al empezar el día">Cantidad</span>`, numero: true, en: "amplia", render: (f) => num(f.cantidad) },
+        { titulo: html`<span title="Vales de salida de hoy">Consumo</span>`, numero: true, en: "amplia", render: (f) => num(f.consumo) },
+        { titulo: html`<span title="Vales de entrada de hoy (por el día en que se recibieron)">Ingreso</span>`, numero: true, en: "amplia", render: (f) => num(f.ingreso) },
+        { titulo: "Total", numero: true, en: "ancha", render: (f) => html`<strong>${num(f.total)}</strong>` },
         {
-          titulo: "NP",
-          render: (f) => html`<span class="sin-corte">${f.np}<button
-              type="button"
-              class="boton-descripcion"
-              disabled=${Boolean(sesion.ocupado)}
-              title=${f.np ? "Cambiar el NP de esta partida" : "Anotar el NP de esta partida"}
-              aria-label=${`${f.np ? "Cambiar" : "Anotar"} el NP de ${f.codigo} ${f.dimension || ""}`}
-              onClick=${() => setAnotandoNp(f.id)}
-            ><${Icono} nombre="lapiz" tam=${14} /></button></span>`,
-        },
-        { clave: "um", titulo: "UM" },
-        { titulo: html`<span title="Lo que había al empezar el día">Cantidad</span>`, numero: true, render: (f) => num(f.cantidad) },
-        { titulo: html`<span title="Vales de salida de hoy">Consumo</span>`, numero: true, render: (f) => num(f.consumo) },
-        { titulo: html`<span title="Vales de entrada de hoy">Ingreso</span>`, numero: true, render: (f) => num(f.ingreso) },
-        { titulo: "Total", numero: true, render: (f) => html`<strong>${num(f.total)}</strong>` },
-        {
-          titulo: "Nota",
-          render: (f) => html`${f.nota ? html`<span class="nota-icono" title=${f.nota}>✎</span>` : ""}${f.origen ? html`<span class="nota-icono" title=${`Agregado por ${f.origen.toLowerCase()}`}>✚</span>` : ""}`,
+          titulo: "Partida",
+          en: "angosta",
+          render: (f) => html`<span class="celda-titulo">${f.descripcion}${pastillaFx(f)}${pastillaNueva(f)}</span>
+            <span class="celda-detalle">${[f.codigo, f.dimension || "S/D", f.np && `NP ${f.np}`, lugarDe(f)].filter(Boolean).join(" · ")}</span>
+            ${f.nota ? html`<span class="celda-detalle">${f.nota}</span>` : null}`,
         },
         {
-          titulo: "",
-          render: (f) => html`<span class="acciones-fila">
-            <button type="button" class="boton boton-texto boton-mover" title="Corregir la dimensión o el NP" onClick=${() => setCorrigiendo(f.id)}>Editar</button>
-            <button type="button" class="boton boton-texto boton-mover" title="Mover a otro contenedor" onClick=${() => {
-              setMoviendo(f.id);
-              irArriba();
-            }}>Mover</button>
-          </span>`,
+          titulo: "Hay",
+          numero: true,
+          en: "angosta",
+          render: (f) => html`<strong class="celda-titulo">${num(f.total)}</strong><span class="celda-detalle">${f.um}</span>`,
         },
       ]}
-      vacia="Ninguna partida coincide con el filtro."
     />
-    <${Reacomodos} />
-  `;
+  </div>`;
 }

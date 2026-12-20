@@ -123,6 +123,8 @@ for (const [vista, opciones] of Object.entries(VISTAS)) {
   await sembrar(page, fixture);
   await page.goto(`${origen}/#inventario`); await page.locator(".cuerpo > main.contenido").waitFor(); await page.waitForTimeout(500);
   await page.locator(".nav-boton-mas").click();
+  // El cambio de sección pasa por una View Transition: la ventana llega un momento después.
+  await page.locator(".ventana").waitFor();
   const alAbrir = await page.evaluate(() => {
     const v = document.querySelector(".ventana"); const f = document.querySelector(".ventana-fondo");
     const an = (el) => el ? el.getAnimations().map((a) => ({ nombre: a.animationName ?? a.transitionProperty, dur: a.effect.getTiming().duration, curva: a.effect.getTiming().easing })) : null;
@@ -132,10 +134,21 @@ for (const [vista, opciones] of Object.entries(VISTAS)) {
   const alCerrar = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r({ sigueEnPantalla: !!document.querySelector(".ventana"), animaciones: document.querySelector(".ventana")?.getAnimations().length ?? 0 }))));
   resultados.movimiento.ventana = { alAbrir, alCerrar };
   // Atajo de teclado del menú (Ctrl+B): ¿anima el ancho?
+  await page.waitForFunction(() => !document.querySelector(".ventana") && !document.documentElement.classList.contains("cambiando-pagina"));
   const anchoAntes = await page.evaluate(() => document.querySelector(".navegacion").getBoundingClientRect().width);
   await page.keyboard.press("Control+b");
-  const trasUnCuadro = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r({ ancho: document.querySelector(".navegacion").getBoundingClientRect().width, animaciones: document.querySelector(".navegacion").getAnimations().map((a) => a.transitionProperty || a.animationName) }))));
-  resultados.movimiento.menu = { anchoAntes, trasUnCuadro };
+  // La transición es de --ancho-menu en .marco: se muestrea el ancho del menú mientras cambia.
+  const muestras = await page.evaluate(() => new Promise((r) => {
+    const nav = document.querySelector(".navegacion"); const inicio = performance.now(); const lista = [];
+    const tomar = () => {
+      const t = performance.now() - inicio;
+      lista.push({ ms: Math.round(t), ancho: Math.round(nav.getBoundingClientRect().width), animaciones: document.querySelector(".marco").getAnimations().length });
+      if (t < 700) requestAnimationFrame(tomar); else r(lista);
+    };
+    requestAnimationFrame(tomar);
+  }));
+  const intermedios = muestras.filter((m) => m.ancho !== Math.round(anchoAntes) && m.ancho !== muestras.at(-1).ancho).length;
+  resultados.movimiento.menu = { anchoAntes, anchoFinal: muestras.at(-1).ancho, cuadrosIntermedios: intermedios, muestras: muestras.filter((_, i) => i % 4 === 0) };
   await context.close();
 
   const rm = await browser.newContext({ viewport: { width: 1440, height: 900 }, bypassCSP: true, reducedMotion: "reduce" });
@@ -143,9 +156,10 @@ for (const [vista, opciones] of Object.entries(VISTAS)) {
   await sembrar(p2, fixture);
   await p2.goto(`${origen}/#inicio`); await p2.locator(".cuerpo > main.contenido").waitFor();
   resultados.movimiento.reducido = await p2.evaluate(() => {
-    const d = document.createElement("div"); d.className = "ocupado"; d.innerHTML = '<div class="giro"></div>'; document.body.append(d);
-    const g = getComputedStyle(d.querySelector(".giro"));
-    const r = { giro: { duracion: g.animationDuration, repeticiones: g.animationIterationCount, nombre: g.animationName } };
+    // La pieza de carga de Anaquel: con reducir movimiento late en lugar de girar.
+    const d = document.createElement("div"); d.className = "ocupado"; d.innerHTML = '<span class="cargando"></span>'; document.body.append(d);
+    const g = getComputedStyle(d.querySelector(".cargando"));
+    const r = { cargando: { duracion: g.animationDuration, repeticiones: g.animationIterationCount, nombre: g.animationName } };
     d.remove(); return r;
   });
   await rm.close();

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const HOJAS = ["src/anaquel/base.css", "src/anaquel/caracter.css", "src/anaquel/piezas.css", "src/estilos.css"];
+export const HOJAS = ["src/anaquel/base.css", "src/anaquel/caracter.css", "src/anaquel/piezas.css", "src/estilos.css", "src/pantallas/inventario.css"];
 
 /** La página de muestra del sistema (dist/Anaquel.html): lo de la herramienta más su propio acomodo. */
 export const HOJAS_MUESTRA = [...HOJAS, "src/muestra/muestra.css"];

@@ -391,11 +391,12 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   dibujar (si no abre, no cambia). `Sesion.pestanaInicial(coleccion)` / `recordarPestana` (mapa del módulo por inventario,
   solo en la pestaña): *Vales de salida* y *Vales de entrada* abren el borrador que tenían abierto. `SelectorInventario`
   devuelve el foco a la opción activa. Pruebas `cambiarInventario.test.js` y Chromium `cambiarInventario.navegador.mjs`.
-- Ronda 44 (en curso, pedido del usuario): **sistema de diseño nuevo** en tres capas (base, carácter, piezas) con
-  reglas citadas de Material 3 / M3 Expressive, la HIG de Apple, WCAG 2.2 y WAI-ARIA. Fases 0 y 1 (lectura y auditoría)
-  entregadas: `docs/sistema-de-diseno/` (`ESTADO.md` primero, `auditoria.md`, `fuentes.md`) y
-  `scripts/auditoria-interfaz.mjs`. **No empezar la Fase 2 sin la aprobación del usuario.** Solo interfaz: no cambia
-  funciones ni datos.
+- Ronda 44 (en curso, pedido del usuario): **sistema de diseño Anaquel** en tres capas con reglas citadas de
+  Material 3 / M3 Expressive, la HIG de Apple, WCAG 2.2 y WAI-ARIA. `docs/sistema-de-diseno/` (`ESTADO.md` primero;
+  `README.md` = sistema, decisiones y razones; `auditoria.md`, `fuentes.md`) y `scripts/auditoria-interfaz.mjs`. Fases
+  0–4 entregadas; **parado en la Fase 4**: el usuario prueba *Inventario* (pantalla piloto) y `dist/Anaquel.html` en
+  sus dispositivos. **No empezar la Fase 5 sin sus comentarios.** Solo interfaz: no cambia funciones ni datos. Reglas
+  en «Anaquel» (Convenciones).
 - Antes de empezar cada fase nueva, confirma que el usuario dio luz verde. Siguiente: F5 piloto en paralelo (ver `docs/08-plan.md`).
 - Formato del estado: `FORMATO_ESTADO = 18` (`src/nucleo/estado.js`, `migrarEstado`; el 18, base oficial: `existencia.dueno`, partidas de baja y el conteo `tipo: "AUDITORIA"`). El 3 agregó el tipo de área y la etapa de perforación; el 4, firmas extra, puesto de autoriza, fotos y quitó el folio mínimo (las áreas se completan leyendo otra vez la plantilla en `Almacen.iniciar`); el 5, `borradores_entrada`, `conteo_en_curso`, `reacomodos` y `alcance` de los conteos; el 6, `cortes_ax`, `equivalencias_ax` y `config.almacen_ax`; el 7, `seguimientos_base` (archivo de vales de la base); el 8, `corte.asignaciones` (vales asignados a faltantes); el 9,
 `config.inventario` (ids de `src/nucleo/inventarios.js`; los estados anteriores usan el inventario predeterminado) y, opcional, `config.vale_impreso` (textos y logos al imprimir); el 10,
@@ -419,7 +420,7 @@ completa `emitido_en` de las marcas propias que no lo traían (una marca con `em
 - Unidades AX: `nucleo/unidades.js` reconoce abreviaturas equivalentes (`EA`, `UND`, `PCS`, `PZA.`…) sin cambiar cantidades. Las unidades diferentes exigen activar **Corregir la unidad del inventario a la de AX** e indicar una equivalencia positiva por variante (`origen` en físico = `destino` en AX; 1 = 1 si estaba mal anotada). `servicios/unidadesAx.js` convierte el conteo y conserva los vales originales: formato 16, `existencia.conversiones_um` y `factores_um_vales` con fracciones exactas por partida de vale. El cálculo de saldos y tránsito usa la unidad física vigente; las asignaciones guardan `cantidad_vale` en la unidad original y la solicitud exporta cantidad y UM vigentes. Revisión de cantidades y etiquetas por partida; Deshacer protege vales nuevos o editados después de la conversión. Dimensión, NP y UM corregidos persisten para emparejar automáticamente futuros cortes, sin copiar los vínculos del corte. Pruebas `unidadesAx`, `conversionUnidadesAx` y Chromium.
 - Justificantes AX: `corte.fecha_minima_vales`, propuesta = 1 de noviembre del año anterior al reporte, editable por corte en *Justificar faltantes*. `nucleo/justificantes.js` aplica el mismo límite a sugerencias, asignación manual, tránsito y exportación. Las asignaciones antiguas fuera del periodo se conservan para revisión y no cuentan. Auditoría `CAMBIAR_FECHA_MINIMA_VALES`; no modifica los vales ni el inventario.
 - Menús contextuales: `ui/menuContextual.js` provee `useMenuContextual`; `Tabla.menuFila` agrega acciones optativas por partida. Se usan en diseños, elementos / capas / lienzo, etiquetas pendientes, historial, encabezados de vales e inventario. Sólo acciones vigentes; campos de captura, texto seleccionado, Mayús + clic derecho y zonas sin acciones conservan el menú nativo. Teclado Mayús+F10 / tecla de menú, flechas, Inicio / Fin y Escape; portal fuera de ventanas y oculto al imprimir. `ui/portapapelesElementos.js` valida el JSON propio y mantiene una copia en memoria si el navegador bloquea su portapapeles. `lienzo.pegarElemento` normaliza, limita, asigna id libre y conserva Deshacer / Rehacer; Ctrl+C/X/V sólo para elementos, edición de texto nativa. No cambia el formato del estado. Regresión en `tests/menuContextual.navegador.mjs` (Chromium).
-- Comandos: `npm ci` · `npm test` · `npm run build` (→ `dist/ControlAlmacen.html`). Las pruebas necesitan Python 3 con `openpyxl` (`tests/fixtures/requirements.txt`) para generar los Excel sintéticos.
+- Comandos: `npm ci` · `npm test` · `npm run build` (→ `dist/ControlAlmacen.html` y la muestra del sistema de diseño `dist/Anaquel.html`). Las pruebas necesitan Python 3 con `openpyxl` (`tests/fixtures/requirements.txt`) para generar los Excel sintéticos.
 
 ## Avance de la Fase 3 (para retomar sin depender de la conversación)
 Hecho (con pruebas unitarias y recorrido en Chromium con datos sintéticos, incluida la actualización desde la versión anterior):
@@ -630,6 +631,20 @@ Pendiente: ☐ probar con el corte real del usuario (solo en local) y ajustar el
   `docs/`, en el registro o en el diagnóstico. En la conversación con el usuario, también conciso.
 - **Estilos con tokens** (Ronda 41, `docs/16`): colores, letra (`--letra-N`), pesos 400–800, radios, sombras, capas
   (`--capa-*`) y tiempos con su token; un color nuevo va en el bloque de tokens con su oscuro en las **dos** copias.
+- **Anaquel** (Ronda 44, `docs/sistema-de-diseno/README.md`): hojas en el orden de `scripts/hojas.mjs` —
+  `src/anaquel/base.css` (espacio `--esp-*`, esquinas `--esquina-*`, letra `--tipo-*`, zonas `--alto-*` / 32 con mouse
+  y 48 con el dedo, elevación, estados, foco, movimiento `--mov-*` con `--mov-factor` para reducir movimiento),
+  `caracter.css` (colores, claro / oscuro / Inventario B), `piezas.css`, `src/estilos.css` y `src/pantallas/*.css`
+  (las pantallas ya rediseñadas: hoy `inventario.css`). Las piezas y las pantallas rediseñadas **solo con tokens**, y
+  `estilos.css` no vuelve a escribir una pieza con el mismo selector (`tests/sistemaDiseno.test.js`). **Si falta una
+  pieza, va en `piezas.css` y en la muestra** (`src/muestra/`, `dist/Anaquel.html`), no en una pantalla. Nada aparece
+  ni desaparece de golpe: lo que se quita sale con `dejarSalir` (copia inerte que se desvanece; `Desplegable` para
+  listas; `Ventana` y el menú contextual ya lo usan). El cambio de página usa View Transitions solo mientras `<html>`
+  tiene `cambiando-pagina`; el ancho del menú se anima solo con `menu-animado` (clic o Ctrl + B, no al cambiar el
+  tamaño). Tabla: `adaptable` + columnas con `en: "ancha" | "amplia" | "angosta"`, `botonMenu` (⋯ = el mismo menú
+  que el clic derecho, `menu.desdeBoton`), `vacia` con `Vacio` y acción. Página que llena el área: `pagina-llena` +
+  `encabezado-pagina` + `barra-filtros`. Lo que escucha teclas al aparecer va en `useLayoutEffect` (con `useEffect`
+  se pierde un Esc rápido).
   **Plantillas htm:** no partir la línea junto a una etiqueta o un `${…}` en medio de una frase (htm quita ese espacio:
   «turno.Es»); partir entre dos palabras o poner `${" "}`. Lo revisa `tests/sistemaDiseno.test.js`.
 - **Idioma:** interfaz, documentación, mensajes de commit y comentarios en español. Nombres del dominio en español (`Vale`, `Existencia`, `Folio`); términos técnicos genéricos pueden ir en inglés.

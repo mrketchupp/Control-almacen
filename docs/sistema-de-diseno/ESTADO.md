@@ -7,31 +7,47 @@ Léelo primero si retomas este trabajo: cada sesión empieza de cero.
 | Fase | Qué | Estado |
 |---|---|---|
 | 0 | Leer el repositorio sin cambiar nada | ✅ 2026-12-20 |
-| 1 | Auditoría con capturas (`auditoria.md`, citas en `fuentes.md`) | ✅ 2026-12-20 — **entregada; esperar comentarios** |
-| 2 | Proponer el sistema (tres capas, tokens, piezas) y la pantalla piloto | ⏸ **No empezar sin la aprobación del usuario** |
-| 3 | Base, piezas y página de muestra (claro y oscuro) | — |
-| 4 | Pantalla piloto; el usuario la prueba en sus dispositivos | — (parar después) |
-| 5 | El resto, de la menos a la más usada; cada una en su rama y pull request, con capturas antes/después | — |
+| 1 | Auditoría con capturas (`auditoria.md`, citas en `fuentes.md`) | ✅ 2026-12-20 |
+| 2 | Proponer el sistema (tres capas, tokens, piezas) y la pantalla piloto (`README.md`) | ✅ 2026-12-20 — el usuario respondió las preguntas y dio libertad para rediseñar |
+| 3 | Base, piezas y página de muestra `dist/Anaquel.html` (claro y oscuro) | ✅ 2026-12-20 (`README.md` §9) |
+| 4 | Pantalla piloto: **Inventario** (`README.md` §10) | ✅ 2026-12-20 — ⏸ **parar: el usuario la prueba en sus dispositivos** |
+| 5 | El resto, de la menos a la más usada, con capturas antes/después | — No empezar sin los comentarios del usuario sobre la Fase 4 |
 
 ## Siguiente paso
 
-Esperar la respuesta del usuario a la auditoría y a las preguntas de abajo. Con eso, la Fase 2: proponer el sistema
-completo (con los números de M3 y Apple citados en `fuentes.md`: resortes, curvas para web, letra, base y medidas de
-cada pieza) y la pantalla piloto, y **parar**. Las descargas crudas de las guías no se guardan: lo que se usa está
-citado en `fuentes.md`.
+Esperar los comentarios del usuario sobre Inventario y la muestra. Qué pedirle que revise en la PC (Edge 159, mouse):
+
+1. *Inventario*: buscar, filtrar por contenedor y por «Mostrar», el botón ⋯ de una fila (y el clic derecho), *Anotar
+   el NP*, *Mover a otro contenedor*, y que la tabla se desplace con el título y los filtros quietos.
+2. Ctrl + B (el menú se abre y se cierra animado; los íconos no se mueven) y achicar la ventana de Edge hasta que
+   el menú se vuelva cajón.
+3. Tema oscuro e Inventario B; *Ajustes → Animaciones: no* (todo pasa con fundidos o al instante).
+4. `dist/Anaquel.html`: si alguna pieza no le gusta (tamaños, colores, tiempos).
+5. Si puede, con el Narrador de Windows (Ctrl + Win + Enter): que diga el nombre del botón ⋯ y el de cada lista.
+
+Con sus comentarios: corregir lo de la Fase 4 y empezar la Fase 5.
 
 ## Preguntas abiertas para el usuario
 
-1. **¿Teléfono y tableta entran?** `docs/02-requerimientos.md` dice «Solo PC». Los datos viven en el Edge de la PC: un
-   teléfono abre la herramienta vacía (salvo que se restaure ahí un respaldo). Decide cuánto pesan la barra inferior, la hoja inferior, las áreas seguras y
-   44/48 en todo.
-2. **¿La PC del almacén tiene pantalla táctil?** Si sí, 48 px en todo; si no, criterio de `auditoria.md` §5.1.
-3. **Versión de Edge de la PC** (en Edge: `edge://settings/help`). Los resortes en CSS necesitan Edge
-   113; las entradas con `@starting-style`, Edge 117.
-4. **Nombre del sistema.** Propuestas: **Anaquel** (recomendada: cada pieza en su lugar), **Estiba** (acomodo que no
-   se mueve) o **Tarima** (la base sobre la que se apila todo).
-5. **Ramas.** `CLAUDE.md` dice trabajar en `main` y no dejar ramas sueltas; el pedido de la Fase 5 es una rama y un
-   pull request por pantalla. Al llegar a la Fase 5 se actualiza `CLAUDE.md` con lo que el usuario decida.
+1. **Ramas en la Fase 5.** El pedido original dice una rama y un pull request por pantalla; `CLAUDE.md` dice trabajar
+   en `main` (o en la única rama `desarrollo`) y no dejar ramas sueltas. Propuesta: una rama `desarrollo` por pantalla,
+   fusionada al terminar con sus capturas antes/después en la conversación (sin pull requests), salvo que pida PR.
+2. **32 px con mouse** (`README.md` §3.4): queda debajo de los 44 que M3 sugiere con puntero; se eligió por densidad.
+   Si en la PC algo se siente chico, se sube el token `--alto-control-chico` / `--zona-minima` y cambia en todo.
+
+## Pendientes que ya se conocen para la Fase 5
+
+De la auditoría al cerrar la Fase 4 (`capturas/ronda-44/auditoria-fase-4`, axe-core 4.14, 87 capturas):
+
+- *Reporte diario*: el botón de cada archivo (`.archivo-boton`) se anuncia «Descargar <título>» y no contiene el texto
+  que se ve (WCAG 2.5.3, nombre en la etiqueta). La prueba `reporteGsm.navegador.mjs` busca ese nombre exacto: se
+  cambian juntos.
+- Zonas de menos de 24 px en las pantallas sin rediseñar: *Áreas* (168), *Historial* (78), *Inicio* (44), *Ayuda*
+  (40), *Conteo* (12), *Ajustes* (8), *Exportar* (6). Inventario: 0.
+- *Historial*: un campo sin indicador de foco visible.
+- Movimiento medido y correcto: la ventana entra en 250 ms con `cubic-bezier(0, 0, 0, 1)` y sale animada; Ctrl + B
+  lleva el menú de 236 a 64 px en ~330 ms (17 cuadros intermedios); con reducir movimiento la carga late en lugar de
+  girar.
 
 ## Decisiones tomadas
 
@@ -40,15 +56,19 @@ citado en `fuentes.md`.
 - El sistema nuevo ordena y completa el de la Ronda 41 (`docs/16-sistema-de-diseno.md`); no lo reemplaza de golpe.
 - Sin dependencias nuevas en la herramienta. axe-core solo se usa para auditar, instalado fuera del repositorio.
 - Solo interfaz: no se cambian funciones ni datos.
+- Nombre: Anaquel. Hoy solo PC con mouse (Edge 159, sin pantalla táctil), pero todo preparado para teléfono y tableta.
+- Libertad para rediseñar; el usuario revisa al final de cada fase.
+- Zonas: 32 px con mouse, 48 con el dedo (criterio documentado en `README.md` §3.4).
 
 ## Cómo repetir la auditoría
 
 ```sh
 npm ci && npm run build
-mkdir -p /tmp/axe && (cd /tmp/axe && npm init -y >/dev/null && npm i axe-core@4.11)
+mkdir -p /tmp/axe && (cd /tmp/axe && npm init -y >/dev/null && npm i axe-core)
 PLAYWRIGHT_MODULE=/opt/node-tools/node_modules/playwright/index.mjs AXE=/tmp/axe/node_modules/axe-core/axe.min.js \
   node scripts/auditoria-interfaz.mjs capturas/sistema-de-diseno/<carpeta>
 ```
 
 Deja las capturas y `resultados.json` (axe, zonas táctiles, foco, movimiento) en la carpeta; `capturas/` no se sube.
+axe-core necesita un contexto con `bypassCSP: true` (la CSP de la herramienta bloquea el script inyectado).
 WebKit no está instalado en el contenedor de la nube y no se debe correr `playwright install` ahí.

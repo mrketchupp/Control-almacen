@@ -333,6 +333,27 @@ body.con-ventana {
   margin-top: 0;
 }
 
+/* Dentro de una ventana: los campos en rejilla (uno por fila si no caben) y los botones al final, el principal a la
+   derecha (M3: acciones al final, separadas 8). */
+.ventana-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--esp-200);
+  margin: var(--esp-200) 0;
+}
+
+.ventana-campos > .ventana-campo-ancho {
+  grid-column: 1 / -1;
+}
+
+.ventana-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--esp-100);
+  margin-top: var(--esp-300);
+}
+
 @keyframes ventana-entra {
   from {
     opacity: 0;
@@ -1115,6 +1136,208 @@ body.con-ventana {
   .nav-fondo,
   .cabecera-menu {
     display: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------- tabla (Tabla)
+   Filas de 40 (con el dedo 48), letra de datos y encabezado que se queda arriba al desplazarse. Con `adaptable`, cada
+   columna dice desde qué ancho se ve (col-ancha ≥ 600, col-amplia ≥ 900, col-angosta < 600: la tabla se lee como
+   lista de dos líneas, M3 «Lists»). El ancho es el de la tabla, no el de la ventana (container query). */
+
+.tabla-contenedor {
+  overflow: auto;
+  max-height: 70vh;
+  border: 1px solid var(--borde);
+  border-radius: var(--esquina-s);
+  background: var(--superficie);
+}
+
+.tabla-adaptable {
+  container: tabla / inline-size;
+}
+
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--tipo-dato);
+}
+
+.tabla th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--relleno-fila) var(--esp-150);
+  border-bottom: 1px solid var(--borde);
+  background: var(--superficie-2);
+  color: var(--texto);
+  font: var(--tipo-dato-fuerte);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tabla td {
+  padding: var(--relleno-fila) var(--esp-150);
+  border-bottom: 1px solid var(--borde);
+  vertical-align: top;
+}
+
+.tabla tbody tr:last-child > td {
+  border-bottom: 0;
+}
+
+.tabla tbody tr {
+  transition: background-color var(--mov-efecto-rapido);
+}
+
+.tabla tbody tr:hover {
+  background: var(--superficie-2);
+}
+
+.tabla tbody tr:focus-visible {
+  outline-offset: calc(var(--foco-grosor) * -1);
+}
+
+/* Botón ⋯ de la fila: 32 con mouse, 48 con el dedo, centrado en la primera línea de la fila. */
+.tabla .col-acciones {
+  width: 1%;
+  padding-block: calc((var(--alto-fila) - var(--alto-control-chico)) / 2);
+  padding-inline: var(--esp-50);
+  text-align: right;
+}
+
+.tabla .col-acciones .boton-icono {
+  width: var(--alto-control-chico);
+  height: var(--alto-control-chico);
+  margin-inline-start: auto;
+}
+
+.tabla .col-acciones .boton-icono[aria-expanded="true"]::after {
+  opacity: var(--estado-presionado);
+}
+
+/* Celda de dos líneas: qué es (arriba) y sus datos (abajo, más chicos). */
+.celda-titulo {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.celda-detalle {
+  display: block;
+  margin-top: var(--esp-25);
+  color: var(--texto-suave);
+  font: var(--tipo-apoyo);
+  overflow-wrap: anywhere;
+}
+
+.tabla-mas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-100) var(--esp-150);
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: var(--esp-100);
+  color: var(--texto-suave);
+  font: var(--tipo-dato);
+}
+
+@container tabla (min-width: 600px) {
+  .tabla .col-angosta {
+    display: none;
+  }
+}
+
+@container tabla (max-width: 899px) {
+  .tabla .col-amplia {
+    display: none;
+  }
+}
+
+@container tabla (max-width: 599px) {
+  .tabla .col-ancha {
+    display: none;
+  }
+
+  .tabla td.col-angosta {
+    padding-block: var(--esp-150);
+  }
+
+  .tabla td:first-child {
+    padding-inline-start: var(--esp-200);
+  }
+}
+
+/* ---------------------------------------------------------------- página
+   Encabezado (título, una línea de apoyo y las acciones), barra de filtros y la página que llena el área de trabajo:
+   lo que se desplaza es su tabla, con el encabezado y los filtros siempre a la vista. */
+
+.encabezado-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-100) var(--esp-200);
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: var(--esp-200);
+}
+
+.encabezado-pagina h1 {
+  margin: 0;
+}
+
+.encabezado-pagina-apoyo {
+  margin: var(--esp-25) 0 0;
+  color: var(--texto-suave);
+  font: var(--tipo-dato);
+}
+
+.encabezado-pagina-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-100);
+}
+
+.barra-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-150);
+  align-items: center;
+  margin-bottom: var(--esp-200);
+}
+
+.barra-filtros > .busqueda {
+  flex: 1 1 280px;
+  min-width: min(100%, 240px);
+}
+
+.barra-filtros > .lista {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.contenido:has(> .pagina-llena) {
+  display: flex;
+  flex-direction: column;
+}
+
+.pagina-llena {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pagina-llena > .tabla-contenedor {
+  flex: 1 1 auto;
+  min-height: calc(var(--alto-fila) * 6);
+  max-height: none;
+}
+
+@media (max-width: 599px) {
+  .barra-filtros > .lista {
+    flex: 1 1 40%;
+  }
+
+  .barra-filtros > .lista .lista-boton {
+    width: 100%;
   }
 }
 

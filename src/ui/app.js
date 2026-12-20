@@ -336,7 +336,7 @@ function Navegacion({ actual, masAbierta, iconos, encima, conInventario, alAlter
       title=${p.titulo} aria-label=${etiquetaEnlace(clave, p, insignia, titulos)} aria-current=${clave === actual ? "page" : null}
       onClick=${alCerrarEncima}>
     <${Icono} nombre=${p.icono} />
-    <span class="nav-texto">${p.titulo}</span>
+    <span class="nav-texto">${p.titulo}</span>${" "}
     <${Insignia} clave=${clave} valor=${insignia[clave]} titulos=${titulos} />
   </a>`;
   return html`${encima ? html`<div class="nav-fondo" aria-hidden="true" onClick=${alCerrarEncima}></div>` : null}
@@ -521,7 +521,7 @@ function Marco() {
       <${Navegacion} actual=${activa} masAbierta=${Boolean(seccion)} iconos=${compacto && !encima} encima=${encima}
         conInventario=${!compacto} alAlternar=${alternarMenu} alCerrarEncima=${cerrarEncima} />
       <main class="contenido" key=${clave}>
-        ${["vale", "entrada", "inicio"].includes(clave) ? null : html`<h1>${PAGINAS[clave].titulo}</h1>`}
+        ${["vale", "entrada", "inicio", "inventario"].includes(clave) ? null : html`<h1>${PAGINAS[clave].titulo}</h1>`}
         <${SeccionSegura} nombre=${clave} inventario=${sesion.inventario} key=${["vale", "entrada", "reporte"].includes(clave) ? rutaFondo : clave}>
           <${Componente} />
         <//>

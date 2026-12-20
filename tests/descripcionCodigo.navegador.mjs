@@ -79,10 +79,15 @@ test("corregir la descripción de un código desde el inventario, la corrección
     await page.goto(`${origen}/#inventario`);
     const fila = page.locator(".tabla tbody tr").first();
     const codigo = Number((await fila.locator("td").nth(1).innerText()).trim());
+    // Anaquel (Ronda 44): en el inventario se corrige desde el menú de la fila (botón ⋯).
+    const desdeMenu = async () => {
+      await page.locator(".tabla tbody tr", { hasText: String(codigo) }).first().getByRole("button", { name: /^Acciones:/ }).click();
+      await page.getByRole("menuitem", { name: "Editar la descripción…" }).click();
+    };
     const antes = await leer();
     const descripcion = antes.articulos[codigo].descripcion;
 
-    await lapiz(page, codigo).first().click();
+    await desdeMenu();
     await ventana(page, codigo).waitFor();
     assert.equal(await ventana(page, codigo).getByRole("button", { name: "Guardar descripción", exact: true }).isDisabled(), true, "sin cambios no se puede guardar");
     assert.equal(await campo(page, codigo).inputValue(), descripcion);
@@ -91,7 +96,7 @@ test("corregir la descripción de un código desde el inventario, la corrección
     await ventana(page, codigo).waitFor({ state: "hidden" });
     assert.equal((await leer()).articulos[codigo].descripcion, descripcion);
 
-    await lapiz(page, codigo).first().click();
+    await desdeMenu();
     await campo(page, codigo).fill("descripción corregida de prueba");
     await ventana(page, codigo).getByRole("textbox", { name: "Motivo (opcional)" }).fill("Así viene en AX");
     await campo(page, codigo).press("Enter");
@@ -103,7 +108,7 @@ test("corregir la descripción de un código desde el inventario, la corrección
     assert.deepEqual([registro.entidad_id, registro.antes.descripcion, registro.despues.descripcion, registro.despues.motivo], [String(codigo), descripcion, NUEVA, "Así viene en AX"]);
     assert.equal(JSON.stringify(despues.vales), JSON.stringify(antes.vales), "los vales emitidos no cambian");
     // Otra vez abierta, muestra la corrección anterior para poder volver al texto de antes.
-    await lapiz(page, codigo).first().click();
+    await desdeMenu();
     assert.match(await ventana(page, codigo).innerText(), new RegExp(`antes decía\\s+${descripcion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
     assert.deepEqual(errores, []); assert.deepEqual(externas, []);
     await cerrar();

@@ -10,15 +10,24 @@ import { dejarSalir } from "./piezas.js";
 const ContextoMenu = createContext(null);
 const CAPTURA = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
 
-/** Atributos para un elemento: ...menu({ titulo, opciones }) o una función con datos vigentes. */
+/**
+ * Atributos para un elemento: ...menu({ titulo, opciones }) o una función con datos vigentes.
+ * `menu.desdeBoton(datos)`: los de un botón ⋯ que abre el mismo menú debajo de él (APG menu button); otro clic lo cierra.
+ */
 export function useMenuContextual() {
   const abrir = useContext(ContextoMenu);
-  return (datos) => ({
+  const props = (datos) => ({
     onContextMenu: (e) => abrir?.(e, datos),
     onKeyDown: (e) => {
       if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) abrir?.(e, datos);
     },
   });
+  props.desdeBoton = (datos) => ({
+    "aria-haspopup": "menu",
+    "aria-expanded": "false",
+    onClick: (e) => abrir?.(e, datos, { boton: true }),
+  });
+  return props;
 }
 
 function Menu({ datos, cerrar, sesion }) {
@@ -26,14 +35,20 @@ function Menu({ datos, cerrar, sesion }) {
   const [posicion, setPosicion] = useState({ left: datos.x, top: datos.y });
   useLayoutEffect(() => {
     const r = caja.current.getBoundingClientRect();
+    // Desde un botón ⋯, la orilla derecha del menú va con la del botón; si no cabe abajo, se abre hacia arriba.
+    const x = datos.boton ? datos.x - r.width : datos.x;
+    const y = datos.boton && datos.y + r.height > window.innerHeight - 8 ? datos.arriba - r.height : datos.y;
     setPosicion({
-      left: Math.max(8, Math.min(datos.x, window.innerWidth - r.width - 8)),
-      top: Math.max(8, Math.min(datos.y, window.innerHeight - r.height - 8)),
+      left: Math.max(8, Math.min(x, window.innerWidth - r.width - 8)),
+      top: Math.max(8, Math.min(y, window.innerHeight - r.height - 8)),
     });
     caja.current.querySelector("[role=menuitem]:not(:disabled)")?.focus({ preventScroll: true });
+    if (datos.boton) datos.origen.setAttribute("aria-expanded", "true");
+    return () => { if (datos.boton) datos.origen.setAttribute("aria-expanded", "false"); };
   }, [datos]);
   useEffect(() => {
-    const fuera = (e) => { if (!caja.current?.contains(e.target)) cerrar(false); };
+    // Apretar el mismo botón ⋯ cierra el menú (y el clic que sigue no lo vuelve a abrir).
+    const fuera = (e) => { if (!caja.current?.contains(e.target)) cerrar(false, Boolean(datos.boton && datos.origen.contains(e.target))); };
     const salir = () => cerrar(false);
     const teclado = (e) => {
       // Las ventanas y el editor no deben recibir Escape, flechas o atajos mientras está abierto.
@@ -102,8 +117,11 @@ function Menu({ datos, cerrar, sesion }) {
 export function MenusContextuales({ children, sesion }) {
   const [datos, setDatos] = useState(null);
   const actual = useRef(null);
-  const cerrar = (devolverFoco = false) => {
+  // Un clic en el botón ⋯ con su menú abierto lo cierra (el pointerdown ya lo cerró: el clic no lo vuelve a abrir).
+  const cerradoDesde = useRef({ origen: null, momento: 0 });
+  const cerrar = (devolverFoco = false, desdeSuBoton = false) => {
     const origen = actual.current?.origen;
+    cerradoDesde.current = desdeSuBoton ? { origen, momento: performance.now() } : { origen: null, momento: 0 };
     // Se va con un fundido corto (una copia sale encima; ver dejarSalir).
     if (actual.current) dejarSalir(document.querySelector(".menu-contextual:not(.saliendo)"));
     actual.current = null;
@@ -118,7 +136,8 @@ export function MenusContextuales({ children, sesion }) {
     document.addEventListener("cut", limpiar);
     return () => { document.removeEventListener("copy", limpiar); document.removeEventListener("cut", limpiar); };
   }, []);
-  const abrir = (e, configurar) => {
+  const abrir = (e, configurar, { boton = false } = {}) => {
+    if (boton && e.detail > 0 && cerradoDesde.current.origen === e.currentTarget && performance.now() - cerradoDesde.current.momento < 500) return;
     if (e.defaultPrevented || e.target?.closest?.(CAPTURA)) return;
     if (e.type === "contextmenu" && e.shiftKey) return;
     const seleccion = window.getSelection();
@@ -130,11 +149,10 @@ export function MenusContextuales({ children, sesion }) {
     e.stopPropagation();
     const teclado = e.type === "keydown" || (!e.clientX && !e.clientY);
     const r = e.currentTarget.getBoundingClientRect();
-    const origen = e.target?.closest?.("button, a[href], [tabindex]") ?? e.currentTarget;
-    const nuevo = {
-      titulo: config.titulo, opciones, origen,
-      x: teclado ? r.left : e.clientX, y: teclado ? r.bottom : e.clientY,
-    };
+    const origen = boton ? e.currentTarget : e.target?.closest?.("button, a[href], [tabindex]") ?? e.currentTarget;
+    const nuevo = boton
+      ? { titulo: config.titulo, opciones, origen, boton: true, x: r.right, y: r.bottom + 4, arriba: r.top - 4 }
+      : { titulo: config.titulo, opciones, origen, x: teclado ? r.left : e.clientX, y: teclado ? r.bottom : e.clientY };
     actual.current = nuevo;
     setDatos(nuevo);
   };

@@ -206,10 +206,11 @@ test("conteo de auditoría como base oficial en Chromium", async (t) => {
 
     // FX en el inventario y su libro aparte.
     await page.goto(origen + "/#inventario");
-    await page.locator(".pastilla-fx").first().waitFor();
-    assert.equal(await page.locator(".pastilla-fx").count(), 4);
+    await page.locator(".pastilla-fx:visible").first().waitFor();
+    // (La tabla trae también la celda de la vista angosta, oculta a este ancho.)
+    assert.equal(await page.locator(".pastilla-fx:visible").count(), 4);
     await page.locator(".segmento", { hasText: "FX" }).click();
-    assert.match(await page.locator(".filtros .conteo").innerText(), /^4 de/);
+    assert.match(await page.locator(".encabezado-pagina [role=status]").innerText(), /^4 de/);
     await page.goto(origen + "/#reporte");
     await page.locator(".archivos-dia", { hasText: "Inventario de FX" }).waitFor();
     await terminar();
@@ -226,7 +227,8 @@ test("conteo de auditoría como base oficial en Chromium", async (t) => {
     await page.goto(origen + "/#inventario");
     await page.locator(".buscador input").fill("711");
     const fila = page.locator("tbody tr", { hasText: "711" }).filter({ hasNotText: "MOD:A1" });
-    await fila.getByRole("button", { name: /Anotar el NP de 711/ }).click();
+    await fila.getByRole("button", { name: /^Acciones: 711/ }).click();
+    await page.getByRole("menuitem", { name: "Anotar el NP…" }).click();
     const editor = page.getByRole("dialog", { name: "Anotar el NP" });
     await editor.getByRole("button", { name: "LED 50W" }).click();
     await editor.getByRole("button", { name: "Guardar" }).click();

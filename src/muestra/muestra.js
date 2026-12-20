@@ -232,10 +232,13 @@ function MenuYTabla() {
     { id: 3, codigo: "136", descripcion: "Diésel", hay: "—", um: "LT" },
   ];
   const columnas = [
-    { clave: "codigo", titulo: "Código" },
-    { clave: "descripcion", titulo: "Descripción" },
-    { clave: "hay", titulo: "Hay", numero: true },
-    { clave: "um", titulo: "U.M." },
+    { clave: "codigo", titulo: "Código", en: "ancha" },
+    { clave: "descripcion", titulo: "Descripción", en: "ancha" },
+    { clave: "hay", titulo: "Hay", numero: true, en: "ancha" },
+    { clave: "um", titulo: "U.M.", en: "ancha" },
+    // Con menos de 600 px de ancho: una lista de dos líneas.
+    { titulo: "Partida", en: "angosta", render: (f) => html`<span class="celda-titulo">${f.descripcion}</span><span class="celda-detalle">${f.codigo}</span>` },
+    { titulo: "Hay", numero: true, en: "angosta", render: (f) => html`<strong class="celda-titulo">${f.hay}</strong><span class="celda-detalle">${f.um}</span>` },
   ];
   const opciones = (fila) => ({
     titulo: fila.descripcion,
@@ -246,8 +249,12 @@ function MenuYTabla() {
       { texto: "Quitar del inventario", peligro: true, separador: true, accion: () => {} },
     ],
   });
-  return html`<${Seccion} id="menu" titulo="Tabla y menú" nota="Clic derecho sobre una fila (o Mayús + F10) abre el menú.">
-    <${Tabla} columnas=${columnas} filas=${filas} menuFila=${opciones} />
+  return html`<${Seccion} id="menu" titulo="Tabla y menú" nota="El botón ⋯, el clic derecho o Mayús + F10 abren el menú de la fila. Con menos de 600 px la tabla se lee como lista.">
+    <${Tabla} titulo="Partidas de muestra" adaptable botonMenu columnas=${columnas} filas=${filas} menuFila=${opciones} />
+    <h3>Angosta (la misma tabla en 320 px)</h3>
+    <div class="muestra-angosta">
+      <${Tabla} titulo="Partidas de muestra, angosta" adaptable botonMenu columnas=${columnas} filas=${filas} menuFila=${opciones} />
+    </div>
     <h3>Sin partidas</h3>
     <${Tabla} columnas=${columnas} filas=${[]} vacia="No hay partidas con ese filtro." />
     <div class="muestra-fila">

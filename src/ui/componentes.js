@@ -88,9 +88,24 @@ export function Detalles({ resumen, children, abierto = false }) {
 }
 
 /**
- * Tabla simple con encabezado fijo. columnas: [{ clave, titulo, numero, ancho, render }]
+ * Tabla con encabezado fijo (pieza «tabla» de Anaquel). columnas: [{ clave, titulo, numero, ancho, render, en, clase }];
+ * `en` = desde qué ancho se ve la columna con `adaptable` ("ancha" ≥ 600, "amplia" ≥ 900, "angosta" < 600).
+ * `menuFila` = menú de la fila (clic derecho, Mayús + F10); con `botonMenu`, también un botón ⋯ en cada fila.
+ * `vacia` = texto (estado vacío compacto) o lo que se dibuja en su lugar.
  */
-export function Tabla({ columnas, filas, vacia = "Sin partidas.", limite = null, mostrarInicial = limite, alCambiarMostrar = null, claveFila = (f, i) => f.id ?? i, menuFila = null }) {
+export function Tabla({
+  columnas,
+  filas,
+  vacia = "Sin partidas.",
+  limite = null,
+  mostrarInicial = limite,
+  alCambiarMostrar = null,
+  claveFila = (f, i) => f.id ?? i,
+  menuFila = null,
+  botonMenu = false,
+  adaptable = false,
+  titulo,
+}) {
   const menu = useMenuContextual();
   const [mostrar, setMostrar] = useState(mostrarInicial);
   const cambiarMostrar = (valor) => { setMostrar(valor); alCambiarMostrar?.(valor); };
@@ -103,31 +118,40 @@ export function Tabla({ columnas, filas, vacia = "Sin partidas.", limite = null,
   }, [firma, limite]);
   useEffect(() => setMostrar(mostrarInicial), [mostrarInicial]);
   const visibles = mostrar ? filas.slice(0, mostrar) : filas;
-  if (!filas.length) return html`<${Vacio} compacto>${vacia}<//>`;
-  return html`<div class="tabla-contenedor">
-      <table class="tabla">
+  if (!filas.length) return typeof vacia === "string" ? html`<${Vacio} compacto>${vacia}<//>` : vacia;
+  // Con botón ⋯ (Anaquel), la fila no es una parada más del tabulador: el botón abre el mismo menú que el clic derecho.
+  const conBoton = Boolean(menuFila && botonMenu);
+  const clase = (c) => [c.numero ? "numero" : "", c.en ? `col-${c.en}` : "", c.clase ?? ""].filter(Boolean).join(" ");
+  return html`<div class=${`tabla-contenedor ${adaptable ? "tabla-adaptable" : ""}`}>
+      <table class="tabla" aria-label=${titulo}>
         <thead>
           <tr>
-            ${columnas.map(
-              (c) => html`<th class=${c.numero ? "numero" : ""} style=${c.ancho ? `width:${c.ancho}` : ""}>${c.titulo}</th>`,
-            )}
+            ${columnas.map((c) => html`<th class=${clase(c)} style=${c.ancho ? `width:${c.ancho}` : ""}>${c.titulo}</th>`)}
+            ${conBoton ? html`<th class="col-acciones"><span class="solo-lector">Acciones</span></th>` : null}
           </tr>
         </thead>
         <tbody>
-          ${visibles.map(
-            (fila, i) => html`<tr key=${claveFila(fila, i)} class=${fila._clase || ""} tabindex=${menuFila ? "0" : undefined}
-              ...${menuFila ? menu(() => menuFila(fila)) : {}}>
-              ${columnas.map(
-                (c) => html`<td class=${c.numero ? "numero" : ""}>${c.render ? c.render(fila) : fila[c.clave]}</td>`,
-              )}
-            </tr>`,
-          )}
+          ${visibles.map((fila, i) => {
+            const datos = menuFila ? () => menuFila(fila) : null;
+            return html`<tr key=${claveFila(fila, i)} class=${fila._clase || ""} tabindex=${menuFila && !conBoton ? "0" : undefined}
+              ...${datos ? menu(datos) : {}}>
+              ${columnas.map((c) => html`<td class=${clase(c)}>${c.render ? c.render(fila) : fila[c.clave]}</td>`)}
+              ${conBoton
+                ? html`<td class="col-acciones">
+                    <button type="button" class="boton-icono" ...${menu.desdeBoton(datos)}
+                      aria-label=${`Acciones: ${menuFila(fila).titulo}`} title="Acciones (clic derecho en la fila)">
+                      <${Icono} nombre="acciones" tam=${20} />
+                    </button>
+                  </td>`
+                : null}
+            </tr>`;
+          })}
         </tbody>
       </table>
     </div>
     ${mostrar && filas.length > mostrar
-      ? html`<div class="mas">
-          <span>Mostrando ${mostrar} de ${filas.length}</span>
+      ? html`<div class="tabla-mas">
+          <span>Se ven ${mostrar} de ${filas.length}</span>
           <${Boton} onClick=${() => cambiarMostrar(mostrar + limite)}>Ver ${Math.min(limite, filas.length - mostrar)} más<//>
           <${Boton} onClick=${() => cambiarMostrar(null)}>Ver todos<//>
         </div>`
@@ -288,7 +312,8 @@ export function Ventana({ titulo, alCerrar, children, clase = "", etiqueta, cabe
   const caja = useRef(null);
   const cerrar = useRef(alCerrar);
   cerrar.current = alCerrar;
-  useEffect(() => {
+  // Antes de pintar: un Esc o un Tab apenas aparece la ventana ya le toca a ella.
+  useLayoutEffect(() => {
     const previo = document.activeElement;
     const esLaDeArriba = () => ventanasAbiertas().at(-1) === caja.current;
     const tecla = (e) => {

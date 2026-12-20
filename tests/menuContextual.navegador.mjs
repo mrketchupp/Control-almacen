@@ -323,4 +323,56 @@ test("menús contextuales por elemento y estado en Chromium", async (t) => {
     await page.getByRole("heading", { name: "Mover a otro contenedor", exact: true }).waitFor();
     await terminar();
   });
+  await t.test("inventario: el botón ⋯ abre el menú de la fila, otro clic lo cierra y Esc devuelve el foco", async () => {
+    const { page, terminar } = await pagina("/#inventario");
+    const fila = page.locator(".tabla tbody tr").nth(1);
+    const boton = fila.getByRole("button", { name: /^Acciones:/ });
+    assert.equal(await boton.getAttribute("aria-haspopup"), "menu");
+    assert.equal(await boton.getAttribute("aria-expanded"), "false");
+    // Con el botón, la fila no es otra parada del tabulador.
+    assert.equal(await fila.getAttribute("tabindex"), null);
+    await boton.click();
+    const menu = page.getByRole("menu");
+    await menu.waitFor();
+    assert.equal(await boton.getAttribute("aria-expanded"), "true");
+    // Debajo del botón y con su orilla derecha.
+    const [b, m] = [await boton.boundingBox(), await menu.boundingBox()];
+    assert.ok(Math.abs(b.x + b.width - (m.x + m.width)) <= 1 && m.y >= b.y + b.height, JSON.stringify({ b, m }));
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute("role")), "menuitem");
+    await boton.click();
+    await page.waitForFunction(() => !document.querySelector(".menu-contextual:not(.saliendo)"));
+    assert.equal(await boton.getAttribute("aria-expanded"), "false");
+    // Con el teclado: Enter abre, Esc cierra y el foco vuelve al botón.
+    await boton.focus();
+    await page.keyboard.press("Enter");
+    await menu.waitFor();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector(".menu-contextual:not(.saliendo)"));
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute("aria-label")), await boton.getAttribute("aria-label"));
+    // Elegir una acción y cerrar su ventana: el menú se vuelve a abrir de inmediato.
+    await boton.click();
+    await page.getByRole("menuitem", { name: "Editar la descripción…" }).click();
+    await page.getByRole("dialog").waitFor();
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await boton.click();
+    await menu.waitFor();
+    await page.keyboard.press("Escape");
+    await terminar();
+  });
+
+  await t.test("inventario en 390 px: la tabla se lee como lista de dos líneas, sin desplazarse a lo ancho", async () => {
+    const { page, terminar } = await pagina("/#inventario");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator(".tabla tbody tr").first().waitFor();
+    await page.waitForFunction(() => !document.documentElement.classList.contains("cambiando-pagina"));
+    const encabezados = await page.locator(".tabla thead th").evaluateAll((ths) => ths.filter((th) => th.checkVisibility()).map((th) => th.textContent.trim()));
+    assert.deepEqual(encabezados, ["Partida", "Hay", "Acciones"]);
+    const desborde = await page.evaluate(() => { const c = document.querySelector(".tabla-contenedor"); return c.scrollWidth - c.clientWidth; });
+    assert.equal(desborde, 0);
+    await page.getByRole("button", { name: /^Acciones:/ }).first().click();
+    await page.getByRole("menuitem", { name: "Mover a otro contenedor…" }).click();
+    await page.getByRole("dialog", { name: "Mover a otro contenedor" }).waitFor();
+    await terminar();
+  });
 });

@@ -81,6 +81,8 @@
   --alto-control-chico: 32px;
   --alto-campo: 40px;
   --alto-fila: 40px;
+  /* Relleno de arriba y abajo de una celda: una línea de dato (20) + 2 × relleno = alto de fila. */
+  --relleno-fila: 10px;
   --casilla: 18px;
 
   /* ------------------------------------------------ elevación: niveles de M3 (0, 1, 3, 6, 8, 12 dp). La forma de la
@@ -161,6 +163,7 @@
     --alto-control-chico: 48px;
     --alto-campo: 56px;
     --alto-fila: 48px;
+    --relleno-fila: 14px;
     --casilla: 22px;
   }
 }

@@ -1,0 +1,18 @@
+/* ================================================================ Pantalla: Inventario (piloto de Anaquel, Ronda 44)
+   Solo acomodo: las piezas (tabla, encabezado, filtros, ventanas) vienen de src/anaquel/piezas.css. */
+
+/* Arriba de cada ventana: qué partida se está cambiando. */
+.que-partida {
+  margin: 0;
+  font: var(--tipo-dato);
+  overflow-wrap: anywhere;
+}
+
+.que-partida .pastilla {
+  vertical-align: middle;
+}
+
+/* La existencia, la columna que más se lee, con números del mismo ancho. */
+.pagina-inventario .tabla .numero strong {
+  font: var(--tipo-dato-fuerte);
+}
