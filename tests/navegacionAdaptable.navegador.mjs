@@ -63,7 +63,9 @@ test("navegación adaptable y preferencia de menú compacto en Chromium", async 
     assert.equal(await page.evaluate(() => (() => { const a = document.querySelector(".cuerpo > main.contenido"); return Math.max(document.documentElement.scrollWidth - innerWidth, a ? a.scrollWidth - a.clientWidth : 0); })() <= 1), true, "La página se sale del ancho de la ventana");
   }
   // Ronda 44: el ancho del menú se anima (Ctrl + B); se mide cuando terminó.
-  const quieto = (page) => page.waitForFunction(() => !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === "running"));
+  // y la página nueva entra con una transición (la clase se quita al terminar).
+  const quieto = (page) => page.waitForFunction(() => !document.documentElement.classList.contains("cambiando-pagina") &&
+    !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === "running"));
   const ancho = async (loc) => {
     await quieto(loc.page());
     return Math.round((await loc.boundingBox()).width);

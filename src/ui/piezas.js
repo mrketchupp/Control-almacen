@@ -1,6 +1,7 @@
 // Piezas de Anaquel que no existían (Ronda 44, docs/sistema-de-diseno/README.md §5): búsqueda, progreso, carga y
 // estado vacío. Solo interfaz: reciben valores y avisan cambios, no saben nada del almacén.
 
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { html } from "./html.js";
 import { Icono } from "./iconos.js";
 
@@ -76,10 +77,12 @@ export function Vacio({ icono = "caja", children, accion = null, compacto = fals
  * Al quitarse algo que flota (una ventana, el cajón del menú), una copia se queda encima con la clase `saliendo` y se
  * va con su animación (--mov-sale, más corta que la de entrada): nada se quita de golpe y quien lo usa no espera a que
  * termine. La copia no recibe foco ni clics. `copiarEstilo`: propiedades que dependen de dónde estaba (su `top`);
- * `sinClases`: las que la harían pasar por el original (el menú que sale no es `.navegacion`).
+ * `sinClases`: las que la harían pasar por el original (el menú que sale no es `.navegacion`); `fija`: en el mismo
+ * lugar de la pantalla (una lista que se acomodaba bajo su campo).
  */
-export function dejarSalir(nodo, { copiarEstilo = [], sinClases = [] } = {}) {
+export function dejarSalir(nodo, { copiarEstilo = [], sinClases = [], fija = false } = {}) {
   if (!nodo?.isConnected) return;
+  const caja = fija ? nodo.getBoundingClientRect() : null;
   const copia = nodo.cloneNode(true);
   copia.classList.remove(...sinClases);
   copia.classList.add("saliendo");
@@ -101,6 +104,9 @@ export function dejarSalir(nodo, { copiarEstilo = [], sinClases = [] } = {}) {
   }
   const calculado = getComputedStyle(nodo);
   for (const propiedad of copiarEstilo) copia.style.setProperty(propiedad, calculado.getPropertyValue(propiedad));
+  // `fija`: la copia va en el mismo lugar de la pantalla aunque el original se acomodaba dentro de otra cosa.
+  if (caja) Object.assign(copia.style, { position: "fixed", top: `${caja.top}px`, left: `${caja.left}px`, right: "auto", bottom: "auto",
+    width: `${caja.width}px`, height: `${caja.height}px`, margin: "0" });
   document.body.append(copia);
   for (const [el, arriba, izquierda] of desplazados) el.scrollTo?.(izquierda, arriba);
   let quitada = false;
@@ -111,4 +117,21 @@ export function dejarSalir(nodo, { copiarEstilo = [], sinClases = [] } = {}) {
   };
   copia.addEventListener("animationend", (e) => e.target === copia && quitar());
   setTimeout(quitar, 600);
+}
+
+/**
+ * Lista desplegable (`ul.resultados`, APG listbox) de `Lista` y `Combo`: aparece con un fundido rápido y, al cerrarse,
+ * se va en 100 ms (una copia en su lugar). `refLista` recibe el elemento, para desplazar la opción marcada.
+ */
+export function Desplegable({ refLista, children }) {
+  const propio = useRef(null);
+  useLayoutEffect(() => () => {
+    const nodo = propio.current;
+    if (nodo?.isConnected && !nodo.closest("[data-saliendo]")) dejarSalir(nodo, { fija: true });
+  }, []);
+  const poner = (nodo) => {
+    propio.current = nodo;
+    if (refLista) refLista.current = nodo;
+  };
+  return html`<ul class="resultados" role="listbox" ref=${poner}>${children}</ul>`;
 }

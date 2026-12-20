@@ -576,6 +576,125 @@ body.con-ventana {
   font: var(--tipo-dato);
 }
 
+/* ---------------------------------------------------------------- lista (Lista, Combo): el botón se ve como un campo y
+   el desplegable como un menú. Entra con un fundido rápido; al cerrarse, una copia se va en 100 ms (Desplegable). */
+.lista {
+  position: relative;
+  min-width: 0;
+}
+
+.lista-boton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-100);
+  width: 100%;
+  min-height: var(--alto-campo);
+  padding: 0 var(--esp-150);
+  border: 1px solid var(--borde-campo);
+  border-radius: var(--esquina-xs);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--mov-efecto-rapido), box-shadow var(--mov-efecto-rapido);
+}
+
+.lista-boton:hover {
+  border-color: var(--texto);
+}
+
+.lista-boton:focus-visible,
+.lista-boton[aria-expanded="true"] {
+  border-color: var(--foco);
+  outline: none;
+  box-shadow: 0 0 0 1px var(--foco);
+}
+
+.lista-boton[disabled] {
+  cursor: not-allowed;
+  opacity: var(--opacidad-deshabilitado);
+}
+
+.con-error .lista-boton,
+.lista.con-error .lista-boton {
+  border-color: var(--error);
+  box-shadow: 0 0 0 1px var(--error);
+}
+
+.lista-valor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lista-vacia {
+  color: var(--texto-suave);
+}
+
+.lista-flecha {
+  color: var(--texto-suave);
+  transition: transform var(--mov-efecto-rapido);
+}
+
+.lista-boton[aria-expanded="true"] .lista-flecha {
+  transform: rotate(180deg);
+}
+
+.resultados {
+  position: absolute;
+  z-index: var(--capa-desplegable);
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: 360px;
+  margin: var(--esp-50) 0 0;
+  padding: var(--esp-50) 0;
+  overflow: auto;
+  border: 1px solid var(--borde);
+  border-radius: var(--esquina-m);
+  background: var(--superficie);
+  box-shadow: var(--elevacion-2);
+  list-style: none;
+  animation: aparecer var(--mov-efecto-rapido) both;
+}
+
+.resultados.saliendo {
+  z-index: var(--capa-desplegable);
+  pointer-events: none;
+  animation: desvanecer var(--mov-sale-rapido) forwards;
+}
+
+.lista .resultados {
+  right: auto;
+  min-width: 100%;
+}
+
+.resultados li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-50) var(--esp-125);
+  min-height: var(--alto-fila);
+  padding: var(--esp-100) var(--esp-150);
+  cursor: pointer;
+}
+
+.resultados li.marcado,
+.resultados li:hover {
+  background: var(--primario-suave);
+}
+
+.resultados li.elegida {
+  font-weight: 700;
+}
+
+.resultados li.elegida::before {
+  content: "✓ ";
+  color: var(--primario);
+}
+
 /* ---------------------------------------------------------------- menú (contextual): esquina 12, elevación 2 y filas
    de la altura de un control. Aparece con un fundido rápido y se va en 100 ms (lo frecuente solo con efectos). */
 .menu-contextual {

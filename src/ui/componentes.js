@@ -4,9 +4,9 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } fro
 import { html } from "./html.js";
 import { Icono } from "./iconos.js";
 import { useMenuContextual } from "./menuContextual.js";
-import { Busqueda, Cargando, Vacio, dejarSalir } from "./piezas.js";
+import { Busqueda, Cargando, Desplegable, Vacio, dejarSalir } from "./piezas.js";
 
-export { Busqueda, Cargando, Progreso, Vacio, dejarSalir } from "./piezas.js";
+export { Busqueda, Cargando, Desplegable, Progreso, Vacio, dejarSalir } from "./piezas.js";
 
 export const ContextoSesion = createContext(null);
 
@@ -274,6 +274,8 @@ function ventanasAbiertas() {
 
 function dejarSalida(fondo) {
   if (!fondo?.isConnected || !fondo.classList.contains("ventana-fondo") || fondo.classList.contains("cerrando")) return;
+  // Lo que se va con ella (una lista abierta adentro) no sale aparte: ya va en la copia.
+  fondo.setAttribute("data-saliendo", "");
   dejarSalir(fondo);
 }
 
@@ -478,7 +480,7 @@ export function Combo({
       onKeyDown=${tecla}
     />
     ${abierto && total
-      ? html`<ul class="resultados" role="listbox" ref=${lista}>
+      ? html`<${Desplegable} refLista=${lista}>
           ${opciones.map(
             (o, i) => html`<li
               key=${clave(o, i)}
@@ -505,7 +507,7 @@ export function Combo({
                 ${extra.etiqueta}
               </li>`
             : null}
-        </ul>`
+        <//>`
       : null}
   </div>`;
 }
@@ -592,7 +594,7 @@ export function Lista({ id, valor, opciones, alCambiar, ariaLabel, placeholder =
       <span class="lista-flecha" aria-hidden="true">▾</span>
     </button>
     ${abierta && opciones.length
-      ? html`<ul class="resultados" role="listbox" ref=${lista}>
+      ? html`<${Desplegable} refLista=${lista}>
           ${opciones.map(
             (o, i) => html`<li
               key=${String(o.valor ?? "")}
@@ -607,7 +609,7 @@ export function Lista({ id, valor, opciones, alCambiar, ariaLabel, placeholder =
               ${o.render ? o.render() : html`<span>${o.etiqueta}</span>${o.detalle ? html`<span class="res-detalle">${o.detalle}</span>` : null}`}
             </li>`,
           )}
-        </ul>`
+        <//>`
       : null}
   </div>`;
 }

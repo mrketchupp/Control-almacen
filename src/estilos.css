@@ -1144,39 +1144,6 @@ select.con-error {
   color: var(--error);
 }
 
-.resultados {
-  position: absolute;
-  z-index: var(--capa-desplegable);
-  top: 100%;
-  left: 0;
-  right: 0;
-  margin: 4px 0 0;
-  padding: 4px 0;
-  list-style: none;
-  max-height: 360px;
-  overflow: auto;
-  background: var(--superficie);
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra-flotante);
-  animation: desplegar var(--mov-efecto-rapido);
-  transform-origin: top;
-}
-
-.resultados li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: baseline;
-  padding: 7px 12px;
-  cursor: pointer;
-}
-
-.resultados li.marcado,
-.resultados li:hover {
-  background: var(--primario-suave);
-}
-
 .res-detalle {
   color: var(--texto-suave);
   font-size: var(--letra-5);
@@ -1814,83 +1781,6 @@ select.con-error {
 
 .tabla-partidas .boton-quitar {
   padding: 5px 7px;
-}
-
-/* ---------------------------------------------------------------- listas desplegables propias */
-
-.lista {
-  position: relative;
-  min-width: 0;
-}
-
-.lista-boton {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-height: 38px;
-  padding: 7px 10px;
-  border: 1px solid var(--borde-campo);
-  border-radius: var(--radio-control);
-  background: var(--superficie);
-  color: var(--texto);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.lista-boton:hover {
-  border-color: var(--primario);
-}
-
-.lista-boton:focus-visible {
-  outline: 2px solid var(--primario);
-  outline-offset: 2px;
-}
-
-.lista-boton[aria-expanded="true"] {
-  border-color: var(--primario);
-}
-
-.lista-boton[disabled] {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.lista-valor {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.lista-vacia {
-  color: var(--texto-suave);
-}
-
-.lista-flecha {
-  color: var(--texto-suave);
-  font-size: var(--letra-6);
-}
-
-.lista .resultados {
-  min-width: 100%;
-  right: auto;
-}
-
-.resultados li.elegida {
-  font-weight: 700;
-}
-
-.resultados li.elegida::before {
-  content: "✓ ";
-  color: var(--primario);
-}
-
-.con-error .lista-boton,
-.lista.con-error .lista-boton {
-  border-color: var(--error);
-  box-shadow: 0 0 0 1px var(--error);
 }
 
 /* ---------------------------------------------------------------- fotos del vale (NOV) */
@@ -2897,13 +2787,6 @@ select.con-error {
   from {
     opacity: 0;
     transform: translateY(calc(12px * var(--mov-factor))) scale(calc(1 - 0.02 * var(--mov-factor)));
-  }
-}
-
-@keyframes desplegar {
-  from {
-    opacity: 0;
-    transform: translateY(calc(-4px * var(--mov-factor))) scaleY(calc(1 - 0.03 * var(--mov-factor)));
   }
 }
 
