@@ -27,12 +27,12 @@ import {
   tipoPorDefecto,
   varianteEscrita,
 } from "../../servicios/materialEntrada.js";
-import { AyudaAtajos, Boton, CampoSugerido, Pastilla, Tecla, num, useAtajo, useSesion } from "../componentes.js";
+import { AyudaAtajos, Boton, CampoCantidad, CampoSugerido, Pastilla, Tecla, num, useAtajo, useSesion } from "../componentes.js";
 import { html } from "../html.js";
 import { Icono } from "../iconos.js";
 import { ResumenDeDondeViene } from "./deDondeViene.js";
 import { BotonDescripcion } from "./descripcion.js";
-import { BotonMasDibujado, Buscador, DobleClic, Resultados, enfocar, escEnCampo, useAltoDisponible, useBusqueda } from "./material.js";
+import { BotonMasDibujado, Buscador, DobleClic, Resultados, enfocar, useAltoDisponible, useBusqueda, useEnterAgrega } from "./material.js";
 import { BotonEditar } from "./pasosVale.js";
 import { listas } from "./vales.js";
 
@@ -104,18 +104,16 @@ function PartidaEntrada({ l, n, estado, indices, editando, nueva, solicitantes, 
     <div class="tarjeta-entrada-uno">
       <span class="n-entrada" aria-hidden="true">${n}</span>
       <div class=${`cantidad-entrada ${cantidadFalta ? "falta-dato" : ""}`}>
-        <input
+        <${CampoCantidad}
           id=${`cant-${l.uid}`}
-          value=${l.cantidad ?? ""}
-          inputmode="decimal"
-          autocomplete="off"
+          valor=${l.cantidad}
           placeholder="0"
-          aria-label=${`Cantidad de la partida ${n}`}
-          onInput=${(e) => alCambiar({ cantidad: e.currentTarget.value.replace(",", ".") })}
+          ariaLabel=${`Cantidad de la partida ${n}`}
+          alCambiar=${(cantidad) => alCambiar({ cantidad })}
           onKeyDown=${(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
               e.preventDefault();
-              alEnter();
+              if (!e.repeat) alEnter();
             }
           }}
         />
@@ -363,6 +361,7 @@ export function PasoMaterialEntrada({ datos, alCambiar, alEditarOrigen, alCopilo
     if (fila.tipo === "codigo" && !texto(linea.descripcion)) setEditando(linea.uid);
     else if (aCantidad) enfocar(`cant-${linea.uid}`, true);
     else enfocar("buscar-material", true);
+    return linea.uid;
   };
   const quitar = (uid) => {
     const hoy = actual.current.datos;
@@ -383,13 +382,11 @@ export function PasoMaterialEntrada({ datos, alCambiar, alEditarOrigen, alCopilo
     });
     enfocar("buscar-material");
   };
-  const tecla = (e, cual) => {
-    if (b.mover(e)) return;
-    if (e.key === "Enter" && b.opciones.length) {
-      e.preventDefault();
-      agregar(b.opciones[b.marcado], e.shiftKey);
-    } else escEnCampo(e, b, cual);
-  };
+  const conEnter = useEnterAgrega(b, {
+    agregar,
+    sigue: (uid) => actual.current.datos.lineas.some((l) => l.uid === uid),
+    irACantidad: (uid) => enfocar(`cant-${uid}`, true),
+  });
   const siguiente = (uid) => {
     const i = visibles.findIndex((l) => l.uid === uid);
     const otra = visibles[i + 1];
@@ -456,17 +453,17 @@ export function PasoMaterialEntrada({ datos, alCambiar, alEditarOrigen, alCopilo
             alDimension=${b.setDimension}
             total=${b.opciones.length}
             marcado=${b.marcado}
-            alTecla=${tecla}
+            alTecla=${conEnter.tecla}
             etiquetaMaterial="Agregar a mano · código o descripción"
           />
           <${Resultados}
             idLista="buscar-material"
             b=${b}
             marcado=${b.marcado}
-            alMarcar=${b.setMarcado}
+            alMarcar=${conEnter.marcar}
             ultimas=${new Map()}
             nombreArea=""
-            alElegir=${agregar}
+            alElegir=${conEnter.elegir}
             entrada=${true}
             vacio="Escribe el código o la descripción del material y, si quieres, su dimensión o NP."
             alMoverADimension=${() => {
@@ -477,12 +474,12 @@ export function PasoMaterialEntrada({ datos, alCambiar, alEditarOrigen, alCopilo
           />
           <${AyudaAtajos} atajos=${[
             { teclas: html`<${BotonMasDibujado} /> o <${DobleClic} />`, texto: "agrega" },
-            { teclas: html`<${Tecla}>⇧ Shift<//> + <${Tecla}>Enter ↵<//>`, texto: "agrega y vas a su cantidad" },
+            { teclas: html`<${Tecla}>⇧ Shift<//> + <${Tecla}>Enter ↵<//> o <${Tecla}>Enter ↵<//> dos veces`, texto: "agrega y vas a su cantidad" },
           ]} />
         </div>
       </section>`;
 
-  return html`<div ref=${raiz} class="paso-material-entrada" style=${alto ? { "--alto-material": `${alto}px` } : null}>
+  return html`<div ref=${raiz} class="paso-material-entrada" style=${alto ? { "--alto-material": `${alto}px` } : null} ...${conEnter.eventos}>
     <div class="material-entrada-izq">
       <${ResumenDeDondeViene} datos=${datos} alEditar=${alEditarOrigen} />
       ${izquierda}

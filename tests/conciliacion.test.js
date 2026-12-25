@@ -28,6 +28,23 @@ function conCorte({ fecha = null, folioSalida = null, extra = [] } = {}) {
   return { estado, corte };
 }
 
+/** Un corte con parejas inventadas: [código, dimensión en el inventario, Tamaño y Color en AX, unidad en AX]. */
+function conParejas(parejas, { um = "PZA" } = {}) {
+  const extra = parejas.map(([codigo, , tamano, color = "", umAx = um], i) => ({
+    fila: 200 + i, codigo, codigo_texto: String(codigo).padStart(9, "0"), nombre: `PIEZA ${codigo}`, modelo: "INV", um: umAx, almacen: "RIG91-IX25", tamano, color, disponible: "5", valor_financiero: "50", valor_inventario: "50",
+  }));
+  const { estado, corte } = conCorte({ extra });
+  const indices = new Indices(estado);
+  const modelo = estado.existencias[0];
+  const variantes = parejas.map(([codigo, dimension], i) => {
+    indices.obtenerOCrearArticulo(codigo, `PIEZA ${codigo}`, "INVENTARIO");
+    const variante = indices.obtenerOCrearVariante(codigo, dimension, null, um);
+    indices.agregarExistencia({ variante_id: variante.id, ubicacion_id: modelo.ubicacion_id, orden: 500 + i, item: null, cantidad_conteo: "5", conteo_id: modelo.conteo_id, nota: null, conversiones_um: [], factores_um_vales: {} });
+    return variante;
+  });
+  return { estado, corte, variantes };
+}
+
 /** Confirma todas las sugerencias como lo haría el usuario con "Es esta". */
 function confirmarTodo(estado, corte) {
   for (const p of c.conciliar(estado, corte).porConfirmar) c.confirmarPareja(estado, { corteId: corte.id, lineaId: p.linea.id, varianteId: p.variante_id }, USUARIO);
@@ -70,7 +87,8 @@ test("emparejamiento: exacto (Tamaño cortado a 10, NP en Color, 1/2\" ≠ 12, m
   const dedo = par(702, "P55I317");
   assert.equal(dedo.confirmado, false);
   assert.equal(variante(dedo).dimension, "P551317");
-  assert.ok(dedo.puntaje >= c.PUNTAJE_SEGURO);
+  assert.ok(dedo.puntaje > 0.8 && dedo.puntaje < 1);
+  assert.equal(dedo.segura, false, "se parecen, pero no dicen lo mismo: se confirma a mano");
   assert.deepEqual([par(703, "1/2 X 2").metodo, par(709, "CABLE 3/4").metodo], ["sin_fisico", "sin_fisico"]);
   // El diésel (modelo NO INV) no se concilia.
   assert.equal(pares.some((p) => p.linea.codigo === 136), false);
@@ -385,10 +403,47 @@ test("al unir variantes se etiquetan las partidas que cambiaron y se conserva el
   assert.ok(estado.etiquetas.material.every((e) => e.dimension === (destino.dimension ?? "") && e.np === (destino.np ?? "")));
 });
 
+test("Ronda 46: «Corregir las seguras» solo toca lo que dice lo mismo; otra medida u otra letra se confirma a mano", () => {
+  const parejas = [
+    // Solo cambia cómo está escrito.
+    [760, '1 1/2" X 3"', "1 1/2 X 3"],
+    [761, "VALV. (BOLA) 0.5", "VALV BOLA", "1/2"],
+    // Se parecen más de 85 %, y son otra pieza.
+    [762, '3/4"NPTX10"', '3/4"NPTX12'],
+    [763, "VALVULA RH", "VALVULA L", "H"],
+    [764, '1.5"', '15"'],
+    [765, '1 3/16"', '13/16"'],
+    [766, '6"', "6'"],
+    [767, '2" C/COSTURA', '2" S/COST', "URA"],
+    [768, '4"', "4", "", "LT"],
+    // Con 10 caracteres, AX pudo cortar el Tamaño: «TUBO 2 X 1» puede ser «TUBO 2 X 12».
+    [769, 'TUBO 2" X 1', "TUBO 2 X 1"],
+    [770, 'TUBO 2"X12', "TUBO 2X12"],
+    // Solo se calcula lo que es una fracción de pulgada: hilos y calibres, un tornillo 10-32, un calibre y diez mil.
+    [771, "4 AWG", "12/3 AWG"],
+    [772, "8 AWG", "16/2 AWG"],
+    [773, '5/16"', '10/32"'],
+    [774, "0 AWG", "00 AWG"],
+    [775, "10 PSI", "10.000 PSI"],
+  ];
+  const { estado, corte, variantes } = conParejas(parejas);
+  const antes = variantes.map((v) => v.dimension);
+  const pares = c.emparejar(estado, corte);
+  const de = (codigo) => pares.find((p) => p.linea.codigo === codigo);
+  for (const [codigo] of parejas) assert.equal(de(codigo).confirmado, false, `${codigo} no es exacta`);
+  assert.deepEqual(parejas.map(([codigo]) => [codigo, de(codigo).segura]), [[760, true], [761, true], [762, false], [763, false], [764, false], [765, false], [766, false], [767, false], [768, false], [769, false], [770, true], [771, false], [772, false], [773, false], [774, false], [775, false]]);
+  // El 100 % es solo para lo que dice lo mismo.
+  assert.ok(pares.filter((p) => p.metodo === "aproximado" || p.metodo === "unico").every((p) => (p.puntaje === 1) === p.segura));
+  assert.equal(c.confirmarSeguras(estado, corte.id, USUARIO), 3);
+  assert.deepEqual(variantes.map((v) => v.dimension), ["1 1/2 X 3", "VALV BOLA 1/2", ...antes.slice(2, 10), "TUBO 2X12", ...antes.slice(11)]);
+  assert.equal(c.confirmarSeguras(estado, corte.id, USUARIO), 0, "ya no queda ninguna segura");
+});
+
 test("correcciones seguras y la pestaña Solo en el físico preparan sus etiquetas; sin físico no agrega", () => {
-  const { estado, corte } = conCorte();
+  const { estado, corte } = conParejas([[760, '1 1/2" X 3"', "1 1/2 X 3"]]);
   const hechas = c.confirmarSeguras(estado, corte.id, USUARIO);
-  assert.ok(hechas > 0 && estado.etiquetas.material.length >= hechas);
+  assert.equal(hechas, 1);
+  assert.equal(estado.etiquetas.material.length, 1);
   const etiquetas = estado.etiquetas.material.length;
   const sinFisico = c.emparejar(estado, corte).find((p) => p.linea.codigo === 709);
   c.confirmarPareja(estado, { corteId: corte.id, lineaId: sinFisico.linea.id, varianteId: null }, USUARIO);

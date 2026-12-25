@@ -7,7 +7,6 @@ import { fechaMinimaJustificantes } from "../../nucleo/justificantes.js";
 import { ErrorReporteAx, delAlmacen, leerReporteAx } from "../../importadores/ax.js";
 import {
   ErrorConciliacion,
-  PUNTAJE_SEGURO,
   conciliar,
   confirmarPareja,
   confirmarSeguras,
@@ -196,9 +195,11 @@ const pasa = (filtro) => (r) =>
 /** Texto en el que busca el buscador de cada ventana (también el nombre y el código con ceros de AX). */
 const buscable = (x) => {
   const lineas = x.lineas ?? (x.linea ? [x.linea] : []);
+  // En la vista por artículo, `variantes` es cuántas hay, no la lista.
+  const variantes = Array.isArray(x.variantes) ? x.variantes : x.variante ? [x.variante] : [];
   return {
     ...x,
-    _buscar: [x.codigo, x.descripcion, ...(x.variantes ?? (x.variante ? [x.variante] : [])).map(describir), ...lineas.flatMap((l) => [describirAx(l), l.nombre, l.codigo_texto]), x.dimension, x.np]
+    _buscar: [x.codigo, x.descripcion, ...variantes.map(describir), ...lineas.flatMap((l) => [describirAx(l), l.nombre, l.codigo_texto]), x.dimension, x.np]
       .filter(Boolean)
       .join(" "),
   };
@@ -443,7 +444,7 @@ function ItemConfirmar({ p, r, corte }) {
             <span class="nota">${n(sugerida.total)} ${sugerida.variante.um}</span>
             ${p.metodo === "recordada"
               ? html`<${Pastilla} tono="info" titulo="Se confirmó antes sin corregir el inventario">confirmada antes<//>`
-              : html`<${Pastilla} tono=${p.puntaje >= PUNTAJE_SEGURO ? "ok" : "alerta"} titulo="Qué tanto se parecen">${Math.round(p.puntaje * 100)}%<//>`}
+              : html`<${Pastilla} tono=${p.segura ? "ok" : "alerta"} titulo=${p.segura ? "Dicen lo mismo: solo cambia cómo está escrito" : "Qué tanto se parecen: revisa que sea la misma pieza"}>${Math.round(p.puntaje * 100)}%<//>`}
             <span class="quedara">Quedará <code>${escrituraClave(propuesta.dimension, propuesta.np)}</code></span>`
         : p.candidatos.length
           ? html`<span class="nota">Sin sugerencia: elige cuál es o "No está en el físico".</span>`
@@ -505,7 +506,7 @@ function ListaConfirmar({ r, corte, textoInicial = "" }) {
   const sesion = useSesion();
   const corregir = useCorreccion();
   const [texto, setTexto] = useState(textoInicial);
-  const seguras = new Set(r.porConfirmar.filter((p) => p.variante_id !== null && p.puntaje >= PUNTAJE_SEGURO).map((p) => p.variante_id)).size;
+  const seguras = new Set(r.porConfirmar.filter((p) => p.variante_id !== null && p.segura).map((p) => p.variante_id)).size;
   const items = useFiltroTexto(
     r.porConfirmar.map((p) => ({ p, _buscar: `${p.linea.codigo} ${p.linea.nombre} ${describirAx(p.linea)} ${p.variante_id !== null ? describir(r.fisico.get(p.variante_id)?.variante) : ""}` })),
     texto,
@@ -522,12 +523,13 @@ function ListaConfirmar({ r, corte, textoInicial = "" }) {
         ? html`<${Boton}
             tipo="primario"
             tamano="chico"
+            title="Mismos números y letras: solo cambia cómo están escritas"
             onClick=${() =>
               corregir(
                 (e) => confirmarSeguras(e, corte.id, sesion.usuario),
                 (hechas) => `Listo: ${hechas} ${hechas === 1 ? "partida corregida" : "partidas corregidas"} en el inventario a como están en AX.`,
               )}
-            >✓ Corregir las ${seguras} seguras (≥ ${Math.round(PUNTAJE_SEGURO * 100)}%)<//>`
+            >✓ Corregir las ${seguras} seguras<//>`
         : null}
     </div>
     ${r.porConfirmar.length

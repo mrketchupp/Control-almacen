@@ -296,6 +296,15 @@ la del otro). La migración convierte los ids numéricos y los `vales` anteriore
   que lo registró.
 La migración solo sube el formato.
 
+**Claves de medida (formato 19, Ronda 46):** cambió la regla de `*_clave` (ver *Reglas de normalización*), así que al abrir
+se vuelven a calcular `dimension_clave` y `np_clave` de todas las variantes. La regla nueva solo separa, nunca junta. Si una
+partida estaba guardada con una medida distinta a la de su variante (`dimension_hoja` / `np_hoja` dice `1.5"` y la variante
+`15"`), pasa a su propia variante con la misma cantidad y queda en la auditoría (`SEPARAR_MEDIDA`). Las llaves de
+`equivalencias_ax` se rehacen con las partidas de los reportes de AX guardados; si dos partidas de AX compartían la llave vieja, la
+pareja se vuelve a proponer. Los vales no se tocan. Si después una versión anterior escribe claves con su regla, se corrigen al
+volver a abrir esta. Una versión de la herramienta anterior a los datos ya no los abre
+(`DatosMasNuevos`: «Abre la versión nueva»); las publicadas antes de la Ronda 46 no traen esa protección.
+
 **Vales asignados a faltantes (formato 8, Ronda 14):** `corte.asignaciones = [{ id, partida_id, vale_id, folio, codigo,
 cantidad, variante_id | linea_ax_id, metodo: "sugerida" | "manual", por, en }]`. Cada partida de vale se asigna una sola
 vez por corte, a una variante (fila emparejada) o a una partida de AX sin físico. `transitoDesde` la cuenta para ese
@@ -327,7 +336,7 @@ unidad, sumando los distintos NP que AX no distingue y dando prioridad a las dim
 El siguiente folio es siempre `último folio + 1`: los folios no se saltan (el antiguo `folio_minimo_salida` se
 elimina al migrar). Los vales hechos fuera de la herramienta se traen del Excel para no dejar huecos.
 
-El estado lleva `formato` (hoy **15**; del 6 al 12 se describen arriba en *Conciliación*, *Dos inventarios* y *Etiquetas*;
+El estado lleva `formato` (hoy **19**; del 6 al 12 y del 15 al 19 se describen arriba en *Conciliación*, *Dos inventarios* y *Etiquetas*;
 el 12 completa `emitido_en` en las marcas de etiquetas de las entradas propias; el 13 agrega `fecha_recibido` a las
 entradas y a sus borradores, ver *Vales de entrada*; el 14 reúne los marcadores de correcciones generales de la rama de vales y la fecha mínima de justificantes AX; el 15 agrega los vínculos físicos por corte). Al abrir un estado o un respaldo de un formato anterior se migra solo
 (`migrarEstado`): el formato 2 agregó `borradores` y `envios`; el 3, el `tipo` de cada área (las internas pasan a salir
@@ -419,7 +428,7 @@ Así el total no cambia, CONSUMO / INGRESO siguen siendo solo vales y la CANTIDA
 |---|---|
 | Código AX | `000000670` → `670` |
 | Texto general | Mayúsculas, sin espacios al inicio o al final, espacios múltiples → uno, comillas tipográficas (`” ″ ''`) → `"` |
-| `*_clave` (estricta) | Texto general + quitar espacios, guiones y puntos. **Conserva `/` y `"`** para no confundir `1/2"` con `12`. Se usa para unicidad. |
+| `*_clave` (estricta) | Texto general + quitar espacios, guiones, puntos y comas (`15-1010-52` = `15101052`, `15,000 PSI` = `15000 PSI`). **Conserva `/` y `"`** para no confundir `1/2"` con `12` y, desde la Ronda 46, lo que cambia la medida: el **punto decimal** (`1.5"` no es `15"`) y el **entero de un número mixto** (`1 3/16"` no es `13/16"`). `1 3/16`, `1-3/16` y `1.3/16` son lo mismo, y `11/2"` se lee `1 1/2"` (nadie mide en once medios; `111/16`, que se puede partir de dos formas, se queda como está). El punto de un número de parte (`7104.4`, `15.1010.52`) no es decimal. Se usa para unicidad. |
 | Clave laxa | Solo `A-Z0-9`. Se usa **solo para sugerir** parejas, nunca para fusionar automáticamente. |
 | Truncado de AX | `Tamaño` de AX = primeros 10 caracteres. Si la dimensión física empieza con el Tamaño de AX, es candidata. |
 | Tamaño + Color | Juntos son la DIMENSION (AX no trae NP). Para comparar se prueban `Tamaño + " " + Color`, `Tamaño` sin Color y, por tolerancia, `Color` anotado en NP. |

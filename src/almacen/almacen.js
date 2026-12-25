@@ -5,7 +5,7 @@
 // de uno en uno, en orden.
 
 import { ddmmaa, ahoraIso, hoyIso, isoDesdePartes } from "../nucleo/fechas.js";
-import { estaVacio, migrarEstado } from "../nucleo/estado.js";
+import { FORMATO_ESTADO, clavesDeOtraVersion, estaVacio, migrarEstado } from "../nucleo/estado.js";
 import { exportarSolicitudAjuste, nombreSolicitud } from "../exportadores/ajuste.js";
 import { exportarEntradas, nombreEntradas } from "../exportadores/entradas.js";
 import { corteAx } from "../servicios/conciliacion.js";
@@ -20,6 +20,12 @@ import { CARPETA_FOTOS, ErrorRespaldo, crearRespaldo, leerRespaldo, revisarInven
 
 export class SinPlantilla extends Error {}
 export class BaseNoVacia extends Error {}
+/** Los datos ya los convirtió una versión más nueva (todas las copias del HTML comparten la base del navegador). */
+export class DatosMasNuevos extends Error {
+  constructor() {
+    super("Tus datos se guardaron con una versión más nueva de la herramienta. Aquí no se cambió nada.");
+  }
+}
 
 export async function sha256(datos) {
   const resumen = await crypto.subtle.digest("SHA-256", datos);
@@ -89,9 +95,11 @@ export class Almacen {
   async iniciar() {
     const guardado = await this.backend.leerEstado();
     const formato = guardado?.formato;
+    const porConvertir = guardado && (formato !== FORMATO_ESTADO || clavesDeOtraVersion(guardado));
+    if (formato > FORMATO_ESTADO) throw new DatosMasNuevos(); // Ronda 46: antes la vieja seguía con datos que no entiende
     this.estado = migrarEstado(guardado);
     if (this.estado?.config?.completar_areas) await this._completarAreas(this.estado);
-    if (guardado && formato !== this.estado.formato) await this.backend.guardarEstado(this.estado);
+    if (porConvertir) await this.backend.guardarEstado(this.estado);
     if (this.estado) await this.limpiarFotos().catch(() => {});
     return this.estado;
   }

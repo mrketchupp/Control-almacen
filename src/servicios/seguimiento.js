@@ -13,7 +13,7 @@
 // Las filas se emparejan con las partidas por folio y código (luego clave y cantidad); lo que no
 // cuadra (clave o cantidad distinta, partidas de más o de menos) se avisa.
 
-import { CERO, dec, decTexto } from "../nucleo/decimal.js";
+import { CERO, NUMERO_EN_ARCHIVO, dec, decTexto, numeroDeArchivo } from "../nucleo/decimal.js";
 import { clavesDeBusqueda, hayInterseccion } from "../nucleo/catalogo.js";
 import { auditar, siguienteId } from "../nucleo/estado.js";
 import { ahoraIso } from "../nucleo/fechas.js";
@@ -103,11 +103,11 @@ export function foliosAx(fila) {
   return folios;
 }
 
-/** CANTIDAD aplicada: "12" → 12, "4 Y 2" → 6, "2|" → 2; sin números ("REGRESAR") o vacía → null. */
+/** CANTIDAD aplicada: "12" → 12, "4 Y 2" → 6, "2|" → 2, "1,250" → 1250; sin números ("REGRESAR") o vacía → null. */
 export function cantidadAplicada(valor) {
-  const numeros = texto(valor).match(/\d+(?:[.,]\d+)?/g);
+  const numeros = texto(valor).match(new RegExp(NUMERO_EN_ARCHIVO, "g"));
   if (!numeros) return null;
-  return numeros.reduce((suma, x) => suma.plus(dec(x.replace(",", ".")) ?? CERO), CERO);
+  return numeros.reduce((suma, x) => suma.plus(dec(numeroDeArchivo(x)) ?? CERO), CERO);
 }
 
 const NO_SE_DESCUENTA = /NO ?INV|NINV|CONPROV|SIN EX/;

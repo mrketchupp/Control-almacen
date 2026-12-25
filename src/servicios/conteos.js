@@ -6,8 +6,8 @@
 //
 // Ver docs/05-flujos.md §4.
 
-import { CERO, TEXTO_CANTIDAD_NO_NUMERO, cantidadEscrita, dec, decTexto, problemaDeCantidad } from "../nucleo/decimal.js";
-import { Indices, auditar, siguienteId } from "../nucleo/estado.js";
+import { CERO, cantidadEscrita, dec, decTexto, problemaDeCantidad, sinMiles, textoCantidadNoNumero } from "../nucleo/decimal.js";
+import { Indices, auditar, claveVariante, dimensionMostrada, npMostrado, siguienteId } from "../nucleo/estado.js";
 import { calcularSaldos, cuentaParaSaldo } from "../nucleo/existencias.js";
 import { ahoraIso, esFechaIso, fmtFecha, hoyIso } from "../nucleo/fechas.js";
 import { claveEstricta, claveLaxa, unidad } from "../nucleo/normalizar.js";
@@ -72,6 +72,16 @@ export function guardarConteoEnCurso(estado, datos) {
     correcciones: (datos.correcciones ?? actual.correcciones ?? []).map((c) => ({ ...c })),
     observaciones: texto(datos.observaciones),
   };
+}
+
+/** ¿La partida ya tiene cantidad capturada en el conteo abierto? */
+export function capturadaEnConteo(estado, existenciaId) {
+  return texto(estado.conteo_en_curso?.capturas?.[existenciaId]) !== "";
+}
+
+/** ¿La partida está marcada para quitarse en el conteo abierto? */
+export function porQuitarEnConteo(estado, existenciaId) {
+  return (estado.conteo_en_curso?.correcciones ?? []).some((c) => c.quitar && c.existencia_id === existenciaId);
 }
 
 /** Renglón encontrado que no está en la lista (sobrante): se captura con su contenedor. */
@@ -168,6 +178,63 @@ export function resumenConteo(estado, datos = estado.conteo_en_curso) {
   };
 }
 
+/** Clave (código + dimensión + NP + UM) de una partida encontrada; null si aún no se sabe cuál es. */
+function claveDeEncontrado(indices, s) {
+  if (!Number.isInteger(s.codigo)) return null;
+  const v = Number.isInteger(s.variante_id) ? indices.variante(s.variante_id) : null;
+  if (v) return v.codigo === s.codigo ? claveVariante(v.codigo, v.dimension_clave, v.np_clave, v.um) : null;
+  const um = unidad(s.um);
+  return um ? claveVariante(s.codigo, claveEstricta(mayus(s.dimension)), claveEstricta(mayus(s.np)), um) : null;
+}
+
+/**
+ * Partidas encontradas que no se pueden añadir así (Ronda 46): su material ya tiene partida del inventario en ese
+ * contenedor (la de FX es otra partida) o está repetido más abajo entre lo encontrado. No crea ni cambia nada. Las
+ * partidas con la dimensión o el NP por corregir se comparan como van a quedar.
+ * @returns Map uid → { existencia_id, quitar, contada, cantidad } o { otra, cantidad }. `cantidad` es lo que queda al
+ *   resolverlo (en la partida, sumado a lo ya contado; o en la otra encontrada); null si alguna cantidad no es válida.
+ */
+export function repetidosDelConteo(estado, datos = estado.conteo_en_curso, { indices = new Indices(estado) } = {}) {
+  const salida = new Map();
+  const nuevos = (datos?.nuevos ?? []).filter((s) => Number.isInteger(s.codigo));
+  if (!nuevos.length) return salida;
+  const correcciones = new Map((datos.correcciones ?? []).map((c) => [c.existencia_id, c]));
+  const partidas = new Map();
+  // Si ese contenedor ya trae dos partidas iguales: la que falta por capturar; si no, la primera de la hoja.
+  const ocupada = (e) => Number(Boolean(correcciones.get(e.id)?.quitar) || texto(datos.capturas?.[e.id]) !== "");
+  const antes = (a, b) => (ocupada(a) - ocupada(b) || a.orden - b.orden) < 0;
+  for (const e of estado.existencias) {
+    if (e.activo === false || duenoDe(e) !== null || !datos.ubicaciones.includes(e.ubicacion_id)) continue;
+    const v = indices.variante(e.variante_id);
+    const c = correcciones.get(e.id);
+    const clave = c && !c.quitar
+      ? claveVariante(v.codigo, claveEstricta(c.dimension ?? dimensionMostrada(e, v)), claveEstricta(c.np ?? npMostrado(e, v)), v.um)
+      : claveVariante(v.codigo, v.dimension_clave, v.np_clave, v.um);
+    const llave = `${e.ubicacion_id}|${clave}`;
+    if (!partidas.has(llave) || antes(e, partidas.get(llave))) partidas.set(llave, e);
+  }
+  const suma = (a, b) => (a !== null && b !== null && b.gt(0) ? decTexto(a.plus(b)) : null);
+  const masAbajo = new Map();
+  for (const s of [...nuevos].reverse()) {
+    const clave = claveDeEncontrado(indices, s);
+    if (clave === null || !Number.isInteger(s.ubicacion_id)) continue;
+    const llave = `${s.ubicacion_id}|${clave}`;
+    const cantidad = cantidadEscrita(s.cantidad);
+    const partida = partidas.get(llave);
+    const otra = masAbajo.get(llave);
+    if (partida) {
+      const quitar = Boolean(correcciones.get(partida.id)?.quitar);
+      const capturado = quitar ? "" : texto(datos.capturas?.[partida.id]);
+      salida.set(s.uid, { existencia_id: partida.id, quitar, contada: capturado !== "", cantidad: suma(capturado === "" ? CERO : cantidadEscrita(capturado), cantidad) });
+    } else if (otra) salida.set(s.uid, { otra: otra.uid, cantidad: suma(cantidadEscrita(otra.cantidad), cantidad) });
+    else masAbajo.set(llave, s);
+  }
+  return salida;
+}
+
+export const YA_EN_INVENTARIO = "Ya está en el inventario de ese contenedor.";
+export const YA_ENCONTRADA = "Repetida: ya está abajo como encontrada.";
+
 export function validarConteo(estado, datos = estado.conteo_en_curso) {
   const errores = [];
   const error = (id, campo, mensaje) => errores.push({ id, campo, mensaje });
@@ -178,7 +245,9 @@ export function validarConteo(estado, datos = estado.conteo_en_curso) {
   const quitar = new Set((datos.correcciones ?? []).filter((c) => c.quitar).map((c) => c.existencia_id));
   for (const [id, valor] of Object.entries(datos.capturas ?? {})) {
     if (!dentro.has(Number(id)) || quitar.has(Number(id))) continue;
-    if (problemaDeCantidad(valor, { ceroValido: true })) error(Number(id), "contado", `Lo contado debe ser un número (0 o más): "${valor}".`);
+    if (problemaDeCantidad(valor, { ceroValido: true })) {
+      error(Number(id), "contado", sinMiles(valor) ? `Lo contado: ${textoCantidadNoNumero(valor)}.` : `Lo contado debe ser un número (0 o más): "${valor}".`);
+    }
   }
   const corregidas = new Set();
   for (const c of datos.correcciones ?? []) {
@@ -189,15 +258,18 @@ export function validarConteo(estado, datos = estado.conteo_en_curso) {
     if (c.np !== undefined && typeof c.np !== "string") error(c.existencia_id, "np", "El NP debe ser texto o quedar vacío.");
   }
   const sobrantes = (datos.nuevos ?? []).filter((s) => Number.isInteger(s.codigo) || texto(s.cantidad));
+  const repetidos = repetidosDelConteo(estado, datos);
   sobrantes.forEach((s, i) => {
     const n = i + 1;
+    const repetido = repetidos.get(s.uid);
+    if (repetido) error(s.uid, "repetida", repetido.otra ? YA_ENCONTRADA : YA_EN_INVENTARIO);
     if (!Number.isInteger(s.codigo)) error(s.uid, "codigo", `Partida encontrada ${n}: falta el código.`);
     if (!datos.ubicaciones.includes(s.ubicacion_id)) error(s.uid, "ubicacion", `Partida encontrada ${n}: elige el contenedor donde está.`);
     else if (estado.ubicaciones.find((u) => u.id === s.ubicacion_id)?.clase === "INV" && soloConsumible(inventarioDe(estado).id, s.codigo)) {
       error(s.uid, "ubicacion", `Partida encontrada ${n}: en ${inventarioDe(estado).id} los códigos de 3 dígitos son consumibles; elige una hoja de consumible.`);
     }
     const problema = problemaDeCantidad(s.cantidad);
-    if (problema === "numero") error(s.uid, "cantidad", `Partida encontrada ${n}: ${TEXTO_CANTIDAD_NO_NUMERO}.`);
+    if (problema === "numero") error(s.uid, "cantidad", `Partida encontrada ${n}: ${textoCantidadNoNumero(s.cantidad)}.`);
     else if (problema) error(s.uid, "cantidad", `Partida encontrada ${n}: la cantidad debe ser mayor que 0.`);
     if (!unidad(s.um)) error(s.uid, "um", `Partida encontrada ${n}: falta la unidad (UM).`);
     if (Number.isInteger(s.variante_id) && !estado.variantes.some((v) => v.id === s.variante_id && v.activo !== false && v.codigo === s.codigo)) error(s.uid, "variante", `Partida encontrada ${n}: revisa la variante de ese código.`);
@@ -222,6 +294,12 @@ export function aplicarConteo(estado, { usuario = null, corteAlAplicar = false }
     const vale = estado.vales.find((x) => x.id === v.vale_id);
     return vale.lineas.some((l) => correcciones.some((c) => c.quitar && c.existencia_id === l.existencia_id));
   })) throw new ErrorConteo("Hay movimientos posteriores en una partida que se quitará. Indica que lo contado ya refleja esos vales antes de aplicar.", [{ id: null, campo: "corte", mensaje: "Para quitar esa partida, selecciona que lo contado ya refleja los vales emitidos durante el conteo." }]);
+  // Lo encontrado se da de alta como se eligió, aunque una corrección de este conteo cambie el nombre de su variante.
+  const indicesAntes = new Indices(estado);
+  const elegidas = new Map((datos.nuevos ?? []).filter((s) => Number.isInteger(s.codigo) && Number.isInteger(s.variante_id)).map((s) => {
+    const v = indicesAntes.variante(s.variante_id);
+    return [s.uid, { dimension: v.dimension, np: v.np, clave: claveDeEncontrado(indicesAntes, s) }];
+  }));
   // Revisar todas las uniones antes de guardar una sola corrección.
   const comprobar = structuredClone(estado);
   for (const c of correcciones.filter((c) => !c.quitar)) corregirDimensionNp(comprobar, { existenciaId: c.existencia_id }, c, { motivo: c.motivo });
@@ -265,24 +343,14 @@ export function aplicarConteo(estado, { usuario = null, corteAlAplicar = false }
   }
   for (const s of (datos.nuevos ?? []).filter((n) => Number.isInteger(n.codigo))) {
     indices.obtenerOCrearArticulo(s.codigo, texto(s.descripcion).toUpperCase(), "CONTEO");
-    const variante = Number.isInteger(s.variante_id)
+    const elegida = elegidas.get(s.uid);
+    let variante = elegida
       ? indices.variante(s.variante_id)
       : indices.obtenerOCrearVariante(s.codigo, mayus(s.dimension), mayus(s.np), unidad(s.um));
+    if (elegida && claveDeEncontrado(indices, s) !== elegida.clave) variante = indices.obtenerOCrearVariante(s.codigo, elegida.dimension, elegida.np, variante.um);
     const cantidad = decTexto(dec(s.cantidad));
-    const previo = renglonDe(estado, variante.id, s.ubicacion_id);
-    if (previo && !conteo.lineas.some((l) => l.existencia_id === previo.id)) {
-      // Ya estaba en ese contenedor: cuenta como renglón contado.
-      conteo.lineas.push({
-        existencia_id: previo.id,
-        contado: cantidad,
-        teorico: decTexto(saldos.get(previo.id)?.total ?? CERO),
-        cantidad_anterior: previo.cantidad_conteo,
-        conteo_anterior_id: previo.conteo_id ?? null,
-      });
-      previo.cantidad_conteo = cantidad;
-      previo.conteo_id = conteo.id;
-      continue;
-    }
+    // Nunca una segunda partida igual ni reemplazar lo que ya hay (`validarConteo` lo señala antes).
+    if (renglonDe(estado, variante.id, s.ubicacion_id)) throw new ErrorConteo("El conteo tiene datos pendientes.", [{ id: s.uid, campo: "repetida", mensaje: YA_EN_INVENTARIO }]);
     const renglon = crearRenglon(estado, indices, {
       varianteId: variante.id,
       ubicacionId: s.ubicacion_id,

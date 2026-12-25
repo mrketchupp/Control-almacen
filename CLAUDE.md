@@ -401,11 +401,34 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   - Los prototipos se entregaron en la conversación (`propuestas.html` y `fuentes-del-prototipo.zip`, con `RAORA-PROPUESTAS.md` dentro);
     una sesión nueva tiene que pedírselos al usuario. Su código y el de Raora no se suben sin su permiso (el repositorio es público).
     **Sus datos de prueba salen de un respaldo real: no se suben nunca**, ni con permiso para el código.
-  - `docs/17` §10 trae diez fallos de la versión actual, sin corregir; cuatro cambian cantidades sin avisar. Son aparte del rediseño: se le
-    ofreció corregirlos y falta su respuesta.
+  - El usuario prueba los prototipos y pidió además propuestas de rediseño para los **pasos** de salida (3) y de entrada (4), dentro de los
+    prototipos. Las piezas que faltan en Raora las hace otro agente suyo (`RAORA-PROPUESTAS.md`, entregado en la conversación; no va al repo).
+- Ronda 46 (pedido del usuario: «ahorita enfócate en los errores»): **los diez fallos de `docs/17` §10, corregidos** (lista en `docs/08-plan.md`).
+  - **Cantidades:** `nucleo/decimal.js` `sinMiles` / `conPunto` / `textoCantidadNoNumero` (lo que escribe una persona: `1,250` no pasa) y
+    `numeroDeArchivo` (celdas y archivos: `1,250` = 1250; lo usan `decimal`, `separarCantidad` y `cantidadAplicada`). Todo campo de cantidad es
+    `CampoCantidad` (`ui/componentes.js`): muestra lo tecleado, entrega con punto y ofrece «Sin coma: 1250» (`<id>-sin-coma`; Tab va primero ahí).
+    `jsonTolerante` conserva como texto un número con comas sin comillas.
+  - **Conteo abierto:** `reacomodar(…, { contado: "antes" | "movido" })`, obligatorio si alguna de las dos partidas ya está capturada
+    (`movimientoEnConteo`); `repetidosDelConteo` (lo encontrado que ya tiene partida o se repite: error `repetida` y botón que la resuelve);
+    una partida capturada no cambia de unidad (`capturadaEnConteo`); los filtros fijan sus partidas al ponerse (`enVista`). Copilot: con varias
+    partidas de la misma dimensión decide el NP y, si no se sabe, lo dice; la misma respuesta cargada dos veces no repite lo encontrado.
+  - **Medidas (formato 19):** `claveEstricta` conserva el punto decimal y el entero de un mixto (`juntarMixtos`); `recalcularClaves` en
+    `migrarEstado`, que además revisa las claves en cada apertura (3 ms) y las corrige si no son las de la regla vigente; los vales asignados y
+    los vínculos de cada corte siguen a la partida que se separa. `buscarMaterial` compara además con `claveEstricta`, y una fracción se busca
+    entera (`traeEntera`). Los folios de la base se comparan con `claveFolio`: no son medidas.
+  - **AX:** ya no hay `PUNTAJE_SEGURO`; `emparejar` marca `segura` (`mismaEscritura`, `dicenLoMismo`: mismos números y letras, nunca con el Tamaño
+    cortado a 10 ni con otra unidad; `valorDe` solo calcula fracciones de pulgada: `12/3 AWG` no es `4 AWG`) y es lo único que toca
+    `confirmarSeguras`. En *por artículo*, `variantes` es un número, no una lista.
+  - **Etiquetas:** la marca de cada entrada lleva `lineas` (opcional; sin ella vale por toda la entrada); `estadoEtiquetas(estado, vale)`.
+  - **Paso 2:** `useEnterAgrega` (el segundo Enter va a la cantidad) en salida y entrada; `partidasRepetidas` (la misma `existencia_id`, o código y
+    clave si no lleva existencia).
+  - **Otros:** `problemaDeFolioCorte` (auditoría); `Sesion.revisarDia` (respaldo del día con la ventana abierta varios días: cada 15 min y al volver
+    a la ventana); `descargasDe` / `recordarDescarga` (hora en las tarjetas del reporte); `DatosMasNuevos` (una versión vieja no abre datos de una
+    más nueva). Pruebas: `comas`, `conteoAbierto`, `medidas`, `corteAuditoria`, `etiquetasParciales`, `respaldoDelDia` y `azar` (secuencias
+    al azar contra un almacén llevado aparte; más con `AZAR=2000`) (`.test.js`) y en Chromium `comas`, `conteoAbierto`, `conciliacionVistas`, `dobleEnter`, `avisosGuardado`. Pendiente P-39 (fechas de un día para otro).
 - Antes de empezar cada fase nueva, confirma que el usuario dio luz verde. Siguiente: la elección de la Ronda 45; después, preguntar por la F5
   (piloto en paralelo, ver `docs/08-plan.md`).
-- Formato del estado: `FORMATO_ESTADO = 18` (`src/nucleo/estado.js`, `migrarEstado`; el 18, base oficial: `existencia.dueno`, partidas de baja y el conteo `tipo: "AUDITORIA"`). El 3 agregó el tipo de área y la etapa de perforación; el 4, firmas extra, puesto de autoriza, fotos y quitó el folio mínimo (las áreas se completan leyendo otra vez la plantilla en `Almacen.iniciar`); el 5, `borradores_entrada`, `conteo_en_curso`, `reacomodos` y `alcance` de los conteos; el 6, `cortes_ax`, `equivalencias_ax` y `config.almacen_ax`; el 7, `seguimientos_base` (archivo de vales de la base); el 8, `corte.asignaciones` (vales asignados a faltantes); el 9,
+- Formato del estado: `FORMATO_ESTADO = 19` (`src/nucleo/estado.js`, `migrarEstado`; el 19 vuelve a calcular las claves de medida, Ronda 46; el 18, base oficial: `existencia.dueno`, partidas de baja y el conteo `tipo: "AUDITORIA"`). El 3 agregó el tipo de área y la etapa de perforación; el 4, firmas extra, puesto de autoriza, fotos y quitó el folio mínimo (las áreas se completan leyendo otra vez la plantilla en `Almacen.iniciar`); el 5, `borradores_entrada`, `conteo_en_curso`, `reacomodos` y `alcance` de los conteos; el 6, `cortes_ax`, `equivalencias_ax` y `config.almacen_ax`; el 7, `seguimientos_base` (archivo de vales de la base); el 8, `corte.asignaciones` (vales asignados a faltantes); el 9,
 `config.inventario` (ids de `src/nucleo/inventarios.js`; los estados anteriores usan el inventario predeterminado) y, opcional, `config.vale_impreso` (textos y logos al imprimir); el 10,
 `etiquetas` (`{ material, ax }` por imprimir) e `impresiones_etiquetas` (bitácora); el 11, ids `INV-n`, `origen.inventario`,
 `vales: [{ inventario, vale_id, emitido_en }]`, `origen.emitido_en`, `etiquetas.cambiado_en` y `juntar` (Ronda 21); el 12

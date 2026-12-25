@@ -1,6 +1,8 @@
 // Ventana al centro cuando un Excel no quedó donde se eligió en «Guardar como»: con dibujos en lugar de
 // párrafos (Ronda 27). 1) la barra de tareas con Excel abierto: hay que cerrarlo; 2) el explorador con
-// la carpeta donde sí quedó; 3) un botón grande para cerrar el aviso (y otro para volver a intentarlo).
+// la carpeta donde sí quedó; 3) un botón grande para volver a guardar y otro para cerrar el aviso (Ronda 46;
+// si no se puede volver a intentar, el grande es cerrar). El foco empieza en la ventana, no en un botón: un Enter
+// que venía de antes no vuelve a guardar solo.
 
 import { Ventana, useSesion } from "./componentes.js";
 import { html } from "./html.js";
@@ -53,14 +55,14 @@ export function AvisoNoGuardado({ dialogo }) {
       </figure>
     </div>
     <div class="no-guardado-acciones">
-      <button type="button" class="boton boton-primario no-guardado-cerrar" onClick=${cerrar}>
-        <${Icono} nombre="ok" tam=${22} /> Cerrar aviso
-      </button>
       ${dialogo.reintentar
-        ? html`<button type="button" class="boton boton-secundario" onClick=${reintentar}>
-            <${Icono} nombre="regresa" tam=${18} /> ${causa.reintento ?? "Guardar otra vez"}
-          </button>`
-        : null}
+        ? html`<button type="button" class="boton boton-primario no-guardado-principal" onClick=${reintentar}>
+              <${Icono} nombre="regresa" tam=${22} /> ${causa.reintento ?? "Guardar otra vez"}
+            </button>
+            <button type="button" class="boton boton-secundario" onClick=${cerrar}>Cerrar aviso</button>`
+        : html`<button type="button" class="boton boton-primario no-guardado-principal" onClick=${cerrar}>
+            <${Icono} nombre="ok" tam=${22} /> Cerrar aviso
+          </button>`}
     </div>
   <//>`;
 }

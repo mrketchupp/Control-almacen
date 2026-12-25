@@ -153,6 +153,7 @@ function PreviaReemplazo({ relacionadas, datos, setDatos }) {
   const analisis = useMemo(() => analizarKardex(estado, hojas, { fecha, folioSalida: folio }), [estado, hojas, fecha, folio]);
   const plan = useMemo(() => planBaseOficial(estado, analisis, { ubicaciones }), [analisis, ubicaciones]);
   const ubicacionesInv = useMemo(() => ubicacionesOrdenadas(estado).filter((u) => u.clase === "INV"), [estado.ubicaciones]);
+  const errorFolio = analisis.errorFolio;
   const r = plan.resumen;
   const cambian = plan.porCodigo.filter((f) => f.cambia).sort((a, b) => (b.impacto ? b.impacto.abs() : CERO).cmp(a.impacto ? a.impacto.abs() : CERO));
   const imprimir = (tipo, filas) => sesion.tarea("Preparando impresión…", () => sesion.imprimirDocumento(documentoRevision(tipo, filas, { fecha, inventario: inv })));
@@ -189,8 +190,16 @@ function PreviaReemplazo({ relacionadas, datos, setDatos }) {
       </label>
       <label class="campo">
         <span>Último vale de salida que ya estaba descontado al contar</span>
-        <input inputmode="numeric" value=${folio} placeholder=${String(plan.corte.salida)} onInput=${(e) => setFolio(e.currentTarget.value)} />
-        <small class="ayuda">
+        <input
+          inputmode="numeric"
+          value=${folio}
+          placeholder=${String(plan.corte.salida)}
+          aria-invalid=${errorFolio ? "true" : undefined}
+          aria-describedby=${errorFolio ? "folio-corte-error" : "folio-corte-ayuda"}
+          onInput=${(e) => setFolio(e.currentTarget.value)}
+        />
+        ${errorFolio ? html`<small class="falta" id="folio-corte-error" role="alert">${errorFolio}</small>` : null}
+        <small class="ayuda" id="folio-corte-ayuda">
           Por omisión, el último del ${fmtFecha(fecha)} (${plan.corte.salida}); entradas hasta ${plan.corte.entrada ? folioEntrada(plan.corte.entrada) : "—"}. Los vales
           posteriores se descuentan del conteo.
         </small>

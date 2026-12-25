@@ -412,20 +412,25 @@ function PartidasDelInventario({ estado, elegidas, setElegidas, pie }) {
 
 /**
  * Cómo van las etiquetas de la entrada `vale` de `inventario` (el del estado, si no se dice): impresas
- * (cuándo), en la lista o faltan. `estado` es el abierto (su lista y su bitácora son las de los dos
- * inventarios) o `registroParaLeer` si la entrada es de una copia del otro.
+ * (cuándo), a medias («2 de 5 con etiqueta», Ronda 46), en la lista o faltan. `estado` es el abierto (su
+ * lista y su bitácora son las de los dos inventarios) o `registroParaLeer` si la entrada es de una copia del otro.
  */
 export function EstadoEtiquetas({ estado, vale, inventario = null, corto = false, impresas: porVale = null, enLista = null }) {
   if (!vale) return corto ? html`<span class="nota">—</span>` : null;
   const inv = inventario ?? inventarioDe(estado).id;
-  const impresas = et.marcaDe(porVale ?? et.impresionesPorVale(estado, inv), vale);
-  if (impresas?.length) {
-    const ultima = impresas[0];
+  const e = et.estadoEtiquetas(estado, vale, { inventario: inv, impresas: porVale ?? undefined, enLista: enLista ?? undefined });
+  if (e.completa) {
+    const ultima = e.registros[0];
     return html`<${Pastilla} tono="ok" titulo=${`${etiquetasDe(ultima.etiquetas)} el ${fmtFechaHora(ultima.fecha_hora)}${ultima.usuario ? ` · ${ultima.usuario}` : ""}`}
       >${corto ? "✓ " : "Etiquetas impresas "}${fmtFecha(ultima.fecha_hora.slice(0, 10))}<//
     >`;
   }
-  if (et.marcaDe(enLista ?? et.entradasEnLista(estado, inv), vale)) return html`<${Pastilla} tono="info" titulo="Sus etiquetas están en la lista por imprimir">En la lista<//>`;
+  if (e.registros.length) {
+    const resto = [e.enLista ? `${e.enLista} en la lista` : null, e.faltan ? `${e.faltan} sin etiqueta` : null].filter(Boolean).join(" · ");
+    return html`<${Pastilla} tono="alerta" titulo=${resto}>${`${e.impresas} de ${e.total}${corto ? "" : " con etiqueta"}`}<//>`;
+  }
+  if (e.enLista && e.faltan) return html`<${Pastilla} tono="info" titulo=${`${e.faltan} sin etiqueta`}>${`${e.enLista} de ${e.total} en la lista`}<//>`;
+  if (!e.faltan) return html`<${Pastilla} tono="info" titulo="Sus etiquetas están en la lista por imprimir">En la lista<//>`;
   return corto ? html`<span class="nota">—</span>` : null;
 }
 
@@ -472,13 +477,15 @@ function PartidasDeEntrada({ estado, inventarioEntrada, valeId, tipo, setTipo, a
   const sesion = useSesion();
   const vale = estado.vales.find((v) => v.id === valeId);
   const [inventario, setInventario] = useState(inventarioEntrada);
-  const [filas, setFilas] = useState(() => et.etiquetasDeEntrada(estado, valeId, { inventario: inventarioEntrada }).map((f) => ({ ...f, texto: String(f.etiqueta.cantidad) })));
+  const registro = useMemo(() => et.registroParaLeer(sesion.estado, estado), [sesion.estado, estado]);
+  const [filas, setFilas] = useState(() => et.etiquetasDeEntrada(estado, valeId, { inventario: inventarioEntrada, registro }).map((f) => ({ ...f, texto: String(f.etiqueta.cantidad) })));
   const cambiar = (i, cambios) => setFilas((fs) => fs.map((f, j) => (j === i ? { ...f, ...cambios } : f)));
   // La cantidad se escribe libre; al usarla se limpia (1–999).
   const elegidas = filas.filter((f) => f.incluir).map((f) => ({ ...f.etiqueta, cantidad: et.etiquetaLimpia({ cantidad: f.texto }).cantidad, inventario }));
   const total = et.totalEtiquetas(elegidas);
   const otro = inventarioEntrada !== sesion.inventario.id;
-  const registro = useMemo(() => et.registroParaLeer(sesion.estado, estado), [sesion.estado, estado]);
+  const impresas = filas.filter((f) => f.impresa).length;
+  const enLista = filas.filter((f) => f.enLista && !f.impresa).length;
   return html`
     <div class="etq-entrada-cabeza">
       <div>
@@ -492,6 +499,9 @@ function PartidasDeEntrada({ estado, inventarioEntrada, valeId, tipo, setTipo, a
       <${Segmentos} etiqueta="Inventario en la etiqueta" valor=${inventario} opciones=${OPCIONES_INVENTARIO} alCambiar=${setInventario} />
     </div>
     <p class="nota">Una etiqueta por pieza (una sola si es metro, litro, kilo… o una cantidad con decimales). NOMBRE de AX; DESCRIPCIÓN con la O.C.</p>
+    ${impresas || enLista
+      ? html`<p class="falta">${[impresas ? `${partidasDe(impresas)} ya con etiqueta` : null, enLista ? `${partidasDe(enLista)} en la lista` : null].filter(Boolean).join(" y ")}: márcalas solo si las quieres otra vez.</p>`
+      : null}
     <${Tabla}
       filas=${filas}
       claveFila=${(f) => f.linea.id}
@@ -526,7 +536,10 @@ function PartidasDeEntrada({ estado, inventarioEntrada, valeId, tipo, setTipo, a
               { titulo: "Descripción", render: (f) => f.etiqueta.descripcion || "—" },
             ]
           : []),
-        { titulo: "", render: (f) => (f.sinExistencia ? html`<${Pastilla} tono="alerta" titulo="No lleva existencia (diésel, gases…)">sin existencia<//>` : null) },
+        { titulo: "", render: (f) => html`
+          ${f.sinExistencia ? html`<${Pastilla} tono="alerta" titulo="No lleva existencia (diésel, gases…)">sin existencia<//>` : null}
+          ${f.impresa ? html`<${Pastilla} tono="ok">Impresa<//>` : f.enLista ? html`<${Pastilla} tono="info">En la lista<//>` : null}
+        ` },
       ]}
     />
     <div class="acciones-linea pie-editor">
@@ -902,7 +915,7 @@ export function PaginaEtiquetas() {
   const lista = et.etiquetasPorImprimir(estado, tipo);
   const incluidas = lista.filter((e) => !fuera.has(e.id));
   const total = et.totalEtiquetas(incluidas);
-  // Las recientes sin etiquetas del abierto y del otro (que se lee sin abrirlo).
+  // Las recientes a las que les faltan etiquetas, del abierto y del otro (que se lee sin abrirlo).
   const otroInventario = otrosInventarios(sesion.inventario.id)[0];
   const otro = useEstadoDe(otroInventario);
   const sinEtiquetas = useMemo(
@@ -912,6 +925,7 @@ export function PaginaEtiquetas() {
     ],
     [estado, otro.estado],
   );
+  const registroOtro = useMemo(() => et.registroParaLeer(estado, otro.estado), [estado, otro.estado]);
   const c = cuadricula(et.configEtiquetas(estado).diseno);
   const otras = et.etiquetasPorImprimir(estado, tipo === "material" ? "ax" : "material").length;
   const cerrar = () => setVentana(null);
@@ -979,6 +993,7 @@ export function PaginaEtiquetas() {
                   <strong>${folioEntrada(v.folio)}</strong>
                   <span>${v.folio_externo ? `Vale ${v.folio_externo}` : "Sin folio de la base"}</span>
                   <span class="nota">${fmtFecha(v.fecha)} · ${partidasDe(v.lineas.length)}</span>
+                  <${EstadoEtiquetas} estado=${inventario === sesion.inventario.id ? estado : registroOtro} vale=${v} inventario=${inventario} />
                 </button>
               </li>`,
             )}

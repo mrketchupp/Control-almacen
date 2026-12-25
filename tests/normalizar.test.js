@@ -41,6 +41,57 @@ test("claveEstricta no confunde fracciones con enteros", () => {
   assert.equal(n.claveLaxa('1/2"'), "12");
 });
 
+test("Ronda 46: claveEstricta distingue la medida (punto decimal y número mixto) y sigue juntando lo que solo es escritura", () => {
+  const iguales = [
+    ['1 1/2"', '1-1/2"', '1 - 1/2"', '1.1/2"', '11/2"', '1  1/2 "', "1 1/2”"],
+    ['1 3/16"', '1-3/16"', '1 3 / 16"'],
+    ['7018 1/8"', '7018-1/8"', '70181/8"'],
+    ['1.5"', '1,5"', '1.5 "'],
+    ["15,000 PSI", "15000 PSI", "15 000 PSI", "15000-PSI"],
+    ["15-1010-52", "15101052", "15.1010.52", "15 1010 52"],
+    ["7104.4", "71044"], // el punto de un número de parte no es decimal
+    ["NO. 5", "NO 5", "NO.5"],
+    ['2" X .75', '2"X.75'],
+    ["6309-2Z/C3", "6309 2Z/C3"],
+  ];
+  for (const grupo of iguales) assert.equal(new Set(grupo.map(n.claveEstricta)).size, 1, `${grupo.join(" = ")}: ${grupo.map(n.claveEstricta).join(" | ")}`);
+  const distintas = [
+    ['1.5"', '15"'],
+    ["1,5", "15"],
+    ['1 3/16"', '13/16"'],
+    ['1 1/16"', '11/16"'],
+    ['1 5/16"', '15/16"'],
+    ['1 11/16"', '11 1/16"'],
+    ['.5"', '5"'],
+    ["2.5 MM", "25 MM"],
+    ["TORNILLO 1/2 X 1.5", "TORNILLO 1/2 X 15"],
+    ['1/2"', "12"],
+  ];
+  for (const [a, b] of distintas) assert.notEqual(n.claveEstricta(a), n.claveEstricta(b), `${a} ≠ ${b}`);
+});
+
+test("Ronda 46: la clave nueva solo separa: nunca junta dos que antes eran distintas (las variantes guardadas no chocan)", () => {
+  const sinValor = new Set(["SD", "SN", "SNP", "SINDIMENSION", "SINDIMENCION", "SINNUMERO", "NA", "0"]);
+  const anterior = (valor) => {
+    let t = n.compactar(valor);
+    if (!t) return "";
+    t = n.sinAcentos(t).replace(/[\s\-._,:;]/g, "");
+    if (t.startsWith("NP") && t.length > 2) t = t.slice(2);
+    return sinValor.has(t.replaceAll("/", "")) ? "" : t;
+  };
+  let semilla = 46;
+  const azar = (k) => (semilla = (semilla * 48271) % 2147483647) % k;
+  const signos = ["1", "2", "3", "1", "5", "0", "8", "16", "32", "/", "/", ".", ",", " ", " ", "-", '"', "X", "NP", "A", "S/D"];
+  const deNueva = new Map();
+  for (let i = 0; i < 40000; i++) {
+    const texto = Array.from({ length: 1 + azar(9) }, () => signos[azar(signos.length)]).join("");
+    const [nueva, vieja] = [n.claveEstricta(texto), anterior(texto)];
+    if (deNueva.has(nueva)) assert.equal(deNueva.get(nueva).vieja, vieja, `«${texto}» y «${deNueva.get(nueva).texto}» → ${nueva}`);
+    else deNueva.set(nueva, { vieja, texto });
+  }
+  assert.ok(deNueva.size > 5000);
+});
+
 test("codigoAx", () => {
   const casos = [["000000670", 670], [670, 670], [670.0, 670], [670.5, null], ["ABC", null], ["#REF!", null], [null, null]];
   for (const [valor, esperado] of casos) assert.equal(n.codigoAx(valor), esperado, String(valor));
@@ -85,6 +136,9 @@ test("fechas", () => {
 test("decimales exactos (nunca float)", () => {
   assert.equal(decTexto(n.decimal(0.1).plus(n.decimal(0.2))), "0.3");
   assert.equal(decTexto(n.decimal("1.50")), "1.5");
+  // Ronda 46: una celda con el número escrito como texto; antes «1,250» se leía como nada y entraba en 0.
+  assert.deepEqual(["1,250", "12,500.5", "1,5", "2.5 "].map((t) => decTexto(n.decimal(t))), ["1250", "12500.5", "1.5", "2.5"]);
+  assert.deepEqual(["", "S/D", "1,2,3", "1,25,000"].map((t) => n.decimal(t)), [null, null, null, null]);
   assert.equal(n.decimal("abc"), null);
 });
 

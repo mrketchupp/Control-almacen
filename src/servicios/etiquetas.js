@@ -24,7 +24,7 @@ import { dec } from "../nucleo/decimal.js";
 import { Indices, auditar, dimensionMostrada, npMostrado, siguienteId } from "../nucleo/estado.js";
 import { ahoraIso } from "../nucleo/fechas.js";
 import { INVENTARIOS, inventarioDe, inventarioPorId } from "../nucleo/inventarios.js";
-import { claveEstricta, sinAcentos, sinDimension, unidad } from "../nucleo/normalizar.js";
+import { claveFolio, sinAcentos, sinDimension, unidad } from "../nucleo/normalizar.js";
 import { normalizarDiseno } from "../impresion/etiquetas.js";
 import { FABRICA_POR_TIPO, LARGOS, MAXIMO_MODELOS, MODELOS_FABRICA, esModeloDeFabrica, idValido, modeloDeFabrica, normalizarModelo } from "../impresion/modelos.js";
 import { folioEntrada } from "./entradas.js";
@@ -350,6 +350,8 @@ export function etiquetaDeExistencia(estado, existenciaId, { indices = new Indic
 }
 
 const esEntrada = (v) => v.tipo === "ENTRADA" && v.estado !== "CANCELADO";
+/** Ronda 46: las partidas que llevan etiqueta son las que llevan existencia (el diésel, los gases… no). */
+const llevaExistencia = (linea) => hay(linea.existencia_id);
 const ocDe = (oc) => (texto(oc) && !/^S\s*\/?\s*OC$/i.test(texto(oc)) ? `OC: ${texto(oc)}` : "");
 
 /**
@@ -363,10 +365,10 @@ export function buscarEntradas(estado, consulta, { limite = 12 } = {}) {
   if (!q) return entradas.slice(0, limite).map((vale) => ({ vale, por: null, exacto: false }));
   const interno = /^E\s*-?\s*0*(\d+)$/i.exec(q);
   const numero = /^\d+$/.test(q) ? Number(q) : interno ? Number(interno[1]) : null;
-  const clave = claveEstricta(q);
+  const clave = claveFolio(q);
   const hallados = [];
   for (const vale of entradas) {
-    const base = claveEstricta(vale.folio_externo);
+    const base = claveFolio(vale.folio_externo);
     if (numero !== null && vale.folio === numero) hallados.push({ vale, por: "interno", exacto: true });
     else if (!interno && clave && base === clave) hallados.push({ vale, por: "base", exacto: true });
     else if (!interno && clave.length >= 2 && base.includes(clave)) hallados.push({ vale, por: "base", exacto: false });
@@ -377,12 +379,15 @@ export function buscarEntradas(estado, consulta, { limite = 12 } = {}) {
 /**
  * Lo que se propone imprimir de una entrada, partida por partida: una etiqueta por pieza (1 si es
  * metro, litro, etc.), NOMBRE de AX, DESCRIPCIÓN = «OC: …» si trae orden de compra, ÁREA vacía e
- * INVENTARIO = el abierto. Las partidas sin existencia (diésel, gases…) se proponen sin marcar.
- * @returns [{ linea, sinExistencia, incluir, etiqueta }]
+ * INVENTARIO = el abierto. Las partidas sin existencia (diésel, gases…) se proponen sin marcar. Con
+ * `registro` (el estado con la lista y la bitácora al día) tampoco van marcadas las que ya se imprimieron
+ * ni las que están en la lista: solo se ofrece lo que falta.
+ * @returns [{ linea, sinExistencia, impresa, enLista, incluir, etiqueta }]
  */
-export function etiquetasDeEntrada(estado, valeId, { indices = new Indices(estado), nombres = nombresAx(estado), inventario = inventarioDe(estado).id } = {}) {
+export function etiquetasDeEntrada(estado, valeId, { indices = new Indices(estado), nombres = nombresAx(estado), inventario = inventarioDe(estado).id, registro = null } = {}) {
   const vale = estado.vales.find((v) => v.id === valeId && esEntrada(v));
   if (!vale) throw new ErrorEtiquetas("No se encontró esa entrada.");
+  const marcas = registro ? estadoEtiquetas(registro, vale, { inventario: inventarioDe(estado).id }) : null;
   const origen = {
     tipo: "ENTRADA",
     inventario: inventarioDe(estado).id,
@@ -410,7 +415,9 @@ export function etiquetasDeEntrada(estado, valeId, { indices = new Indices(estad
       },
       inventario,
     );
-    return { linea: l, sinExistencia: !e, incluir: Boolean(e), etiqueta };
+    const impresa = Boolean(marcas?.esImpresa(l));
+    const enLista = Boolean(marcas?.estaEnLista(l));
+    return { linea: l, sinExistencia: !llevaExistencia(l), impresa, enLista, incluir: llevaExistencia(l) && !impresa && !enLista, etiqueta };
   });
 }
 
@@ -594,16 +601,21 @@ export function registrarImpresion(estado, tipo, ids, { usuario = null, quitar =
   const elegidas = new Set(ids);
   const impresas = lista(estado, tipo).filter((e) => elegidas.has(e.id));
   if (!impresas.length) throw new ErrorEtiquetas("No hay etiquetas que registrar.");
-  // Cada entrada una vez, con su inventario: la de GSM se marca en GSM aunque se imprima desde DLTA.
+  // Cada entrada una vez, con su inventario (la de GSM se marca en GSM aunque se imprima desde DLTA) y con las
+  // partidas que se imprimieron. Una etiqueta de antes, que no dice su partida, marca la entrada completa.
   const vales = [];
-  const vistas = new Set();
+  const vistas = new Map();
   for (const e of impresas) {
     if (e.origen?.tipo !== "ENTRADA") continue;
     const marcaVale = { inventario: inventarioDelOrigen(estado, e.origen), vale_id: e.origen.vale_id, emitido_en: e.origen.emitido_en ?? null };
     const clave = `${marcaVale.inventario}:${claveDeMarca(marcaVale)}`;
-    if (vistas.has(clave)) continue;
-    vistas.add(clave);
-    vales.push(marcaVale);
+    if (!vistas.has(clave)) {
+      vistas.set(clave, { ...marcaVale, lineas: [] });
+      vales.push(vistas.get(clave));
+    }
+    const marcada = vistas.get(clave);
+    if (!hay(e.origen.linea_id)) delete marcada.lineas;
+    else if (marcada.lineas && !marcada.lineas.includes(e.origen.linea_id)) marcada.lineas.push(e.origen.linea_id);
   }
   estado.impresiones_etiquetas ??= [];
   const registro = {
@@ -622,7 +634,9 @@ export function registrarImpresion(estado, tipo, ids, { usuario = null, quitar =
 
 /**
  * Impresiones de etiquetas de cada entrada del `inventario` (el del estado, si no se dice):
- * `claveDeVale(vale)` → [registros], del más reciente al más viejo. La bitácora es la misma en DLTA y GSM.
+ * `claveDeVale(vale)` → [registros], del más reciente al más viejo, cada uno con `lineas` = las partidas de esa
+ * entrada que se imprimieron (null = la entrada completa: lo de antes de la Ronda 46). La bitácora es la misma en
+ * DLTA y GSM.
  * La llave lleva la huella de la entrada: una entrada nueva que reusa el id de otra (tras restaurar) no
  * hereda sus marcas.
  */
@@ -634,23 +648,61 @@ export function impresionesPorVale(estado, inventario = inventarioDe(estado).id)
       if (inventarioPorId(deVale.inventario).id !== inventario) continue;
       const clave = claveDeMarca(deVale);
       if (!porVale.has(clave)) porVale.set(clave, []);
-      porVale.get(clave).push(r);
+      porVale.get(clave).push({ ...r, lineas: Array.isArray(deVale.lineas) ? deVale.lineas : null });
     }
   }
   return porVale;
 }
 
-/** Entradas del `inventario` con etiquetas en la lista por imprimir: `claveDeVale(vale)` → cuántas partidas. */
+/**
+ * Entradas del `inventario` con etiquetas en la lista por imprimir: `claveDeVale(vale)` → la partida de cada
+ * etiqueta (null = no lo dice: cuenta como la entrada completa).
+ */
 export function entradasEnLista(estado, inventario = inventarioDe(estado).id) {
   const enLista = new Map();
   for (const tipo of Object.keys(TIPOS_ETIQUETA)) {
     for (const e of etiquetasPorImprimir(estado, tipo)) {
       if (e.origen?.tipo !== "ENTRADA" || inventarioDelOrigen(estado, e.origen) !== inventario) continue;
       const clave = claveDeMarca(e.origen);
-      enLista.set(clave, (enLista.get(clave) ?? 0) + 1);
+      if (!enLista.has(clave)) enLista.set(clave, []);
+      enLista.get(clave).push(e.origen.linea_id ?? null);
     }
   }
   return enLista;
+}
+
+/**
+ * Cómo van las etiquetas de la entrada `vale` (Ronda 46: por partida). Cuentan las partidas que llevan
+ * existencia; si ninguna la lleva, basta una marca para que esté completa. Los mapas de `impresionesPorVale` y
+ * `entradasEnLista` se pueden pasar ya hechos (al revisar muchas entradas).
+ * @returns {{ impresas, enLista, total, completa, faltan, registros, esImpresa, estaEnLista }} impresas = partidas
+ *   con etiqueta; enLista = las que no la tienen y están por imprimirse; faltan = ni una cosa ni la otra (si la
+ *   entrada no tiene partidas con existencia, 1 mientras no haya nada); registros = sus impresiones, la más reciente
+ *   primero; esImpresa / estaEnLista(linea)
+ */
+export function estadoEtiquetas(estado, vale, { inventario = inventarioDe(estado).id, impresas: porVale = impresionesPorVale(estado, inventario), enLista: porImprimir = entradasEnLista(estado, inventario) } = {}) {
+  const registros = marcaDe(porVale, vale) ?? [];
+  const pendientes = marcaDe(porImprimir, vale) ?? [];
+  const todasImpresas = registros.some((r) => !r.lineas);
+  const conEtiqueta = new Set(registros.flatMap((r) => r.lineas ?? []));
+  const todasEnLista = pendientes.includes(null);
+  const porSalir = new Set(pendientes);
+  const esImpresa = (l) => todasImpresas || conEtiqueta.has(l.id);
+  const estaEnLista = (l) => todasEnLista || porSalir.has(l.id);
+  const cuentan = vale.lineas.filter(llevaExistencia);
+  const total = cuentan.length;
+  const impresas = cuentan.filter(esImpresa).length;
+  const enLista = cuentan.filter((l) => !esImpresa(l) && estaEnLista(l)).length;
+  return {
+    impresas,
+    enLista,
+    total,
+    completa: total ? impresas === total : registros.length > 0,
+    faltan: total ? total - impresas - enLista : Number(!registros.length && !pendientes.length),
+    registros,
+    esImpresa,
+    estaEnLista,
+  };
 }
 
 /**
@@ -665,7 +717,8 @@ export function registroParaLeer(registro, copia) {
 }
 
 /**
- * Las entradas más recientes de `estado` que aún no tienen etiquetas impresas ni en la lista. `registro`
+ * Las entradas más recientes de `estado` a las que les falta la etiqueta de alguna partida (ni impresa ni en la
+ * lista): también las que están a medias. `registro`
  * es el estado con la lista y la bitácora al día (el del inventario abierto, si `estado` es una copia
  * del otro).
  */
@@ -675,7 +728,7 @@ export function entradasSinEtiquetas(estado, { limite = 6, registro = estado } =
   const impresas = impresionesPorVale(r, inventario);
   const enLista = entradasEnLista(r, inventario);
   return estado.vales
-    .filter((v) => esEntrada(v) && !marcaDe(impresas, v) && !marcaDe(enLista, v))
+    .filter((v) => esEntrada(v) && estadoEtiquetas(r, v, { inventario, impresas, enLista }).faltan > 0)
     .sort((a, b) => (b.folio ?? 0) - (a.folio ?? 0))
     .slice(0, limite);
 }
@@ -720,7 +773,14 @@ export function juntarImpresiones(a, b) {
     else if ((r.vales ?? []).some((m) => m?.emitido_en !== undefined)) {
       // La misma impresión en las dos copias: se queda con las marcas que ya saben cuándo se registró su entrada.
       const conHuella = new Map((r.vales ?? []).filter((m) => m?.emitido_en !== undefined).map((m) => [`${m.inventario}:${m.vale_id}`, m]));
-      porId.set(clave, { ...previo, vales: (previo.vales ?? []).map((m) => (m?.emitido_en === undefined ? (conHuella.get(`${m?.inventario}:${m?.vale_id}`) ?? m) : m)) });
+      // …y con las partidas que se imprimieron, si solo una de las copias las trae.
+      const conLineas = new Map((r.vales ?? []).filter((m) => Array.isArray(m?.lineas)).map((m) => [`${m.inventario}:${claveDeMarca(m)}`, m.lineas]));
+      const junta = (m) => {
+        const marcaVale = m?.emitido_en === undefined ? (conHuella.get(`${m?.inventario}:${m?.vale_id}`) ?? m) : m;
+        const lineas = marcaVale?.lineas ?? m?.lineas ?? (marcaVale && conLineas.get(`${marcaVale.inventario}:${claveDeMarca(marcaVale)}`));
+        return lineas && marcaVale.lineas !== lineas ? { ...marcaVale, lineas } : marcaVale;
+      };
+      porId.set(clave, { ...previo, vales: (previo.vales ?? []).map(junta) });
     }
   }
   return [...porId.values()].sort((x, y) => String(x.fecha_hora).localeCompare(String(y.fecha_hora)) || String(x.id).localeCompare(String(y.id)));

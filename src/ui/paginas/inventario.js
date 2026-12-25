@@ -5,8 +5,8 @@ import { pareceFecha } from "../../nucleo/normalizar.js";
 import { npAnteriores } from "../../servicios/baseOficial.js";
 import { filasInventario } from "../../servicios/consultas.js";
 import { corregirDimensionNp, lugarCorto, renglonDe, sugerenciasClave, ubicacionesOrdenadas } from "../../servicios/inventario.js";
-import { ErrorReacomodo, historialReacomodos, reacomodar } from "../../servicios/reacomodos.js";
-import { Aviso, Boton, Busqueda, CampoSugerido, Lista, Pastilla, Segmentos, Tabla, Vacio, Ventana, num, useFiltroTexto, useSesion } from "../componentes.js";
+import { ErrorReacomodo, PARTIDA_POR_QUITAR, historialReacomodos, movimientoEnConteo, reacomodar } from "../../servicios/reacomodos.js";
+import { Aviso, Boton, Busqueda, CampoCantidad, CampoSugerido, Lista, Pastilla, Segmentos, Tabla, Vacio, Ventana, num, useFiltroTexto, useSesion } from "../componentes.js";
 import { html } from "../html.js";
 import { EditorClave, useCorreccion } from "./clave.js";
 import { EditorDescripcion } from "./descripcion.js";
@@ -97,6 +97,10 @@ function MoverRenglon({ fila, alTerminar }) {
   const [motivo, setMotivo] = useState("");
   const [fecha, setFecha] = useState(hoyIso());
   const [error, setError] = useState(null);
+  const [contado, setContado] = useState(null);
+  // Con un conteo abierto que ya tiene capturada alguna de las dos partidas hay que decir cuándo se contó (Ronda 46).
+  const enConteo = movimientoEnConteo(estado, { desdeId: fila.id, ubicacionId: destino ? Number(destino) : null });
+  const preguntar = !enConteo.quitar && enConteo.contadas.length > 0;
   const opciones = ubicacionesOrdenadas(estado)
     .filter((u) => u.id !== fila.ubicacion_id)
     .map((u) => ({
@@ -107,7 +111,7 @@ function MoverRenglon({ fila, alTerminar }) {
   const mover = () =>
     sesion.tarea("Moviendo…", async () => {
       try {
-        const r = await sesion.almacen.modificar((e) => reacomodar(e, { desdeId: fila.id, ubicacionId: Number(destino), cantidad, motivo, usuario: sesion.usuario, fecha }));
+        const r = await sesion.almacen.modificar((e) => reacomodar(e, { desdeId: fila.id, ubicacionId: Number(destino), cantidad, motivo, usuario: sesion.usuario, fecha, contado }));
         sesion.avisar("exito", `Se movieron ${r.cantidad} ${r.um} a ${r.hacia_hoja}.`);
         alTerminar();
       } catch (e) {
@@ -118,7 +122,7 @@ function MoverRenglon({ fila, alTerminar }) {
   return html`<${Ventana} titulo="Mover a otro contenedor" alCerrar=${alTerminar}>
     <${QuePartida} fila=${fila} conClave />
     <div class="ventana-campos">
-      <label class="campo"><span>Cantidad</span><input class="entrada-cantidad" inputmode="decimal" value=${cantidad} onInput=${(e) => setCantidad(e.currentTarget.value.replace(",", "."))} /></label>
+      <div class="campo"><label for="mover-cantidad">Cantidad</label><${CampoCantidad} id="mover-cantidad" clase="entrada-cantidad" valor=${cantidad} alCambiar=${setCantidad} /></div>
       <div class="campo">
         <span>A qué contenedor</span>
         <${Lista} valor=${destino} alCambiar=${setDestino} ariaLabel="A qué contenedor" placeholder="Elige uno" opciones=${opciones} />
@@ -127,10 +131,24 @@ function MoverRenglon({ fila, alTerminar }) {
       <label class="campo ventana-campo-ancho"><span>Motivo (opcional)</span><input value=${motivo} onInput=${(e) => setMotivo(e.currentTarget.value)} placeholder="Ej. se reacomodó el contenedor 2" /></label>
     </div>
     <p class="campo-nota">El total no cambia. Si no tiene partida en ese contenedor, se agrega una.</p>
+    <div class="mover-conteo" aria-live="polite">
+      ${enConteo.quitar ? html`<p class="alerta">${PARTIDA_POR_QUITAR}</p>` : null}
+      ${preguntar
+        ? html`<${Segmentos}
+            etiqueta="¿Cuándo lo contaste?"
+            valor=${contado}
+            opciones=${{ antes: "Antes de moverlo", movido: "Ya movido" }}
+            alCambiar=${(v) => {
+              setContado(v);
+              setError(null);
+            }}
+          />`
+        : null}
+    </div>
     ${error ? html`<${Aviso} tipo="error">${error}<//>` : null}
     <div class="ventana-acciones">
       <${Boton} onClick=${alTerminar}>Cancelar<//>
-      <${Boton} tipo="primario" disabled=${!destino || sesion.ocupado} onClick=${mover}>Mover<//>
+      <${Boton} tipo="primario" disabled=${!destino || enConteo.quitar || (preguntar && !contado) || sesion.ocupado} onClick=${mover}>Mover<//>
     </div>
   <//>`;
 }

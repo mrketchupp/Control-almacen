@@ -59,6 +59,14 @@ export const LIMITE_AL_ABRIR_MS = 8000;
 export const ESPERA_RESPALDO_AL_ABRIR_MS = 1500;
 /** Si en este tiempo nadie dio permiso a la carpeta, el respaldo del día se descarga (siempre hay respaldo). */
 export const ESPERA_RESPALDO_A_DESCARGAS_MS = 120000;
+/**
+ * Ronda 46: con la ventana abierta varios días, el respaldo de cada día se hace solo. Se revisa cada 15 min y al volver
+ * a la ventana (una computadora suspendida no corre temporizadores); si falla, se intenta otra vez a la hora; si la
+ * herramienta está ocupada (generando un Excel…), al minuto.
+ */
+export const REVISAR_DIA_MS = 15 * 60000;
+export const REINTENTAR_RESPALDO_MS = 55 * 60000; // un poco menos de una hora: se revisa cada 15 min
+export const ESPERA_SI_OCUPADO_MS = 60000;
 /** Listar y borrar respaldos viejos en la carpeta (OneDrive puede no responder: entonces se deja para otro día). */
 export const LIMITE_RETENCION_MS = 20000;
 
@@ -70,6 +78,12 @@ export const SALIDA_AVISO_MS = 340;
  * Cada inventario tiene su propia Sesion; esto sigue al cambiar de uno a otro y al volver a la página.
  */
 const pestanasAbiertas = new Map();
+
+/**
+ * Ronda 46: lo que se guardó desde el reporte diario («DLTA:2026-10-23» → { VALES: resultado }), solo mientras la
+ * herramienta está abierta. Sigue al cambiar de página, de día o de inventario; no va en el estado ni en los respaldos.
+ */
+const descargasDelReporte = new Map();
 
 /** ¿Se animan los avisos? No si el usuario quitó las animaciones o Windows pide reducir el movimiento (ni en Node). */
 function animarAvisos() {
@@ -246,6 +260,17 @@ export class Sesion {
     pestanasAbiertas.set(`${this.almacen.inventario}:${coleccion}`, id);
   }
 
+  /** Lo guardado desde el reporte de un día en este inventario: { [tipo]: resultado de `exportar` + guardado_en }. */
+  descargasDe(fecha) {
+    return descargasDelReporte.get(`${this.almacen.inventario}:${fecha}`) ?? {};
+  }
+
+  /** Anota dónde y a qué hora quedó un archivo del reporte de ese día (lo enseña su tarjeta). */
+  recordarDescarga(fecha, tipo, resultado) {
+    descargasDelReporte.set(`${this.almacen.inventario}:${fecha}`, { ...this.descargasDe(fecha), [tipo]: { ...resultado, guardado_en: ahoraIso() } });
+    this._cambio();
+  }
+
   /**
    * Quita un aviso. Ronda 35 (pedido del usuario): primero sale con su animación — se desvanece y su hueco se cierra, así
    * los demás se recorren suave en lugar de brincar — y después se borra de la lista. Sin animaciones (por elección o
@@ -324,23 +349,113 @@ export class Sesion {
    * @returns la promesa del respaldo (para las pruebas)
    */
   alAbrir({ esperaMs = ESPERA_RESPALDO_AL_ABRIR_MS, esperaDescargasMs = ESPERA_RESPALDO_A_DESCARGAS_MS } = {}) {
-    // Ronda 36: si nadie da permiso a la carpeta, a los 2 min el respaldo del día se descarga (siempre hay respaldo).
+    this._vigilarDia();
+    this._programarADescargas(esperaDescargasMs);
+    return new Promise((resolver) => setTimeout(resolver, esperaMs)).then(() => this._respaldarSinEsperar());
+  }
+
+  /** Ronda 36: si nadie da permiso a la carpeta, a los 2 min el respaldo del día se descarga (siempre hay respaldo). */
+  _programarADescargas(ms) {
     clearTimeout(this._aDescargas);
     this._aDescargas = setTimeout(() => {
-      if (!this.carpetaLista) this._respaldarSinEsperar({ aDescargas: true });
-    }, esperaDescargasMs);
+      if (this.carpetaLista) return;
+      if (this.ocupado) this._programarADescargas(ESPERA_SI_OCUPADO_MS);
+      else this._respaldarSinEsperar({ aDescargas: true });
+    }, ms);
     this._aDescargas?.unref?.();
-    return new Promise((resolver) => setTimeout(resolver, esperaMs)).then(() => this._respaldarSinEsperar());
+  }
+
+  /** Ronda 46: revisa cada rato y al volver a la ventana si ya es otro día (en Node, sin ventana, solo cada rato). */
+  _vigilarDia() {
+    this._dejarDeVigilar?.();
+    this._diaVisto = hoyIso();
+    const revisar = () => this.revisarDia();
+    const reloj = setInterval(revisar, REVISAR_DIA_MS);
+    reloj?.unref?.();
+    const { document: pagina, window: ventana } = globalThis;
+    const alVolver = () => {
+      if (pagina.visibilityState !== "hidden") revisar();
+    };
+    const conVentana = Boolean(pagina?.addEventListener && ventana?.addEventListener);
+    if (conVentana) {
+      pagina.addEventListener("visibilitychange", alVolver);
+      ventana.addEventListener("focus", alVolver);
+    }
+    this._dejarDeVigilar = () => {
+      clearInterval(reloj);
+      if (!conVentana) return;
+      pagina.removeEventListener("visibilitychange", alVolver);
+      ventana.removeEventListener("focus", alVolver);
+    };
+  }
+
+  /** ¿Falta el respaldo de hoy y toca intentarlo? Una vez al día; si falló, otra vez a la hora. */
+  get _tocaRespaldo() {
+    if (this._cerrada || this.almacen.vacio || this.respaldoDeHoy) return false;
+    const intento = this._intentoRespaldo;
+    return !intento || intento.dia !== hoyIso() || Date.now() - intento.momento >= REINTENTAR_RESPALDO_MS;
+  }
+
+  /**
+   * Si cambió el día, se vuelve a dibujar lo que dice «hoy» y se hace el respaldo de ese día como al abrir. Espera un
+   * momento: al volver a la ventana puede ser que se acabe de elegir dónde guardar un Excel, y ese va primero.
+   */
+  revisarDia() {
+    if (this._cerrada) return;
+    if (this._diaVisto !== hoyIso()) {
+      this._diaVisto = hoyIso();
+      this._cambio();
+    }
+    if (this._tocaRespaldo) this._programarDelDia(ESPERA_RESPALDO_AL_ABRIR_MS);
+  }
+
+  _programarDelDia(ms) {
+    clearTimeout(this._delDia);
+    this._delDia = setTimeout(async () => {
+      if (!this._tocaRespaldo) return;
+      if (this.ocupado) {
+        this._programarDelDia(ESPERA_SI_OCUPADO_MS);
+        return;
+      }
+      this._anotarIntento();
+      await this._consultarPermiso();
+      if (this._cerrada) return;
+      this._programarADescargas(ESPERA_RESPALDO_A_DESCARGAS_MS);
+      await this._respaldarSinEsperar();
+    }, ms);
+    this._delDia?.unref?.();
+  }
+
+  /** El permiso de la carpeta como está ahora (tras varios días Edge pudo quitarlo), sin pedirlo. */
+  async _consultarPermiso() {
+    const carpeta = this.carpeta;
+    if (!carpeta) return;
+    const estado = await permisoCarpeta(carpeta);
+    // Sin respuesta (OneDrive recién despierto) o si sigue sin permiso, se queda lo que ya se sabía.
+    if (this.carpeta !== carpeta || estado === SIN_RESPUESTA || estado === this.permiso) return;
+    if (estado !== "granted" && this.permiso !== "granted") return;
+    this.permiso = estado;
+    this._cambio();
+  }
+
+  _anotarIntento() {
+    if (!this.almacen.vacio) this._intentoRespaldo = { dia: hoyIso(), momento: Date.now() };
   }
 
   /** Al dejar esta sesión (otro inventario u otra ventana): nada pendiente sigue corriendo. */
   cerrar() {
+    this._cerrada = true;
     clearTimeout(this._aDescargas);
+    clearTimeout(this._delDia);
+    this._dejarDeVigilar?.();
   }
 
   /** El respaldo del día sin detener lo que se está haciendo (la carpeta puede tardar). */
   _respaldarSinEsperar(opciones = {}) {
+    if (this._cerrada) return Promise.resolve();
+    this._anotarIntento();
     return this.respaldoAutomatico(opciones).catch((error) => {
+      if (this._cerrada) return; // otra ventana tomó la herramienta a la mitad
       console.warn("Respaldo del día:", error);
       anotar("respaldo", "del día", error);
     });
@@ -763,9 +878,18 @@ export class Sesion {
   /**
    * El respaldo del día: una copia interna y un archivo en la carpeta (con permiso). Ronda 36: con `aDescargas`, si la
    * carpeta no tiene permiso el archivo va a Descargas (siempre hay respaldo); si el de hoy quedó en Descargas y luego
-   * la carpeta tiene permiso, también va a la carpeta. Nunca pide permiso (sin un clic Edge lo negaría).
+   * la carpeta tiene permiso, también va a la carpeta. Nunca pide permiso (sin un clic Edge lo negaría). Si ya va uno a
+   * medias (OneDrive tarda), es ese.
    */
-  async respaldoAutomatico({ aDescargas = false } = {}) {
+  respaldoAutomatico(opciones) {
+    const enCurso = this._respaldoDelDia ?? this._respaldoAutomatico(opciones).finally(() => {
+      this._respaldoDelDia = null;
+    });
+    this._respaldoDelDia = enCurso;
+    return enCurso;
+  }
+
+  async _respaldoAutomatico({ aDescargas = false } = {}) {
     if (this.almacen.vacio) return;
     if (this.respaldoDeHoy && !(this.respaldoDeHoyEnDescargas && this.carpetaLista)) return;
     if (this._copiaInterna !== hoyIso()) {
@@ -778,7 +902,11 @@ export class Sesion {
       const destino = await this.respaldar("inicio", { descargarSiNoHayCarpeta: true, pedirPermiso: false });
       anotar("respaldo", `del día: ${destino} (${((Date.now() - inicio) / 1000).toFixed(1)} s)`);
     } catch (error) {
+      if (this._cerrada) return;
       anotar("respaldo", "del día", error);
+      // Los intentos que siguen el mismo día (Ronda 46) no repiten el aviso.
+      if (this._falloAvisado === hoyIso()) return;
+      this._falloAvisado = hoyIso();
       this.avisar("advertencia", `No se pudo crear el respaldo: ${error.message}`);
     }
   }
@@ -1089,7 +1217,7 @@ export class Sesion {
       this.exportoConDialogo = true;
       await this.backend.guardarAjuste("exporto_con_dialogo", true);
     }
-    if (this.carpetaLista && !this.respaldoReciente()) {
+    if (this.carpetaLista && !this.respaldoReciente() && !this._respaldoDelDia) {
       // El Excel ya quedó guardado: si el respaldo falla, se avisa sin ocultar que la exportación sí salió.
       try {
         await this.respaldar("exportacion", { descargarSiNoHayCarpeta: false });

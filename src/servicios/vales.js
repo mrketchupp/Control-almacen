@@ -5,7 +5,7 @@
 // Ver docs/05-flujos.md §1 y §3 y los requerimientos RF-10 a RF-21.
 
 import { conEtapa, conUsoEn, etapaDe, etiquetasFirmasExtra, tieneDatosFijos, tieneEtapa, tipoDeArea } from "../nucleo/areas.js";
-import { CERO, TEXTO_CANTIDAD_NO_NUMERO, aNumero, cantidadEscrita, dec, decTexto, problemaDeCantidad } from "../nucleo/decimal.js";
+import { CERO, aNumero, cantidadEscrita, dec, decTexto, problemaDeCantidad, textoCantidadNoNumero } from "../nucleo/decimal.js";
 import { Indices, auditar, dimensionMostrada, npMostrado, siguienteId, umMostrada } from "../nucleo/estado.js";
 import { calcularSaldos, corteDe, cortesVigentes, cuentaParaSaldo } from "../nucleo/existencias.js";
 import { ahoraIso, esFechaIso, fechaDelDia, fmtFecha, hoyIso } from "../nucleo/fechas.js";
@@ -525,7 +525,7 @@ export function validarVale(estado, datos, { excluirValeId = null, historial = f
     if (!texto(l.descripcion)) error(n, "descripcion", `Partida ${n}: falta la descripción.`);
     const problema = problemaDeCantidad(l.cantidad);
     const cantidad = problema ? null : cantidadEscrita(l.cantidad);
-    if (problema === "numero") error(n, "cantidad", `Partida ${n}: ${TEXTO_CANTIDAD_NO_NUMERO}.`);
+    if (problema === "numero") error(n, "cantidad", `Partida ${n}: ${textoCantidadNoNumero(l.cantidad)}.`);
     else if (problema) error(n, "cantidad", `Partida ${n}: la cantidad debe ser mayor que 0.`);
     if (!texto(l.um)) error(n, "um", `Partida ${n}: falta la unidad (UM).`);
     if (l.existencia_id !== null && l.existencia_id !== undefined) {
@@ -736,6 +736,25 @@ export function partidasDuplicadas(vale) {
     else vistas.set(clave, l.renglon ?? i + 1);
   });
   return duplicadas;
+}
+
+/**
+ * Partidas de un vale en captura que repiten una anterior (Ronda 46): la misma partida del inventario o, si no lleva
+ * existencia, el mismo código y clave. El mismo material de dos contenedores no es repetido. A diferencia de
+ * `partidasDuplicadas`, la cantidad no cuenta: al capturar todavía falta o cambia. Las vacías (sin código) tampoco.
+ * @returns Map(uid de la partida repetida → número de la partida que repite)
+ */
+export function partidasRepetidas(lineas) {
+  const vistas = new Map();
+  const repetidas = new Map();
+  lineas.forEach((l, i) => {
+    if (!Number.isInteger(l.codigo)) return;
+    const conExistencia = l.existencia_id !== null && l.existencia_id !== undefined;
+    const clave = conExistencia ? `partida ${l.existencia_id}` : `${l.codigo}|${claveEstricta(l.clave)}`;
+    if (vistas.has(clave)) repetidas.set(l.uid, vistas.get(clave));
+    else vistas.set(clave, i + 1);
+  });
+  return repetidas;
 }
 
 /** Las partidas duplicadas de todos los vales (de un tipo): Map(id de la partida → número de la que repite). */

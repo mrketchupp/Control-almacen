@@ -4,7 +4,7 @@ import { ErrorConciliacion, dimensionAx, etiquetaEstado, textoVariante } from ".
 import { corregirYVincularFisico, preverVinculoCorregido } from "../../servicios/correccionAx.js";
 import { candidatosFisicos, deshacerVinculoFisico, previaVinculoFisico, quitarVinculosFisicos, vincularFisico } from "../../servicios/vinculosAx.js";
 import { lugarCorto } from "../../servicios/inventario.js";
-import { Boton, Buscador, Pastilla, Tabla, Ventana, num, useFiltroTexto, useSesion } from "../componentes.js";
+import { Boton, Buscador, CampoCantidad, Pastilla, Tabla, Ventana, num, useFiltroTexto, useSesion } from "../componentes.js";
 import { html } from "../html.js";
 import { escrituraClave, ResultadoCorreccionAx, useCorreccion } from "./clave.js";
 
@@ -120,10 +120,10 @@ export function ElegirFisicoAx({ r, corte, fila, alCerrar }) {
       <p>Indica la equivalencia de cada opción seleccionada. Por ejemplo: 1 CJA = 12 PZA. Si sólo estaba mal anotada la unidad, indica 1 = 1.</p>
       ${elegidas.map((f) => {
         const id = f.variante.id, eq = equivalenciasElegidas[id];
-        const cambiar = (campo, valor) => { setEquivalencias((a) => ({ ...a, [id]: { ...eq, [campo]: valor.replace(",", ".") } })); setError(""); };
+        const cambiar = (campo, valor) => { setEquivalencias((a) => ({ ...a, [id]: { ...eq, [campo]: valor } })); setError(""); };
         return html`<div><strong>${textoVariante(f.variante)}</strong><div class="campos-clave">
-          <label class="campo"><span>Cantidad en ${f.variante.um}</span><input inputmode="decimal" aria-label=${`Equivalencia origen ${textoVariante(f.variante)}`} value=${eq.origen} onInput=${(e) => cambiar("origen", e.currentTarget.value)} /></label>
-          <label class="campo"><span>Equivale a esta cantidad en AX (${unidadesAx})</span><input inputmode="decimal" aria-label=${`Equivalencia destino ${textoVariante(f.variante)}`} value=${eq.destino} onInput=${(e) => cambiar("destino", e.currentTarget.value)} /></label>
+          <div class="campo"><label for=${`eq-origen-${id}`}>Cantidad en ${f.variante.um}</label><${CampoCantidad} id=${`eq-origen-${id}`} ariaLabel=${`Equivalencia origen ${textoVariante(f.variante)}`} valor=${eq.origen} alCambiar=${(v) => cambiar("origen", v)} /></div>
+          <div class="campo"><label for=${`eq-destino-${id}`}>Equivale a esta cantidad en AX (${unidadesAx})</label><${CampoCantidad} id=${`eq-destino-${id}`} ariaLabel=${`Equivalencia destino ${textoVariante(f.variante)}`} valor=${eq.destino} alCambiar=${(v) => cambiar("destino", v)} /></div>
         </div></div>`;
       })}
     </div>` : null}

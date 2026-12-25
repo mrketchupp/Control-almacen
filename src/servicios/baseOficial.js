@@ -29,6 +29,7 @@ import { ahoraIso, esFechaIso, fmtFecha } from "../nucleo/fechas.js";
 import { DUENO_FX, duenoDe, inventarioDe, soloConsumible } from "../nucleo/inventarios.js";
 import { mayusculas, sinDimension, unidad } from "../nucleo/normalizar.js";
 import { corteConHuella, dimensionAx, emparejar, fisicoPorVariante, registrarCorteAx, umComparable } from "./conciliacion.js";
+import { foliosActuales } from "./conteos.js";
 import { crearRenglon, lugarCorto, ubicacionesOrdenadas } from "./inventario.js";
 
 export class ErrorBaseOficial extends Error {
@@ -58,8 +59,20 @@ export function costoUnitario(l) {
 }
 
 /**
+ * Ronda 46: el folio de corte que se escribe debe ser uno ya emitido (o 0 = ninguno); con uno mayor, los vales
+ * siguientes hasta ese número no descontarían. @returns el mensaje de error, o null si sirve o no se escribió
+ */
+export function problemaDeFolioCorte(estado, folioSalida) {
+  const escrito = texto(folioSalida);
+  if (!escrito) return null;
+  const ultimo = foliosActuales(estado).salida;
+  return /^\d+$/.test(escrito) && Number(escrito) <= ultimo ? null : `Escribe un folio de salida hasta el ${ultimo}.`;
+}
+
+/**
  * Último folio de salida y de entrada emitidos hasta ese día: lo que el conteo ya refleja. Con
- * `folioSalida` se usa ese (si se sabe que algún vale de ese día salió después de contar).
+ * `folioSalida` se usa ese (si se sabe que algún vale de ese día salió después de contar); uno que no
+ * sirve (`problemaDeFolioCorte`) no se usa.
  */
 export function corteAlDia(estado, fecha, folioSalida = null) {
   let salida = 0;
@@ -69,8 +82,8 @@ export function corteAlDia(estado, fecha, folioSalida = null) {
     if (v.tipo === "SALIDA") salida = Math.max(salida, v.folio);
     else if (v.tipo === "ENTRADA") entrada = Math.max(entrada, v.folio);
   }
-  const elegido = texto(folioSalida) === "" ? null : Number(folioSalida);
-  return { salida: Number.isInteger(elegido) && elegido >= 0 ? elegido : salida, entrada };
+  const elegido = texto(folioSalida) !== "" && !problemaDeFolioCorte(estado, folioSalida);
+  return { salida: elegido ? Number(folioSalida) : salida, entrada };
 }
 
 /** Saldo de cada partida como estaba al corte (sin los vales posteriores). */
@@ -83,7 +96,7 @@ export function saldosAlCorte(estado, corte) {
  * Lee las hojas que el usuario relacionó con este inventario y busca, para cada partida del Kardex, la
  * variante idéntica del inventario (como la conciliación: código + Tamaño + Color = la dimensión).
  * @param hojas  [{ hoja, uso: "propio" | "FX", tabla }] (la tabla de `leerReporteAx(...).tablas`)
- * @returns {{ fecha, corte, indices, saldos, lineas, contadas, pares, sinConteo, porRegla }}
+ * @returns {{ fecha, corte, errorFolio, indices, saldos, lineas, contadas, pares, sinConteo, porRegla }}
  *   cada línea: el renglón de AX con id = "hoja#fila", hoja, dueno (null o "FX") y modelo_ax (el original);
  *   porRegla: las de código de 3 dígitos en GSM / FX (consumibles: no se aplican)
  */
@@ -107,7 +120,7 @@ export function analizarKardex(estado, hojas, { fecha, folioSalida = null } = {}
   const pares = [...new Set(contadas.map((l) => l.hoja))].flatMap((hoja) =>
     emparejar(estado, { lineas: contadas.filter((l) => l.hoja === hoja), sin_pareja: [] }, { indices, fisico }),
   );
-  return { fecha, corte, indices, saldos, lineas, contadas, pares, sinConteo: lineas.filter((l) => dec(l.conteo) === null), porRegla };
+  return { fecha, corte, errorFolio: problemaDeFolioCorte(estado, folioSalida), indices, saldos, lineas, contadas, pares, sinConteo: lineas.filter((l) => dec(l.conteo) === null), porRegla };
 }
 
 /**
@@ -124,6 +137,9 @@ export function planBaseOficial(estado, analisis, decisiones = {}) {
   const D = { ubicaciones: {}, ...decisiones };
   const { indices, saldos, pares, corte } = analisis;
   const errores = [];
+  if (analisis.errorFolio) errores.push({ campo: "folio", mensaje: analisis.errorFolio });
+  // Aplicaría dos conteos encima: el que está en captura guarda lo que había al empezar.
+  if (estado.conteo_en_curso) errores.push({ mensaje: "Hay un conteo en captura: aplícalo o descártalo antes." });
   const avisos = [];
   const actualDe = (e) => saldos.get(e.id)?.total ?? CERO;
   const ubicacionesInv = ubicacionesOrdenadas(estado).filter((u) => u.clase === "INV");

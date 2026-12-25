@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { aNumero } from "../../nucleo/decimal.js";
+import { aNumero, dec } from "../../nucleo/decimal.js";
 import { Indices } from "../../nucleo/estado.js";
 import { calcularSaldos } from "../../nucleo/existencias.js";
 import { fmtFecha, fmtFechaHora, hoyIso } from "../../nucleo/fechas.js";
 import {
   ErrorConteo,
+  YA_ENCONTRADA,
+  YA_EN_INVENTARIO,
   aplicarConteo,
   correccionesDelConteo,
   descartarConteo,
@@ -13,6 +15,7 @@ import {
   iniciarConteo,
   nuevoSobrante,
   renglonesDelConteo,
+  repetidosDelConteo,
   resumenConteo,
   validarConteo,
   valesDuranteConteo,
@@ -20,7 +23,7 @@ import {
 } from "../../servicios/conteos.js";
 import { folioEntrada } from "../../servicios/entradas.js";
 import { lugarCorto, ubicacionesOrdenadas } from "../../servicios/inventario.js";
-import { Aviso, Boton, Buscador, Detalles, Lista, Pastilla, Tabla, Tarjeta, Ventana, confirmar, num, useFiltroTexto, useSesion } from "../componentes.js";
+import { Aviso, Boton, Buscador, CampoCantidad, Detalles, Lista, Pastilla, Tabla, Tarjeta, Ventana, confirmar, num, useFiltroTexto, useSesion } from "../componentes.js";
 import { html } from "../html.js";
 import { aplicarConteoIA } from "../../servicios/capturaIA.js";
 import { CargarAuditoria, ListasDeRevision } from "./auditoria.js";
@@ -91,12 +94,22 @@ function NuevoConteo() {
 
 // ---------------------------------------------------------------- renglones encontrados
 
-function Sobrante({ s, n, ubicaciones, articulos, estado, alCambiar, alDescripcion, alQuitar, errores }) {
+const textoRepetida = (r) => (r.otra ? YA_ENCONTRADA : YA_EN_INVENTARIO);
+
+/** Lo que hace el botón de una partida encontrada que ya estaba: con cuánto queda la otra. */
+function accionRepetida(r) {
+  const cantidad = num(aNumero(dec(r.cantidad)));
+  if (r.otra) return `Sumar a la otra: ${cantidad}`;
+  if (r.quitar) return `No quitarla y contar ${cantidad}`;
+  return r.contada ? `Sumar a lo contado: ${cantidad}` : `Contar ${cantidad} en su partida`;
+}
+
+function Sobrante({ s, n, ubicaciones, articulos, estado, repetida, alResolver, alCambiar, alDescripcion, alQuitar, errores }) {
   const variantes = useMemo(() => variantesDeCodigo(estado, s.codigo), [estado.variantes, s.codigo]);
   const conocido = Number.isInteger(s.codigo) && Boolean(estado.articulos[s.codigo]);
   const errorEn = (campo) => errores.find((e) => e.id === s.uid && e.campo === campo);
   const nueva = !Number.isInteger(s.variante_id);
-  return html`<tr>
+  return html`<tr class=${repetida ? "con-aviso-repetida" : ""}>
     <td class="numero">${n}</td>
     <td>
       <${Lista}
@@ -152,9 +165,20 @@ function Sobrante({ s, n, ubicaciones, articulos, estado, alCambiar, alDescripci
         : html`<span class="nota">Primero el código</span>`}
     </td>
     <td><input class=${`entrada-um ${errorEn("um") ? "con-error" : ""}`} value=${s.um} disabled=${!nueva} onInput=${(e) => alCambiar({ um: e.currentTarget.value })} aria-label="UM" /></td>
-    <td><input class=${`entrada-cantidad ${errorEn("cantidad") ? "con-error" : ""}`} inputmode="decimal" value=${s.cantidad} onInput=${(e) => alCambiar({ cantidad: e.currentTarget.value.replace(",", ".") })} aria-label="Cantidad contada" /></td>
+    <td><${CampoCantidad} id=${`enc-${s.uid}`} clase=${`entrada-cantidad ${errorEn("cantidad") ? "con-error" : ""}`} valor=${s.cantidad} alCambiar=${(cantidad) => alCambiar({ cantidad })} ariaLabel="Cantidad contada" /></td>
     <td><button type="button" class="boton-quitar" onClick=${alQuitar}><span aria-hidden="true">✕</span> Quitar</button></td>
-  </tr>`;
+  </tr>
+  ${repetida
+    ? html`<tr class="aviso-repetida">
+        <td></td>
+        <td colspan="7">
+          <div class="acciones-linea">
+            <span class="alerta">${textoRepetida(repetida)}</span>
+            ${repetida.cantidad !== null ? html`<${Boton} tamano="chico" onClick=${alResolver}>${accionRepetida(repetida)}<//>` : null}
+          </div>
+        </td>
+      </tr>`
+    : null}`;
 }
 
 // ---------------------------------------------------------------- captura
@@ -172,6 +196,8 @@ function Captura() {
   const [corteAlAplicar, setCorteAlAplicar] = useState(false);
   const [editando, setEditando] = useState(null);
   const [revisando, setRevisando] = useState(false);
+  const [lote, setLote] = useState(0); // cuántas veces se cargó lo que devolvió Copilot
+  const enfocar = useRef(null);
   const pendiente = useRef(null);
   const porGuardar = useRef(null);
   const indices = useMemo(() => new Indices(estado), [estado]);
@@ -181,6 +207,13 @@ function Captura() {
   const resumen = useMemo(() => resumenConteo(estado, datos), [estado, datos]);
   const durante = useMemo(() => valesDuranteConteo(estado, datos), [estado.vales, datos]);
   const correcciones = useMemo(() => correccionesDelConteo(estado, datos), [estado, datos]);
+  const repetidos = useMemo(() => repetidosDelConteo(estado, datos, { indices }), [estado, datos, indices]);
+  // Se avisa ya que está escrita la cantidad (antes, la clave puede ir a medias) o al revisar el conteo.
+  const repetidaDe = (uid) => {
+    const r = repetidos.get(uid);
+    return r && (r.cantidad !== null || errores.some((e) => e.id === uid && e.campo === "repetida")) ? r : null;
+  };
+  const avisoRepetida = datos.nuevos.map((s) => repetidaDe(s.uid)).find(Boolean);
   const ubicaciones = datos.ubicaciones.map((id) => indices.ubicacion(id)).filter(Boolean);
 
   const guardar = async (valor) => {
@@ -203,30 +236,57 @@ function Captura() {
     },
     [],
   );
-  const capturar = (id, valor) => cambiar({ capturas: { ...datos.capturas, [id]: valor.replace(",", ".") } });
+  const capturar = (id, valor) => cambiar({ capturas: { ...datos.capturas, [id]: valor } });
   const cambiarSobrante = (uid, cambio) => cambiar({ nuevos: datos.nuevos.map((s) => (s.uid === uid ? { ...s, ...cambio } : s)) });
   // Tras corregir la descripción de un código en el catálogo, sus partidas encontradas la toman también.
   const conDescripcion = (codigo, descripcion) => cambiar({ nuevos: datos.nuevos.map((s) => (s.codigo === codigo ? { ...s, descripcion } : s)) });
-  const corregir = (fila, cambios) => {
+  const correccionesCon = (fila, cambios) => {
     const correccion = { existencia_id: fila.id, dimension: fila.dimension, np: fila.np, ...fila.correccion, ...cambios };
     const tieneCambio = correccion.quitar || String(correccion.dimension ?? "").trim() !== String(fila.dimension ?? "").trim() || String(correccion.np ?? "").trim() !== String(fila.np ?? "").trim();
-    cambiar({ correcciones: [...(datos.correcciones ?? []).filter((c) => c.existencia_id !== fila.id), ...(tieneCambio ? [correccion] : [])] });
+    return [...(datos.correcciones ?? []).filter((c) => c.existencia_id !== fila.id), ...(tieneCambio ? [correccion] : [])];
   };
+  const corregir = (fila, cambios) => cambiar({ correcciones: correccionesCon(fila, cambios) });
   const cancelarCorreccion = (id) => cambiar({ correcciones: (datos.correcciones ?? []).filter((c) => c.existencia_id !== id) });
   const editar = (fila) => setEditando({ fila, dimension: fila.dimension_nueva, np: fila.np_nuevo, motivo: fila.correccion?.motivo ?? "" });
 
   const porTexto = useFiltroTexto(filas, texto, ["codigo", "descripcion", "dimension", "np", "hoja"]);
-  const visibles = porTexto.filter((f) => {
-    if (hoja && f.ubicacion_id !== Number(hoja)) return false;
-    if (vista === "faltan") return f.contado === null;
-    if (vista === "diferencia") return f.contado !== null && !f.diferencia.eq(0);
-    return true;
-  });
+  // Las partidas de la vista se eligen al ponerla (o al cambiar de contenedor, buscar o cargar un lote) y ahí se quedan
+  // mientras se captura (Ronda 46): si se fueran al dejar de cumplirla, el campo desaparecería a media cantidad.
+  const enVista = useMemo(
+    () =>
+      new Set(
+        filas
+          .filter((f) => (vista === "faltan" ? f.contado === null : vista === "diferencia" ? f.contado !== null && !f.diferencia.eq(0) : true))
+          .map((f) => f.id),
+      ),
+    [vista, hoja, texto, lote],
+  );
+  const visibles = porTexto.filter((f) => (!hoja || f.ubicacion_id === Number(hoja)) && (vista === "todos" || enVista.has(f.id)));
   const siguiente = (id) => {
     const i = visibles.findIndex((f) => f.id === id);
     const otra = visibles[i + 1];
     if (otra) document.getElementById(`cnt-${otra.id}`)?.focus();
   };
+
+  /** Resuelve una partida encontrada que ya estaba: pasa su cantidad a la otra y la quita de lo encontrado. */
+  const resolverRepetida = (s, r) => {
+    const nuevos = datos.nuevos.filter((x) => x.uid !== s.uid);
+    if (r.otra) {
+      enfocar.current = `enc-${r.otra}`;
+      cambiar({ nuevos: nuevos.map((x) => (x.uid === r.otra ? { ...x, cantidad: r.cantidad } : x)) });
+      return;
+    }
+    const fila = filas.find((f) => f.id === r.existencia_id);
+    enfocar.current = `cnt-${fila.id}`;
+    cambiar({ nuevos, capturas: { ...datos.capturas, [fila.id]: r.cantidad }, ...(r.quitar ? { correcciones: correccionesCon(fila, { quitar: false }) } : {}) });
+    if (!visibles.some((f) => f.id === fila.id)) sesion.avisar("exito", `${fila.codigo} ${fila.dimension || "sin dimensión"} quedó con ${num(aNumero(dec(r.cantidad)))} ${fila.um} en ${fila.lugar}.`);
+  };
+  // El botón que se usó ya no está: el foco pasa a la cantidad que cambió o, si su partida no se ve, a Añadir partida.
+  useEffect(() => {
+    if (!enfocar.current) return;
+    (document.getElementById(enfocar.current) ?? document.getElementById("anadir-encontrada"))?.focus();
+    enfocar.current = null;
+  }, [datos]);
 
   const revisar = () =>
     sesion.tarea("Revisando conteo…", async () => {
@@ -286,6 +346,7 @@ function Captura() {
       alCargar=${(respuesta) => {
         const { datos: nuevo, reporte } = aplicarConteoIA(sesion.estado, datos, respuesta, { indices });
         cambiar({ fecha: nuevo.fecha, capturas: nuevo.capturas, nuevos: nuevo.nuevos });
+        setLote(lote + 1);
         return [
           `✓ ${reporte.capturados} partidas con lo contado${reporte.sobrantes ? ` y ${reporte.sobrantes} encontrados (abajo, en "Añadir partidas al conteo")` : ""}.`,
           ...reporte.dudosos.map((d) => `⚠ Dudoso según el asistente: ${d}`),
@@ -348,21 +409,20 @@ function Captura() {
               <td>${f.um}</td>
               ${aCiegas ? null : html`<td class="numero">${num(aNumero(f.teorico))}</td>`}
               <td class="numero">
-                <input
+                <${CampoCantidad}
                   id=${`cnt-${f.id}`}
-                  class=${`entrada-cantidad ${errorDe(f.id) ? "con-error" : ""}`}
-                  inputmode="decimal"
-                  value=${f.capturado}
+                  clase=${`entrada-cantidad ${errorDe(f.id) ? "con-error" : ""}`}
+                  valor=${f.capturado}
                   disabled=${f.quitar || sesion.ocupado}
                   placeholder="—"
-                  onInput=${(e) => capturar(f.id, e.currentTarget.value)}
+                  alCambiar=${(valor) => capturar(f.id, valor)}
                   onKeyDown=${(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
                       siguiente(f.id);
                     }
                   }}
-                  aria-label=${`Contado de ${f.codigo} ${f.dimension}`}
+                  ariaLabel=${`Contado de ${f.codigo} ${f.dimension}`}
                 />
               </td>
               ${aCiegas ? null : html`<td class="numero"><strong class=${f.diferencia && !f.diferencia.eq(0) ? "alerta" : ""}>${signo(f.diferencia)}</strong></td>`}
@@ -397,6 +457,8 @@ function Captura() {
                     articulos=${articulos}
                     estado=${estado}
                     errores=${errores}
+                    repetida=${repetidaDe(s.uid)}
+                    alResolver=${() => resolverRepetida(s, repetidos.get(s.uid))}
                     alCambiar=${(cambio) => cambiarSobrante(s.uid, cambio)}
                     alDescripcion=${conDescripcion}
                     alQuitar=${() => cambiar({ nuevos: datos.nuevos.filter((x) => x.uid !== s.uid) })}
@@ -406,7 +468,8 @@ function Captura() {
             </table>
           </div>`
         : null}
-      <${Boton} onClick=${() => cambiar({ nuevos: [...datos.nuevos, nuevoSobrante(ubicaciones.length === 1 ? ubicaciones[0].id : null)] })}>＋ Añadir partida<//>
+      <div class="solo-lector" aria-live="polite">${avisoRepetida ? textoRepetida(avisoRepetida) : ""}</div>
+      <${Boton} id="anadir-encontrada" onClick=${() => cambiar({ nuevos: [...datos.nuevos, nuevoSobrante(ubicaciones.length === 1 ? ubicaciones[0].id : null)] })}>＋ Añadir partida<//>
     <//>
 
     ${durante.length

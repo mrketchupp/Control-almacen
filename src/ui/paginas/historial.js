@@ -10,7 +10,7 @@ import { html } from "../html.js";
 import { PastillaAx } from "./base.js";
 import { CorreccionPorLotes } from "./correccionLotes.js";
 import { EstadoEtiquetas } from "./etiquetas.js";
-import { entradasEnLista, impresionesPorVale, marcaDe } from "../../servicios/etiquetas.js";
+import { entradasEnLista, estadoEtiquetas, impresionesPorVale } from "../../servicios/etiquetas.js";
 import { useSalidaDesdeVale } from "./copiarVale.js";
 
 const SIN_FILTROS = { texto: "", codigo: "", depto: "", recibio: "", estado: "", desde: "", hasta: "", revisar: "" };
@@ -26,7 +26,7 @@ const REVISAR = {
 
 const SIN_FILTROS_ENTRADAS = { texto: "", folio: "", codigo: "", oc: "", desde: "", hasta: "", etiquetas: "" };
 
-// Ronda 20: cuáles entradas ya tienen sus etiquetas impresas.
+// Ronda 20: cuáles entradas ya tienen sus etiquetas impresas (todas; las que están a medias van en «Sin imprimir»).
 const FILTRO_ETIQUETAS = [
   { valor: "", etiqueta: "Todas" },
   { valor: "faltan", etiqueta: "Sin imprimir" },
@@ -46,8 +46,9 @@ function HistorialEntradas() {
   const visibles = useMemo(() => {
     const pasan = filtrarEntradas(filas, filtros);
     if (!filtros.etiquetas) return pasan;
-    return pasan.filter((f) => (filtros.etiquetas === "impresas") === Boolean(marcaDe(impresas, valesPorId.get(f.vale_id))));
-  }, [filas, filtros, impresas]);
+    const completas = new Set([...valesPorId.values()].filter((v) => estadoEtiquetas(sesion.estado, v, { impresas, enLista }).completa).map((v) => v.id));
+    return pasan.filter((f) => (filtros.etiquetas === "impresas") === completas.has(f.vale_id));
+  }, [filas, filtros, impresas, enLista, valesPorId]);
   const activos = Object.values(filtros).filter(Boolean).length;
   const folios = new Set(visibles.map((f) => f.folio)).size;
   return html`<div ref=${raiz} data-historial="entradas">

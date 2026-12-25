@@ -113,12 +113,14 @@ test("renglones encontrados (sobrantes) y validación del conteo", () => {
   const yaEstaba = { ...co.nuevoSobrante(c2cons.id), codigo: 705, variante_id: cinta12.variante_id, um: "MTS", cantidad: "9" };
   co.guardarConteoEnCurso(estado, { ...datos, capturas: { [cinta12.id]: "-1" }, nuevos: [sobrante, yaEstaba] });
   assert.match(co.validarConteo(estado)[0].mensaje, /número/);
+  // El que ya estaba en ese contenedor no se aplica así (Ronda 46): se cuenta en su partida.
   co.guardarConteoEnCurso(estado, { ...datos, capturas: {}, nuevos: [sobrante, yaEstaba] });
+  assert.deepEqual(co.validarConteo(estado).map((e) => [e.id, e.campo]), [[yaEstaba.uid, "repetida"]]);
+  co.guardarConteoEnCurso(estado, { ...datos, capturas: { [cinta12.id]: "9" }, nuevos: [sobrante] });
   const conteo = co.aplicarConteo(estado);
   assert.equal(conteo.nuevos.length, 1);
   const nuevo = estado.existencias.find((e) => e.id === conteo.nuevos[0]);
   assert.deepEqual([nuevo.ubicacion_id, nuevo.cantidad_conteo, nuevo.conteo_id], [c2cons.id, "2", conteo.id]);
-  // El que ya estaba en ese contenedor cuenta como renglón contado.
   assert.equal(saldo(estado, cinta12.id).total.toFixed(), "9");
   assert.equal(conteo.lineas.length, 2);
 });

@@ -16,11 +16,11 @@
 // `fecha_recibido` = cuando llegó y se registra: el día en que suma al inventario y cuenta en el reporte diario.
 
 import { DEPTO_ALMACEN, ORIGEN_EQUIPO } from "../nucleo/areas.js";
-import { CERO, TEXTO_CANTIDAD_NO_NUMERO, cantidadEscrita, dec, decTexto, problemaDeCantidad } from "../nucleo/decimal.js";
+import { CERO, cantidadEscrita, dec, decTexto, problemaDeCantidad, textoCantidadNoNumero } from "../nucleo/decimal.js";
 import { Indices, auditar, claveVariante, dimensionMostrada, npMostrado, siguienteId, umMostrada } from "../nucleo/estado.js";
 import { calcularSaldos } from "../nucleo/existencias.js";
 import { ahoraIso, esFechaIso, fechaDelDia, fmtFecha, hoyIso } from "../nucleo/fechas.js";
-import { claveEstricta, nombrePersona, unidad } from "../nucleo/normalizar.js";
+import { claveEstricta, claveFolio, nombrePersona, unidad } from "../nucleo/normalizar.js";
 import { DUENO_FX, duenoDe, inventarioDe, soloConsumible } from "../nucleo/inventarios.js";
 import { crearRenglon, lugarCorto, renglonDe, ubicacionesSugeridas } from "./inventario.js";
 import { SIN_DIMENSION, claveDeRenglon, disponibles, loteDeRenglon, siguienteFolio } from "./vales.js";
@@ -458,7 +458,7 @@ export function vistaPreviaEntrada(estado, datos, { excluirValeId = null } = {})
   });
 }
 
-const mismoFolioBase = (a, b) => claveEstricta(a) !== "" && claveEstricta(a) === claveEstricta(b);
+const mismoFolioBase = (a, b) => claveFolio(a) !== "" && claveFolio(a) === claveFolio(b);
 
 /** La entrada ya registrada con ese folio de la base (para no meter dos veces el mismo material). */
 export function entradaConFolioBase(estado, folioExterno, excluirValeId = null) {
@@ -560,7 +560,7 @@ export function validarEntrada(estado, datos, { excluirValeId = null, hoy = hoyI
     if (!Number.isInteger(l.codigo) || l.codigo <= 0) error(n, "codigo", `Partida ${n}: falta el código.`);
     if (!texto(l.descripcion)) error(n, "descripcion", `Partida ${n}: falta la descripción.`);
     const problema = problemaDeCantidad(l.cantidad);
-    if (problema === "numero") error(n, "cantidad", `Partida ${n}: ${TEXTO_CANTIDAD_NO_NUMERO}.`);
+    if (problema === "numero") error(n, "cantidad", `Partida ${n}: ${textoCantidadNoNumero(l.cantidad)}.`);
     else if (problema) error(n, "cantidad", `Partida ${n}: la cantidad debe ser mayor que 0.`);
     if (!texto(l.um)) error(n, "um", `Partida ${n}: falta la unidad (UM).`);
     const destino = destinoDe(estado, l, indices);
@@ -913,14 +913,14 @@ export function filasEntradas(estado) {
 /** Filtros del historial de entradas: fecha de recibido (desde / hasta), folio de la base, código, O.C. y texto libre. */
 export function filtrarEntradas(filas, { texto: libre = "", folio = "", codigo = "", oc = "", desde = "", hasta = "" } = {}) {
   const t = texto(libre).toUpperCase();
-  const f = claveEstricta(folio);
+  const f = claveFolio(folio);
   const c = texto(codigo);
   const o = texto(oc).toUpperCase();
   return filas.filter((r) => {
     if (desde && r.recibido_iso < desde) return false;
     if (hasta && r.recibido_iso > hasta) return false;
     if (c && String(r.codigo ?? "") !== c.replace(/^0+/, "")) return false;
-    if (f && !claveEstricta(r.folio_externo).includes(f) && !claveEstricta(r.folio_texto).includes(f)) return false;
+    if (f && !claveFolio(r.folio_externo).includes(f) && !claveFolio(r.folio_texto).includes(f)) return false;
     if (o && !String(r.oc).toUpperCase().includes(o)) return false;
     if (t) {
       const todo = `${r.folio_texto} ${r.folio_externo} ${r.descripcion} ${r.clave} ${r.oc} ${r.origen} ${r.hoja} ${r.codigo}`.toUpperCase();

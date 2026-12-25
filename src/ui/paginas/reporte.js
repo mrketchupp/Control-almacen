@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
-import { fmtFecha, hoyIso, sumarDias } from "../../nucleo/fechas.js";
+import { fmtFecha, fmtFechaHora, hoyIso, sumarDias } from "../../nucleo/fechas.js";
 import { hayPartidasFx } from "../../servicios/consultas.js";
 import { describirCorte } from "../../servicios/corte.js";
 import { reporteDelDia } from "../../servicios/reporte.js";
@@ -20,9 +20,18 @@ const diaSemana = (iso) => DIAS[new Date(`${iso}T12:00:00`).getDay()];
 const MOTIVOS = { nuevo: "Nuevo", corregido: "Corregido", cancelado: "Cancelado" };
 const extension = (nombre) => (/\.(\w+)$/.exec(nombre ?? "")?.[1] ?? "xlsx").toUpperCase();
 
-/** Qué pasó con el archivo: guardado donde se eligió (o en su carpeta), o en otro lugar porque ahí no se pudo. */
+/** «10:32», o con su fecha si no fue hoy. */
+const cuandoSeGuardo = (momento) => (momento.slice(0, 10) === hoyIso() ? momento.slice(11, 16) : fmtFechaHora(momento));
+
+/**
+ * Qué pasó con el archivo: guardado donde se eligió (o en su carpeta), o en otro lugar porque ahí no se pudo. Siempre con
+ * la hora (Ronda 46): se recuerda al volver a la página, y lo hecho después de esa hora no está en el archivo.
+ */
 function textoResultado(resultado) {
-  if (!resultado) return null;
+  return resultado ? `${dondeQuedo(resultado)} · ${cuandoSeGuardo(resultado.guardado_en)}` : null;
+}
+
+function dondeQuedo(resultado) {
   if (!resultado.motivo) {
     if (!resultado.enSuCarpeta) return `✓ Guardado: ${resultado.destino}`;
     const nuevas = resultado.nuevas?.length ? ` (carpeta nueva: ${resultado.nuevas.join(" › ")})` : "";
@@ -68,7 +77,7 @@ export function PaginaReporte() {
   const estado = sesion.estado;
   const hoy = hoyIso();
   const [fecha, setFechaLocal] = useState(fechaDeRuta() ?? hoy);
-  const [descargados, setDescargados] = useState({});
+  const descargados = sesion.descargasDe(fecha);
   const [carpetas, setCarpetas] = useState(false);
   // Ronda 38: ¿Edge sigue respondiendo con la carpeta base y los libros de vales? Los perdidos (tras un apagón) se
   // marcan en su tarjeta y «Descargar» pide elegirlos otra vez en ese mismo clic, sin esperar.
@@ -78,7 +87,6 @@ export function PaginaReporte() {
   const setFecha = (f) => {
     if (!f) return;
     setFechaLocal(f);
-    setDescargados({});
     history.replaceState(null, "", `#reporte/${f}`);
   };
   const reporte = useMemo(() => reporteDelDia(estado, fecha), [estado, fecha]);
@@ -93,7 +101,7 @@ export function PaginaReporte() {
   const nombreFx = fx ? sesion.almacen.nombreExportacion("INVENTARIO_FX", fecha) : null;
   const posteriores = pendientesTotales - reporte.porSubir.length;
   const fijados = ["VALES", "INVENTARIO", ...(fx ? ["INVENTARIO_FX"] : [])].filter((t) => sesion.destinoReporte(t));
-  const anotar = (tipo) => (r) => setDescargados((d) => ({ ...d, [tipo]: r }));
+  const anotar = (tipo) => (r) => sesion.recordarDescarga(fecha, tipo, r);
   // Reporte diario (Ronda 30): a su carpeta si tiene una fijada; si no, «Guardar como» como antes.
   const descargar = (tipo, extra = {}) => guardarEnSuLugar(sesion, tipo, anotar(tipo), { corte: fecha }, extra);
   const guardarComo = (tipo) => exportarConDialogo(sesion, tipo, anotar(tipo), { corte: fecha });

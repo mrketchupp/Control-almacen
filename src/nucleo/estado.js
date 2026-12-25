@@ -28,7 +28,8 @@ import { fechaMinimaPropuesta } from "./justificantes.js";
 // Formato 17: correcciones del inventario capturadas en el borrador de un conteo físico.
 // Formato 18 (base oficial): conteo de auditoría (`tipo: "AUDITORIA"`), partidas de FX dentro de GSM
 // (`existencia.dueno = "FX"`) y partidas dadas de baja (`activo: false` + `baja`).
-export const FORMATO_ESTADO = 18;
+// Formato 19 (Ronda 46): las claves de dimensión y NP distinguen 1.5" de 15" y 1 3/16" de 13/16" (`claveEstricta`).
+export const FORMATO_ESTADO = 19;
 export const ALMACEN_AX_DEFECTO = "RIG91-IX25";
 
 export function estadoVacio(inventario = INVENTARIO_DEFECTO) {
@@ -225,6 +226,12 @@ export function migrarEstado(estado) {
     // Nada que convertir: antes no había partidas de FX ni dadas de baja con motivo (todas son del inventario).
     estado.formato = 18;
   }
+  if (estado.formato < 19) {
+    recalcularClaves(estado);
+    recalcularParejasAx(estado);
+    estado.formato = 19;
+  }
+  if (clavesDeOtraVersion(estado)) recalcularClaves(estado);
   // Ronda 34 (§11 de docs/13): se quitaron «Mi pantalla de vales» y la «Captura de partidas» de Ajustes. Sus
   // valores guardados ya no sirven; se borran al cargar (sin subir el formato: eran opcionales).
   if (estado.config) {
@@ -232,6 +239,80 @@ export function migrarEstado(estado) {
     delete estado.config.captura_rapida;
   }
   return estado;
+}
+
+/**
+ * ¿Trae claves que no son las de la regla vigente? Pasa si después de esta versión se abre una anterior (todas las copias
+ * del HTML comparten la base del navegador): al volver a esta se corrigen y se guardan (`Almacen.iniciar`).
+ */
+export function clavesDeOtraVersion(estado) {
+  return (estado?.variantes ?? []).some((v) => v.dimension_clave !== claveEstricta(v.dimension) || v.np_clave !== claveEstricta(v.np));
+}
+
+/**
+ * Formato 19: vuelve a calcular las claves guardadas. La clave nueva solo separa (nunca junta dos que antes eran
+ * distintas), así que ninguna variante choca con otra. Una partida que se había quedado en la variante de otra medida (en
+ * su hoja decía 1.5" y se tomó por 15") pasa a la suya, escrita como en su hoja.
+ */
+function recalcularClaves(estado) {
+  for (const v of estado.variantes ?? []) Object.assign(v, { dimension_clave: claveEstricta(v.dimension), np_clave: claveEstricta(v.np) });
+  const indices = new Indices(estado);
+  for (const e of estado.existencias ?? []) {
+    const v = indices.variante(e.variante_id);
+    if (!v) continue;
+    const dimension = dimensionMostrada(e, v);
+    const np = npMostrado(e, v);
+    if (claveEstricta(dimension) === v.dimension_clave && claveEstricta(np) === v.np_clave) continue;
+    const suya = indices.obtenerOCrearVariante(v.codigo, dimension, np, v.um);
+    e.variante_id = suya.id;
+    e.dimension_hoja = dimension !== suya.dimension ? dimension : null;
+    e.np_hoja = np !== suya.np ? np : null;
+    const escrita = (d, n) => [d, n].filter(Boolean).join(" · ");
+    auditar(estado, {
+      entidad: "existencia",
+      entidadId: e.id,
+      accion: "SEPARAR_MEDIDA",
+      antes: { variante_id: v.id, clave: escrita(v.dimension, v.np) },
+      despues: { variante_id: suya.id, clave: escrita(dimension, np) },
+    });
+    seguirEnCortes(estado, e.id, v.id, suya);
+  }
+}
+
+/** Lo que cada corte de AX guardó de la variante sigue a la partida que se separó: los vales asignados y los vínculos. */
+function seguirEnCortes(estado, existenciaId, anteriorId, suya) {
+  for (const corte of estado.cortes_ax ?? []) {
+    for (const vinculo of corte.vinculos_fisicos ?? []) {
+      if (vinculo.variante_ids?.includes(anteriorId) && !vinculo.variante_ids.includes(suya.id)) vinculo.variante_ids.push(suya.id);
+    }
+    const suyas = (corte.asignaciones ?? []).filter((a) => a.variante_id === anteriorId);
+    if (!suyas.length) continue;
+    const lineas = new Map(estado.vales.flatMap((v) => v.lineas ?? []).map((l) => [l.id, l]));
+    for (const a of suyas) {
+      const l = lineas.get(a.partida_id);
+      const sinLigar = l && !Number.isInteger(l.existencia_id);
+      if (l?.existencia_id === existenciaId || (sinLigar && claveEstricta(l.clave) === suya.dimension_clave)) a.variante_id = suya.id;
+    }
+  }
+}
+
+/**
+ * Formato 19: las parejas de AX confirmadas antes de la Ronda 9 se guardan por clave (`claveAx`); la de antes = la nueva
+ * sin sus separadores. Si dos partidas de AX compartían la clave no se sabe cuál se confirmó: se vuelve a proponer.
+ */
+function recalcularParejasAx(estado) {
+  const parejas = estado.equivalencias_ax ?? {};
+  const porAnterior = new Map();
+  for (const l of (estado.cortes_ax ?? []).flatMap((c) => c.lineas ?? [])) {
+    const nueva = `${l.codigo}|${claveEstricta(l.tamano)}|${claveEstricta(l.color)}`;
+    const anterior = nueva.replace(/[-.]/g, "");
+    if (parejas[anterior]) porAnterior.set(anterior, (porAnterior.get(anterior) ?? new Set()).add(nueva));
+  }
+  for (const [anterior, nuevas] of porAnterior) {
+    const pareja = parejas[anterior];
+    delete parejas[anterior];
+    if (nuevas.size === 1 || pareja.variante_id === null) for (const nueva of nuevas) parejas[nueva] = { ...pareja };
+  }
 }
 
 // Dónde vive el id que da cada secuencia (ver `siguienteId`).

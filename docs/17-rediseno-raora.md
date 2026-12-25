@@ -162,7 +162,8 @@ teléfono real ni un lector de pantalla.
 
 ## 9. Cómo seguir cuando el usuario elija
 
-Los fallos de §10 van aparte: si el usuario autoriza corregirlos, se hace en la versión actual sin esperar al rediseño.
+Los fallos de §10 ya se corrigieron en la versión actual (Ronda 46). El usuario pidió además que las propuestas incluyan rediseños de los
+**pasos** del vale de salida y del de entrada; se agregan a los prototipos antes de que elija.
 
 1. Si pide mezclar propuestas, ajustar el prototipo y volver a enseñarlo antes de tocar la herramienta.
 2. Construir por partes, en este orden: marco y búsqueda → material → vales (salida y entrada con sus pasos) → cierre del día → conteo →
@@ -174,8 +175,8 @@ Los fallos de §10 van aparte: si el usuario autoriza corregirlos, se hace en la
 
 ## 10. Fallos de la versión actual que salieron al estudiarla
 
-Ninguno está corregido. Del 1 al 4 cambian cantidades sin avisar. El 5 avisa que corrige y ofrece deshacer, pero no dice que la pareja puede ser
-otra pieza. Los guiones que los reproducen van en `fuentes-del-prototipo.zip`, carpeta `fallos`.
+**Corregidos en la Ronda 46** (el usuario pidió hacerlo antes del rediseño; ver `docs/08-plan.md`). Del 1 al 4 cambiaban cantidades
+sin avisar. La tabla dice cómo estaban; el rediseño no debe traerlos de vuelta.
 
 | | Dónde | Qué pasa | Archivo |
 |---|---|---|---|
@@ -185,7 +186,7 @@ otra pieza. Los guiones que los reproducen van en `fuentes-del-prototipo.zip`, c
 | 4 | «Encontrado» de algo que ya estaba en ese contenedor | Había 20 sin contar, se anotan 2: queda en 2. No suma ni avisa | `src/servicios/conteos.js` |
 | 5 | AX, *Corregir las seguras* | Una pareja con 88 % de parecido puede ser otra pieza: `3/4" NPT X 10"` pasa a `3/4" NPT X 12"` | `src/servicios/conciliacion.js` |
 | 6 | AX, *Códigos con diferencia* y *Por artículo* | Sale «Esta sección falló» | `src/ui/paginas/conciliacion.js` |
-| 7 | Dimensiones con punto o fracción | `1.5"` se toma por `15"` y `1 1/2"` por `11/2"` | `src/nucleo/normalizar.js` |
+| 7 | Dimensiones con punto o fracción | `1.5"` se toma por `15"` y `1 3/16"` por `13/16"` | `src/nucleo/normalizar.js` |
 | 8 | Auditoría, *último folio* | No tiene tope: con uno muy alto ningún vale siguiente descuenta | `src/servicios/baseOficial.js` |
 | 9 | Etiquetas de una entrada | Se imprime una partida y la entrada entera deja de salir como pendiente | `src/servicios/etiquetas.js` |
 | 10 | Paso 2 del vale de salida | Dos Enter seguidos agregan la misma partida dos veces; nada lo dice antes de emitir | `src/ui/paginas/material.js` |

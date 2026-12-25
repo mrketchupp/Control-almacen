@@ -236,7 +236,7 @@ function BentoEtapa() {
 export function PaginaInicio() {
   const sesion = useSesion();
   const estado = sesion.estado;
-  const datos = useMemo(() => (estado && !sesion.almacen.vacio ? resumen(estado) : null), [estado]);
+  const datos = useMemo(() => (estado && !sesion.almacen.vacio ? resumen(estado) : null), [estado, hoyIso()]);
   if (!datos) return html`<${Bienvenida} />`;
   const hoy = hoyIso();
   const ahora = new Date();

@@ -8,7 +8,7 @@ import { decTexto, dec } from "../nucleo/decimal.js";
 import { Indices } from "../nucleo/estado.js";
 import { clavesPropias } from "../nucleo/catalogo.js";
 import { fechaDelDia, hoyIso } from "../nucleo/fechas.js";
-import { claveEstricta } from "../nucleo/normalizar.js";
+import { claveEstricta, claveFolio } from "../nucleo/normalizar.js";
 import { cantidadEnInventario, fraccionMovimiento, unidadesCompatibles } from "../nucleo/unidades.js";
 import { folioEntrada } from "./entradas.js";
 import {
@@ -65,11 +65,11 @@ export function buscarValesParaCopiar(estado, consulta, { hoy = hoyIso(), limite
   }
   const interno = /^E\s*-?\s*0*(\d+)$/i.exec(q);
   const numero = /^\d+$/.test(q) ? Number(q) : null;
-  const clave = claveEstricta(q);
+  const clave = claveFolio(q);
   const hallados = [];
   if (numero !== null) for (const vale of recientes("SALIDA")) if (vale.folio === numero) hallados.push({ vale, por: "salida", exacto: true });
   for (const vale of recientes("ENTRADA")) {
-    const base = claveEstricta(vale.folio_externo);
+    const base = claveFolio(vale.folio_externo);
     if (interno && vale.folio === Number(interno[1])) hallados.push({ vale, por: "interno", exacto: true });
     else if (!interno && clave && base === clave) hallados.push({ vale, por: "base", exacto: true });
     else if (numero !== null && vale.folio === numero) hallados.push({ vale, por: "interno", exacto: false });

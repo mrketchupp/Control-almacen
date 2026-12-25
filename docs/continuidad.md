@@ -1,7 +1,8 @@
 # Estado para continuar
 
 Los cambios funcionales solicitados están terminados y verificados. **En espera:** que el usuario elija una de las tres propuestas del rediseño
-con Raora (Ronda 45, `docs/17-rediseno-raora.md`) y diga si se corrigen antes los diez fallos de su §10. No se construye nada sin eso.
+con Raora (Ronda 45, `docs/17-rediseno-raora.md`). No se construye nada sin eso. Los diez fallos de su §10 ya se corrigieron en la
+versión en uso (Ronda 46, `docs/08-plan.md`).
 
 - Primera carga: tres pasos, archivos identificados y revisión de diferencias y correcciones antes de guardar.
 - Navegación: menú completo o de íconos (Ctrl + B, preferencia local); por debajo de 1280 px siempre íconos y, al expandir, encima del contenido; sin barra inferior (Ronda 34, etapa 6).
@@ -23,8 +24,9 @@ con Raora (Ronda 45, `docs/17-rediseno-raora.md`) y diga si se corrigen antes lo
 - Vale impreso uniforme (decisiones V-1 a V-7 de la Ronda 25): `src/impresion/uniforme.js`. Falta que el usuario lo
   revise impreso con su libro real durante el piloto (Fase 5).
 
-El formato de datos es **18** (el 17 agregó las correcciones a los conteos en captura; el 18, la base oficial: dueño de
-las partidas, bajas y conteo de auditoría). Los reportes históricos
+El formato de datos es **19** (el 17 agregó las correcciones a los conteos en captura; el 18, la base oficial: dueño de
+las partidas, bajas y conteo de auditoría; el 19 vuelve a calcular las claves de medida). Después de abrir los datos con esta
+versión no hay que volver a abrir un HTML anterior: todas las copias comparten la base del navegador. Los reportes históricos
 restauran el estado activo anterior a una baja. Los inventarios existentes conservan sus identificadores internos.
 
 Validación terminada: **422 pruebas automatizadas y 56 comprobaciones en Chromium**, sin errores ni peticiones

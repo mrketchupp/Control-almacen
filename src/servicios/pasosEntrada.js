@@ -4,7 +4,7 @@
 // lo que leyó Copilot). El paso se guarda en el borrador (`paso`, opcional: no cambia el formato del estado) y no llega
 // a la entrada registrada (`confirmarEntrada` copia solo el encabezado).
 
-import { cantidadEscrita } from "../nucleo/decimal.js";
+import { cantidadEscrita, problemaDeCantidad, sinMiles, textoCantidadNoNumero } from "../nucleo/decimal.js";
 import { Indices } from "../nucleo/estado.js";
 import { avanceAcomodo } from "./acomodoEntrada.js";
 import { aplicarEntradaIA, conNombres } from "./capturaIA.js";
@@ -85,6 +85,12 @@ const CORTO_PARTIDA = {
   destino: "falta acomodarla",
 };
 
+// Lo que falta en la cantidad de una partida; con comas de miles, cuál escribir.
+const cantidadCorta = (valor) => {
+  if (problemaDeCantidad(valor) !== "numero") return "falta la cantidad";
+  return sinMiles(valor) === null ? "la cantidad no es un número" : textoCantidadNoNumero(valor);
+};
+
 /**
  * *Antes de registrar* (§7): lo que se revisa (✓ o pendiente) y lo que impide registrar (los errores de
  * `validarEntrada`), cada uno con el paso y la partida o el campo que lo arregla.
@@ -101,7 +107,7 @@ export function antesDeRegistrar(estado, datos, { usuario = null } = {}) {
       continue;
     }
     const l = lineas[e.renglon - 1];
-    const corto = e.campo === "cantidad" ? (/número/.test(e.mensaje) ? "la cantidad no es un número" : "falta la cantidad") : CORTO_PARTIDA[e.campo];
+    const corto = e.campo === "cantidad" ? cantidadCorta(l?.cantidad) : CORTO_PARTIDA[e.campo];
     const frase = corto && !/3 dígitos/.test(e.mensaje) ? `Partida ${e.renglon}: ${corto}` : e.mensaje.replace(/\.$/, "");
     bloquean.push({ paso: PASO_DEL_CAMPO[e.campo] ?? 2, campo: e.campo, uid: l?.uid ?? null, texto: frase });
   }

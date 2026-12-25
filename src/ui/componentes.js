@@ -1,6 +1,7 @@
 import { createContext } from "preact";
 import { createPortal } from "preact/compat";
-import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { conPunto, sinMiles } from "../nucleo/decimal.js";
 import { html } from "./html.js";
 import { Icono } from "./iconos.js";
 import { useMenuContextual } from "./menuContextual.js";
@@ -637,6 +638,56 @@ export function Lista({ id, valor, opciones, alCambiar, ariaLabel, placeholder =
           )}
         <//>`
       : null}
+  </div>`;
+}
+
+/**
+ * Campo de una cantidad (Ronda 46). Muestra lo tecleado tal cual y entrega con `alCambiar(valor)` la cantidad con punto
+ * decimal («1,5» → «1.5»). «1,250» no se adivina: se entrega igual (la validación lo para) y junto al campo aparece
+ * «Sin coma: 1250», que lo pone y regresa el foco. Lo demás (`disabled`, `placeholder`, `onKeyDown`…) va al `<input>`.
+ */
+export function CampoCantidad({ id, valor, alCambiar, clase = "", ariaLabel, invalido = false, ...props }) {
+  const propio = useId();
+  const campo = useRef(null);
+  const [escrito, setEscrito] = useState(null); // { texto, valor }: lo tecleado y lo que se entregó
+  const deFuera = String(valor ?? "");
+  // Si el valor ya no es el que se entregó (Deshacer, Copilot, otro borrador), se ve el de fuera.
+  const mostrado = escrito !== null && escrito.valor.trim() === deFuera.trim() ? escrito.texto : deFuera;
+  const corregida = sinMiles(mostrado);
+  const aviso = `${id || propio}-sin-coma`;
+  const entregar = (texto) => {
+    const nuevo = conPunto(texto);
+    setEscrito({ texto, valor: nuevo });
+    alCambiar(nuevo);
+  };
+  return html`<div class="campo-cantidad">
+    <input
+      ...${props}
+      ref=${campo}
+      id=${id}
+      class=${clase}
+      inputmode="decimal"
+      autocomplete="off"
+      value=${mostrado}
+      aria-label=${ariaLabel}
+      aria-invalid=${invalido || corregida !== null ? "true" : undefined}
+      aria-describedby=${corregida !== null ? aviso : undefined}
+      onInput=${(e) => entregar(e.currentTarget.value)}
+    />
+    <span class="campo-cantidad-aviso" aria-live="polite">
+      ${corregida !== null
+        ? html`<button
+            type="button"
+            id=${aviso}
+            class="boton-sin-coma"
+            disabled=${props.disabled}
+            onClick=${() => {
+              entregar(corregida);
+              campo.current?.focus();
+            }}
+          >Sin coma: ${corregida}</button>`
+        : null}
+    </span>
   </div>`;
 }
 

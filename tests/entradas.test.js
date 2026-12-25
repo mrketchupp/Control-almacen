@@ -296,6 +296,9 @@ test("historial de entradas: fecha del vale y recibido; filtros por recibido, fo
   assert.deepEqual([filas[0].fecha, filas[0].recibido, filas[0].recibido_iso], ["02/10/2026", "05/10/2026", "2026-10-05"]);
   assert.deepEqual([filas[2].fecha, filas[2].recibido], ["02/10/2026", "02/10/2026"]);
   assert.equal(en.filtrarEntradas(filas, { folio: "b200" }).length, 2);
+  // Un folio no es una medida: con diagonal también se encuentra mientras se escribe (Ronda 46).
+  const conDiagonal = [{ ...filas[0], folio_externo: "045-11/26" }];
+  for (const folio of ["045-1", "045-11", "045-11/2", "045-11/26", "04511/26", "045 11 / 26"]) assert.equal(en.filtrarEntradas(conDiagonal, { folio }).length, 1, folio);
   assert.equal(en.filtrarEntradas(filas, { codigo: "708" }).length, 2);
   assert.equal(en.filtrarEntradas(filas, { oc: "4500" }).length, 1);
   assert.equal(en.filtrarEntradas(filas, { desde: "2026-10-03" }).length, 2);

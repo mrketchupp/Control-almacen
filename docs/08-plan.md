@@ -319,12 +319,34 @@ Criterios de aceptación (✔ = verificado por el desarrollo; ☐ = lo verifica 
 3. Al cerrar la fase: `ControlAlmacen.html` nuevo + notas de versión + lista de verificación de aceptación para el usuario.
 4. Los datos del usuario pasan de una versión a otra sin hacer nada: se quedan en su navegador (y en sus respaldos).
 
+**Ronda 46 — los diez fallos de la versión en uso (pedido del usuario: «ahorita enfócate en los errores»).** Salieron al estudiar la
+herramienta para el rediseño. Los cuatro primeros cambiaban cantidades sin avisar. **Aplicado:**
+1. **Coma de miles.** `1,250` se guardaba como `1.25`. Ahora no se adivina: el texto se queda, no pasa como cantidad y un botón
+   dice **Sin coma: 1250** (salidas, entradas, conteo, *Mover*, equivalencias de AX y lo que se pega de Copilot). `1,5` sigue siendo
+   1.5. En los archivos (Excel de la primera carga, archivo de la base) la coma de miles se lee como miles; antes, una cantidad
+   escrita como texto con coma entraba en 0.
+2. **Filtro *Sin capturar* del conteo.** La fila se iba al primer número y 45 quedaba en 4. Se queda hasta cambiar de filtro.
+3. **Mover con un conteo abierto.** El conteo aplicado después deshacía el movimiento a medias (20 → 23). Pregunta cuándo se contó.
+4. **«Encontrado» que ya estaba.** Reemplazaba la cantidad de su partida. Ahora lo dice y un botón la pasa o la suma.
+5. **Corregir las seguras (AX).** Tomaba por segura una pareja con 88 % de parecido. Solo corrige la que dice lo mismo.
+6. ***Códigos con diferencia* y *Por artículo* (AX).** Fallaban al abrir.
+7. **Medidas.** `1.5"` y `15"`, o `1 3/16"` y `13/16"`, eran la misma. Formato 19: las claves se vuelven a calcular al abrir.
+8. **Folio de corte de la auditoría.** Aceptaba cualquier número; ahora, hasta el último emitido, y sin un conteo en captura.
+9. **Etiquetas de una entrada.** Imprimir una partida daba por hecha la entrada; ahora se cuentan por partida.
+10. **Dos Enter en el paso 2.** Repetían la partida; el segundo lleva a su cantidad. Pastilla *Repetida* si una partida se repite.
+
+También: el respaldo del día se hace con la ventana abierta varios días; las tarjetas del reporte dicen a qué hora se guardó cada
+archivo y lo recuerdan al volver; en *No se guardó donde elegiste* el botón principal vuelve a guardar; una partida ya contada no
+cambia de unidad; y una versión vieja de la herramienta no abre datos de una más nueva. Con un respaldo real del Inventario B
+(solo en local): los saldos de todas sus partidas quedan iguales al pasar al formato 19. ☐ Falta comprobarlo con el Inventario A.
+Pendiente: P-39 (fechas de un día para otro).
+
 **Ronda 45 — rediseño completo con Raora (pedido del usuario).** El usuario descartó Anaquel («todo está muy sobrecargado») y
 pidió rediseñar toda la aplicación desde cero, salvo los flujos de vale de salida y de entrada, con Raora, su propio sistema de
 diseño. Se estudió cada parte de la herramienta, se escribieron seis propuestas y se construyeron tres prototipos navegables sobre los
 servicios de verdad: *Días*, *La mesa* y *Mostrador*. Para hacer las mismas 15 cosas, las palabras a la vista bajan entre 55 y 61 %, y las
 que van en párrafos, de 995 a casi ninguna. La herramienta que se usa no cambió. Salieron además diez fallos de la versión actual,
-sin corregir. Todo en `docs/17-rediseno-raora.md`. **En espera:** que el usuario elija antes de construir nada.
+corregidos en la Ronda 46. Todo en `docs/17-rediseno-raora.md`. **En espera:** que el usuario elija antes de construir nada.
 
 **Ronda 44 — sistema de diseño nuevo, Anaquel (pedido del usuario; descartado el 2026-12-25, ver Ronda 45).** Fases 0 y 1: lectura del proyecto y
 auditoría de la interfaz contra Material 3 / M3 Expressive, la HIG de Apple, WCAG 2.2 y WAI-ARIA, con capturas en

@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Almacen, BaseNoVacia, SinPlantilla, nombreConFecha } from "../src/almacen/almacen.js";
+import { Almacen, BaseNoVacia, DatosMasNuevos, SinPlantilla, nombreConFecha } from "../src/almacen/almacen.js";
 import { BackendMemoria } from "../src/almacen/bd.js";
 import { FORMATO_ESTADO } from "../src/nucleo/estado.js";
 import { ErrorRespaldo, crearRespaldo, infoDeNombre, leerRespaldo, respaldosABorrar } from "../src/almacen/respaldos.js";
@@ -191,6 +191,16 @@ test("al abrir datos de una versión anterior, las áreas se completan desde la 
   assert.equal(otro.estado.config.completar_areas, undefined);
   assert.equal(otro.estado.vales.at(-1).almacenista_derecha, true);
   assert.equal((await almacen.backend.leerEstado()).formato, FORMATO_ESTADO);
+});
+
+test("una versión vieja no abre datos que ya convirtió una más nueva, y no los toca", async () => {
+  const backend = new BackendMemoria();
+  const { estado } = cargaSintetica();
+  estado.formato = FORMATO_ESTADO + 1;
+  await backend.guardarEstado(estado);
+  const antes = JSON.stringify(await backend.leerEstado());
+  await assert.rejects(new Almacen(backend).iniciar(), DatosMasNuevos);
+  assert.equal(JSON.stringify(await backend.leerEstado()), antes);
 });
 
 test("respaldos inválidos se rechazan con un mensaje claro", () => {

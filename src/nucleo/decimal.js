@@ -64,6 +64,38 @@ export function problemaDeCantidad(valor, { ceroValido = false } = {}) {
 /** Texto para quien captura: «Escribe solo números (ej. 2 o 2.5).» — sin el número de partida. */
 export const TEXTO_CANTIDAD_NO_NUMERO = "escribe solo números (ej. 2 o 2.5)";
 
+// ---------------------------------------------------------------- la coma (Ronda 46)
+// «1,5» es 1.5, pero «1,250» puede ser mil doscientos cincuenta o uno y cuarto: a una persona se le pregunta (el
+// texto se queda como lo escribió y no pasa como cantidad); lo que viene de un archivo se toma como miles.
+
+const DE_MILES = /^[+-]?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/;
+
+/** «1,250» → «1250», «12,500.5» → «12500.5»; null si no es un número con comas de miles («1,5», «0,500», «1250»). */
+export function sinMiles(texto) {
+  const t = String(texto ?? "").trim();
+  return DE_MILES.test(t) ? t.replace(/,/g, "").replace(/\.$/, "") : null;
+}
+
+/** Lo que escribe una persona, con punto decimal: «1,5» → «1.5». Con comas de miles, el texto igual (no se adivina). */
+export function conPunto(texto) {
+  const t = String(texto ?? "");
+  return sinMiles(t) === null ? t.replace(",", ".") : t;
+}
+
+/** Qué escribir cuando la cantidad no es un número; si trae comas de miles, cuál es sin ellas. Sin el número de partida. */
+export function textoCantidadNoNumero(valor) {
+  const n = sinMiles(valor);
+  return n === null ? TEXTO_CANTIDAD_NO_NUMERO : `escribe la cantidad sin coma: ${n}`;
+}
+
+/** Un número dentro del texto de un archivo (expresión, sin signo): con comas de miles o con una coma o punto decimal. */
+export const NUMERO_EN_ARCHIVO = String.raw`[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?(?!\d|,\d)|\d+(?:[.,]\d+)?`;
+
+/** Número leído de un archivo, donde no hay a quién preguntar: «1,250» → «1250»; «1,5» → «1.5». */
+export function numeroDeArchivo(texto) {
+  return sinMiles(texto) ?? conPunto(texto);
+}
+
 /** Big → texto normalizado sin ceros sobrantes ni notación científica ("1.50" → "1.5"). */
 export function decTexto(valor) {
   const d = dec(valor);

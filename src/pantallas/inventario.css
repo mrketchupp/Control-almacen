@@ -16,3 +16,12 @@
 .pagina-inventario .tabla .numero strong {
   font: var(--tipo-dato-fuerte);
 }
+
+/* Mover con un conteo abierto: la pregunta en una línea, separada de la nota de arriba. */
+.mover-conteo:not(:empty) {
+  margin-top: var(--esp-200);
+}
+
+.mover-conteo .segmentos-etiqueta {
+  width: auto;
+}

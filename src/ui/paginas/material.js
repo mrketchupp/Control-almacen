@@ -31,8 +31,8 @@ import {
   ultimasDeArea,
 } from "../../servicios/buscarMaterial.js";
 import { deVale, folioDeVale } from "../../servicios/copiarVale.js";
-import { disponibles, plantillaArea } from "../../servicios/vales.js";
-import { AyudaAtajos, Pastilla, Tecla, num, useAtajo, useSesion } from "../componentes.js";
+import { disponibles, partidasRepetidas, plantillaArea } from "../../servicios/vales.js";
+import { AyudaAtajos, CampoCantidad, Pastilla, Tecla, num, useAtajo, useSesion } from "../componentes.js";
 import { html } from "../html.js";
 import { desplazamiento } from "../desplazamiento.js";
 import { Icono } from "../iconos.js";
@@ -286,10 +286,51 @@ export function escEnCampo(e, b, cual) {
   return true;
 }
 
+/**
+ * Enter en el buscador (Ronda 46; pasos 2 de salida y de entrada): agrega la resaltada una vez. El siguiente Enter, si no
+ * se escribió nada, ni se movió el resaltado, ni se cambió de campo, lleva a la cantidad de esa partida en lugar de
+ * repetirla; sostenido no hace nada. Shift + Enter, ＋ y el doble clic siempre agregan.
+ * @param b           lo de `useBusqueda`
+ * @param agregar     (fila, aCantidad) → uid de la partida agregada
+ * @param sigue       (uid) → si esa partida sigue en la lista
+ * @param irACantidad (uid) → lleva el foco a su cantidad
+ * @returns {{ tecla, elegir, marcar, eventos }} `eventos` va en el contenedor del paso
+ */
+export function useEnterAgrega(b, { agregar, sigue, irACantidad }) {
+  const reciente = useRef(null); // uid de lo último que se agregó con Enter
+  const olvidar = () => {
+    reciente.current = null;
+  };
+  return {
+    tecla: (e, cual) => {
+      if (b.mover(e)) return olvidar();
+      if (e.key !== "Enter" || !b.opciones.length) return void escEnCampo(e, b, cual);
+      e.preventDefault();
+      if (e.repeat) return;
+      const uid = reciente.current;
+      if (uid && !e.shiftKey && sigue(uid)) return irACantidad(uid);
+      reciente.current = agregar(b.opciones[b.marcado], e.shiftKey);
+    },
+    elegir: (fila, aCantidad) => {
+      olvidar();
+      agregar(fila, aCantidad);
+    },
+    marcar: (indice) => {
+      olvidar();
+      b.setMarcado(indice);
+    },
+    eventos: {
+      onInput: olvidar,
+      // Al agregar, el foco vuelve solo al primer campo; en cualquier otro lado es que la persona se movió.
+      onFocusIn: (e) => e.target.id !== "buscar-material" && olvidar(),
+    },
+  };
+}
+
 // ---------------------------------------------------------------- partidas
 
 /** Una partida de la lista (§4.3): dimensión · NP / código · descripción / contenedor · hay; lote y O.C. si tienen. */
-function PartidaVale({ l, n, estado, indices, conPartidas, np, hay, pedido, editando, elegida, alElegir, alCambiar, alQuitar, alTab, alEnter, historial = false }) {
+function PartidaVale({ l, n, estado, indices, conPartidas, np, hay, pedido, editando, elegida, alElegir, alCambiar, alQuitar, alTab, alEnter, repite = null, historial = false }) {
   const e = estadoPartida(estado, l, { indices, codigosConPartidas: conPartidas });
   const existencia = l.existencia_id !== null && l.existencia_id !== undefined ? indices.existencia(l.existencia_id) : null;
   const ubicacion = existencia ? indices.ubicacion(existencia.ubicacion_id) : null;
@@ -322,28 +363,31 @@ function PartidaVale({ l, n, estado, indices, conPartidas, np, hay, pedido, edit
         ${e.sinClave && !historial ? html`<${Pastilla} tono="alerta">Falta la clave<//>` : null}
         ${existencia?.activo === false ? html`<${Pastilla} tono="alerta">Ya no está en el inventario<//>` : null}
         ${existencia && existencia.dueno === DUENO_FX ? html`<${Pastilla} tono="fx">FX<//>` : null}
+        ${repite ? html`<${Pastilla} tono="alerta" titulo=${`Es la misma que la partida ${repite}`}>Repetida<//>` : null}
       </div>
       ${extra ? html`<div class="partida-lote">${extra}</div>` : null}
     </div>
     <div class="partida-cantidad">
-      <input
+      <${CampoCantidad}
         id=${`cant-${l.uid}`}
-        class="cantidad-partida"
-        inputmode="decimal"
-        autocomplete="off"
-        value=${l.cantidad ?? ""}
+        clase="cantidad-partida"
+        valor=${l.cantidad}
         placeholder="Cant."
-        aria-label=${`Cantidad de la partida ${n}`}
-        onInput=${(ev) => alCambiar({ cantidad: ev.currentTarget.value.replace(",", ".") })}
+        ariaLabel=${`Cantidad de la partida ${n}`}
+        alCambiar=${(cantidad) => alCambiar({ cantidad })}
         onKeyDown=${(ev) => {
-          // Si saca más de lo que hay, Tab va primero a su justificación (abajo de la partida).
-          if (ev.key === "Tab" && !ev.shiftKey && excede) {
+          // Con comas de miles, Tab va primero a «Sin coma: 1250»; si saca más de lo que hay, a su justificación.
+          const sinComa = ev.key === "Tab" && !ev.shiftKey ? document.getElementById(`cant-${l.uid}-sin-coma`) : null;
+          if (sinComa) {
+            ev.preventDefault();
+            sinComa.focus();
+          } else if (ev.key === "Tab" && !ev.shiftKey && excede) {
             ev.preventDefault();
             enfocar(`just-${l.uid}`);
           } else if (ev.key === "Tab" && alTab(l.uid, ev.shiftKey ? -1 : 1)) ev.preventDefault();
           else if (ev.key === "Enter") {
             ev.preventDefault();
-            alEnter();
+            if (!ev.repeat) alEnter();
           }
         }}
       />
@@ -502,9 +546,10 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
   const [anuncio, setAnuncio] = useState("");
   const area = plantillaArea(estado, datos.plantilla_area_id);
   const ultimas = useMemo(() => ultimasDeArea(estado, datos), [estado.vales, datos.plantilla_area_id, datos.depto_destino]);
-  const deHoy = useMemo(() => entradasDeHoy(estado, hoyIso()), [estado.vales]);
+  const deHoy = useMemo(() => entradasDeHoy(estado, hoyIso()), [estado.vales, hoyIso()]);
   const partidas = partidasDelVale(datos.lineas);
   const cuenta = contarPartidas(estado, partidas, { indices, codigosConPartidas: conPartidas });
+  const repetidas = partidasRepetidas(partidas);
   const ids = [...new Set(partidas.map((l) => l.existencia_id).filter((x) => x !== null && x !== undefined))];
   // En una corrección (Ronda 39), «hay» no cuenta lo que el vale mismo ya sacó.
   const hay = useMemo(() => disponibles(estado, ids, excluirValeId), [estado, ids.join(","), excluirValeId]);
@@ -594,6 +639,7 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
       requestAnimationFrame(() => document.querySelector(`[data-partida="${linea.uid}"] .partida-desc-nueva input`)?.focus());
     } else if (aCantidad) enfocar(`cant-${linea.uid}`);
     else enfocar("buscar-material", true);
+    return linea.uid;
   };
   const cambiarLinea = (uid, cambios) => cambiarLineas((lineas) => lineas.map((l) => (l.uid === uid ? { ...l, ...cambios } : l)));
   const reemplazarLinea = (uid, cambio) => cambiarLineas((lineas) => lineas.map((l) => (l.uid === uid ? cambio(l) : l)));
@@ -615,7 +661,9 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
         aplicar({ ...hoy, lineas });
       },
     });
-    enfocar(editando ? "editar-material" : "buscar-material");
+    // En ventana angosta la lista abierta tapa el buscador: el foco se queda en su barra.
+    if (listaAbierta) raiz.current?.querySelector(".barra-lista")?.focus({ preventScroll: true });
+    else enfocar(editando ? "editar-material" : "buscar-material");
   };
   // Tab / Shift+Tab van de cantidad en cantidad; en la primera o la última, Tab sigue normal.
   const tab = (uid, paso) => {
@@ -625,13 +673,15 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
     enfocar(`cant-${otra.uid}`, true);
     return true;
   };
-  const tecla = (e, cual) => {
-    if (b.mover(e)) return;
-    if (e.key === "Enter" && b.opciones.length) {
-      e.preventDefault();
-      agregar(b.opciones[b.marcado], e.shiftKey);
-    } else escEnCampo(e, b, cual);
-  };
+  const conEnter = useEnterAgrega(b, {
+    agregar,
+    sigue: (uid) => actual.current.datos.lineas.some((l) => l.uid === uid),
+    irACantidad: (uid) => {
+      // En ventana angosta la lista está cerrada: se abre para llegar a la cantidad.
+      if (!document.getElementById(`cant-${uid}`)?.offsetParent) setListaAbierta(true);
+      enfocar(`cant-${uid}`, true);
+    },
+  });
   const terminarEdicion = () => {
     setEditando(false);
     setElegida(null);
@@ -694,16 +744,16 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
         alDimension=${b.setDimension}
         total=${b.opciones.length}
         marcado=${b.marcado}
-        alTecla=${tecla}
+        alTecla=${conEnter.tecla}
       />
       <${Resultados}
         idLista="buscar-material"
         b=${b}
         marcado=${b.marcado}
-        alMarcar=${b.setMarcado}
+        alMarcar=${conEnter.marcar}
         ultimas=${ultimas}
         nombreArea=${area?.nombre ?? ""}
-        alElegir=${agregar}
+        alElegir=${conEnter.elegir}
         vacio="Escribe el código o la descripción del material y, si quieres, su dimensión o NP."
         alMoverADimension=${() => {
           b.setDimension(b.material);
@@ -714,7 +764,7 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
       <${AyudaAtajos} atajos=${[
         { teclas: html`<${BotonMasDibujado} /> o <${DobleClic} />`, texto: "agrega" },
         { teclas: html`<${Tecla}>↑<//><${Tecla}>↓<//> y <${Tecla}>Enter ↵<//>`, texto: "agrega la resaltada" },
-        { teclas: html`<${Tecla}>⇧ Shift<//> + <${Tecla}>Enter ↵<//>`, texto: "agrega y vas a su cantidad" },
+        { teclas: html`<${Tecla}>⇧ Shift<//> + <${Tecla}>Enter ↵<//> o <${Tecla}>Enter ↵<//> dos veces`, texto: "agrega y vas a su cantidad" },
       ]} />
       <div class="traer-partidas">
         <span>¿Es material que acabas de recibir?</span>
@@ -727,7 +777,7 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
       </div>`;
   }
 
-  return html`<div ref=${raiz} class=${`paso-material ${listaAbierta ? "lista-abierta" : ""} ${editando ? "modo-editar" : ""}`} style=${alto ? { "--alto-material": `${alto}px` } : null}>
+  return html`<div ref=${raiz} class=${`paso-material ${listaAbierta ? "lista-abierta" : ""} ${editando ? "modo-editar" : ""}`} style=${alto ? { "--alto-material": `${alto}px` } : null} ...${conEnter.eventos}>
     <div class="material-buscar">${izquierda}</div>
 
     <div class="columna-vale">
@@ -791,7 +841,11 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
                   alCambiar=${(cambios) => cambiarLinea(l.uid, cambios)}
                   alQuitar=${() => quitar(l.uid)}
                   alTab=${tab}
-                  alEnter=${() => enfocar(lineaElegida ? "editar-material" : "buscar-material", !lineaElegida)}
+                  alEnter=${() => {
+                    setListaAbierta(false); // en ventana angosta tapa el buscador
+                    enfocar(lineaElegida ? "editar-material" : "buscar-material", !lineaElegida);
+                  }}
+                  repite=${repetidas.get(l.uid) ?? null}
                   historial=${historial}
                 />`,
               )}

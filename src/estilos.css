@@ -1059,7 +1059,8 @@ body.con-ventana .toast-hueco.saliendo .toast {
   color: var(--texto-suave);
 }
 
-.campo > span {
+.campo > span,
+.campo > label {
   font-weight: 600;
 }
 
@@ -1108,6 +1109,63 @@ select.con-error {
 
 .entrada-um {
   width: 72px !important;
+}
+
+/* CampoCantidad (Ronda 46): el campo ocupa el lugar que le da su pantalla; «Sin coma: 1250» aparece justo debajo, del
+   ancho del campo, sin mover lo de al lado. Vacío no ocupa lugar (sigue ahí para que se anuncie lo que aparece). */
+.campo-cantidad {
+  display: contents;
+}
+
+.campo-cantidad-aviso {
+  display: block;
+}
+
+.campo-cantidad-aviso:empty {
+  position: absolute;
+}
+
+.boton-sin-coma {
+  max-width: 100%;
+  min-height: var(--zona-minima);
+  margin-top: 2px;
+  padding: 2px 6px;
+  border: 1px solid var(--alerta);
+  border-radius: var(--radio-control);
+  background: var(--alerta-suave);
+  color: var(--alerta);
+  font: inherit;
+  font-size: var(--letra-2);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.boton-sin-coma:hover {
+  border-color: var(--texto);
+  color: var(--texto);
+}
+
+td .campo-cantidad-aviso {
+  width: 80px;
+  max-width: 100%;
+  margin-left: auto;
+  text-align: right;
+}
+
+.partida-cantidad .campo-cantidad-aviso {
+  width: 62px;
+}
+
+.partida-cantidad .boton-sin-coma {
+  width: 100%;
+  padding-inline: 2px;
+}
+
+.campo .campo-cantidad-aviso {
+  text-align: left;
 }
 
 .fila-error td {
@@ -3103,6 +3161,14 @@ code.dim-ax {
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 10px 14px;
   margin-bottom: 8px;
+}
+
+.campos-importar input[aria-invalid="true"] {
+  border-color: var(--error);
+}
+
+.campos-importar input[aria-invalid="true"] ~ .falta {
+  color: var(--error);
 }
 
 @media (max-width: 899px) {
@@ -5927,6 +5993,9 @@ button.mosaico:hover .mosaico-abrir {
 .conteo-por-quitar > td { background: var(--error-suave); }
 .conteo-por-quitar > td:nth-child(4), .conteo-por-quitar > td:nth-child(5) { text-decoration: line-through; }
 .tabla-conteo td:last-child .acciones-linea { min-width: 190px; flex-wrap: wrap; gap: 4px; }
+/* Una partida encontrada que ya estaba: el aviso y su botón van pegados abajo de ella. */
+.tabla-partidas .con-aviso-repetida > td { border-bottom-color: transparent; }
+.tabla-partidas .aviso-repetida > td { padding-top: 0; }
 
 /* Corregir la descripción de un código del catálogo (lápiz junto a la descripción de cada partida). */
 .descripcion-codigo {
@@ -6778,8 +6847,8 @@ button.mosaico:hover .mosaico-abrir {
   margin-top: 20px;
 }
 
-/* El botón para cerrar: grande y a todo lo ancho. */
-.boton.no-guardado-cerrar {
+/* El botón principal (guardar otra vez; si no se puede, cerrar): grande y a todo lo ancho. */
+.boton.no-guardado-principal {
   justify-content: center;
   gap: 10px;
   min-height: 56px;
@@ -6794,7 +6863,7 @@ button.mosaico:hover .mosaico-abrir {
   min-height: 44px;
 }
 
-/* Este aviso ya trae su botón grande para cerrar. */
+/* Este aviso ya trae su botón para cerrar. */
 .ventana-no-guardado .ventana-cerrar {
   display: none;
 }

@@ -1,11 +1,15 @@
-import { dec, decTexto } from "../nucleo/decimal.js";
+import { conPunto, dec, decTexto } from "../nucleo/decimal.js";
 import { Indices, auditar, dimensionMostrada, npMostrado, umMostrada } from "../nucleo/estado.js";
 import { cantidadEnInventario, fraccionMovimiento, umComparable } from "../nucleo/unidades.js";
 import { ahoraIso } from "../nucleo/fechas.js";
+import { capturadaEnConteo } from "./conteos.js";
 import { ErrorCorreccion } from "./inventario.js";
 
+/** Una partida ya capturada en el conteo abierto no cambia de unidad: lo contado está en la de antes (Ronda 46). */
+export const CONTADA_ANTES_DE_CONVERTIR = "Ya la contaste en el conteo abierto: aplícalo antes de cambiar la unidad.";
+
 export function equivalenciaUnidad(datos) {
-  const origen = dec(String(datos?.origen ?? "").replace(",", ".")), destino = dec(String(datos?.destino ?? "").replace(",", "."));
+  const origen = dec(conPunto(datos?.origen)), destino = dec(conPunto(datos?.destino));
   if (!origen || !destino || origen.lte(0) || destino.lte(0)) throw new ErrorCorreccion("Indica una equivalencia mayor que cero para cada unidad que se corregirá. Si sólo estaba mal anotada, usa 1 = 1.");
   return { origen: decTexto(origen), destino: decTexto(destino) };
 }
@@ -19,6 +23,7 @@ export function corregirUnidadInventario(estado, { existenciaId, um, equivalenci
   const eq = equivalenciaUnidad(equivalencia);
   const cambia = desde !== hasta || !dec(eq.origen).eq(eq.destino);
   if (!cambia) return false;
+  if (capturadaEnConteo(estado, e.id)) throw new ErrorCorreccion(CONTADA_ANTES_DE_CONVERTIR);
   e.factores_um_vales ??= {};
   for (const vale of estado.vales) for (const l of vale.lineas) {
     if (l.existencia_id !== e.id) continue;

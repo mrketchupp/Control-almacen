@@ -9,7 +9,7 @@ import { aNumero, problemaDeCantidad } from "../nucleo/decimal.js";
 import { Indices, dimensionMostrada, npMostrado, umMostrada } from "../nucleo/estado.js";
 import { calcularSaldos } from "../nucleo/existencias.js";
 import { DUENO_FX, duenoDe } from "../nucleo/inventarios.js";
-import { claveEstricta } from "../nucleo/normalizar.js";
+import { claveEstricta, juntarMixtos } from "../nucleo/normalizar.js";
 import { partidasParaSalida } from "./copiarVale.js";
 import {
   claveDeRenglon,
@@ -35,8 +35,13 @@ export const normal = (t) =>
 const palabras = (t) => normal(t).split(/\s+/).filter(Boolean);
 const texto = (v) => (v === null || v === undefined ? "" : String(v).trim());
 const lugarDe = (u) => `#${u.contenedor} ${u.clase === "INV" ? "Inv." : "Cons."}`;
+const comillas = (t) => normal(t).replace(/[“”″]|''/g, '"').replace(/[‘’′]/g, "'");
 /** Sin espacios y con las comillas iguales: `4''X 3M` y `4" x 3m` se escriben igual para buscar. */
-export const junta = (t) => normal(t).replace(/[“”″]|''/g, '"').replace(/[‘’′]/g, "'").replace(/\s+/g, "");
+export const junta = (t) => comillas(t).replace(/\s+/g, "");
+/** Con el entero de los números mixtos aparte: `1 3/16"` y `1-3/16"` → `1-3/16"`, que no es `13/16"` (Ronda 46). */
+const mixta = (t) => juntarMixtos(comillas(t));
+// Para saber si la clave escrita ya existe: como la clave de las variantes, y con las comillas iguales (`6''` = `6"`).
+const igualClave = (t) => claveEstricta(comillas(t));
 
 /**
  * Lo que se puede agregar al vale: una fila por partida del inventario (su clave = dimensión tal cual, su NP, contenedor
@@ -100,6 +105,9 @@ function buscarEn(codigo, descripcion, dimension, np) {
     np: normal(np),
     dimensionJunta: junta(dimension),
     npJunto: junta(np),
+    dimensionMixta: junta(mixta(dimension)),
+    npMixto: junta(mixta(np)),
+    claves: [igualClave(dimension), igualClave(np)],
   };
 }
 
@@ -116,18 +124,30 @@ function comoMaterial(item, q) {
   return palabras(q).every((p) => item.buscar.material.includes(p)) ? 2 : 0;
 }
 
+/** ¿`t` trae `p`? Si `p` empieza con un número, la fracción va entera: 13/16 no trae 3/16. */
+function traeEntera(t, p) {
+  for (let i = t.indexOf(p); i >= 0; i = t.indexOf(p, i + 1)) if (!/^\d+\/\d/.test(p) || !/\d/.test(t[i - 1] ?? "")) return true;
+  return false;
+}
+
 /** ¿La clave de la fila trae lo escrito en «Dimensión o NP»? Junto (sin espacios) o palabra por palabra. */
 export function coincideDimension(item, q) {
   if (item.tipo !== "existencia") return false;
   const b = item.buscar;
-  const j = junta(q);
-  if (j && (b.dimensionJunta.includes(j) || b.npJunto.includes(j))) return true;
-  const ps = palabras(q);
-  return ps.length > 0 && ps.every((p) => b.dimension.includes(p) || b.np.includes(p));
+  // Con una fracción completa, su entero cuenta: 13/16 no trae 1 3/16 (Ronda 46). Mientras se escribe («1 1», «11/»)
+  // todavía no se sabe y se compara junto.
+  if (!/\/\s*\d/.test(q)) {
+    const j = junta(q);
+    if (j && (b.dimensionJunta.includes(j) || b.npJunto.includes(j))) return true;
+    const ps = palabras(q);
+    return ps.length > 0 && ps.every((p) => b.dimension.includes(p) || b.np.includes(p));
+  }
+  const trae = (p) => traeEntera(b.dimensionMixta, p) || traeEntera(b.npMixto, p);
+  // Palabra por palabra también con fracciones: «3/4 1/2» trae 3/4" X 1/2" y «7018 1/8», 7018 X 1/8". Una palabra sin
+  // fracción completa (la que se está escribiendo: «21/») se compara además como está escrita.
+  const palabra = (p) => trae(mixta(p)) || (!/\/\d/.test(p) && (b.dimensionJunta.includes(p) || b.npJunto.includes(p)));
+  return trae(junta(mixta(q))) || palabras(comillas(q).replace(/\s*\/\s*/g, "/")).every(palabra);
 }
-
-// Para saber si la clave escrita ya existe: sin espacios, guiones ni puntos y con las comillas iguales (`6''` = `6"`).
-const igualClave = (t) => claveEstricta(junta(t));
 
 /** Una dimensión escrita a mano como se guarda en la partida: mayúsculas, sin espacios de más. */
 export const claveEscrita = (t) => texto(t).replace(/\s+/g, " ").toUpperCase();
@@ -135,7 +155,7 @@ export const claveEscrita = (t) => texto(t).replace(/\s+/g, " ").toUpperCase();
 /**
  * Resultados agrupados por código (§4.2, Ronda 35): `material` = lo escrito en «Código o descripción» y `dimension` = lo
  * de «Dimensión o NP». Un número igual a un código pone ese código primero; luego los que traen la dimensión, los que
- * empiezan con el número y los que tienen existencia. Cada grupo: { codigo, descripcion, filas, exacto, usar,
+ * empiezan con el número y los que tienen existencia; en cada código, primero la clave escrita. Cada grupo: { codigo, descripcion, filas, exacto, usar,
  * sinCoincidencia }. Con dimensión escrita y material, `usar` = la opción «Usar «…»» si el código no tiene esa clave
  * (exacta: ni como dimensión ni como NP); si ninguna clave del código la trae, en el código escrito (o el único que
  * queda) se ven sus claves de referencia (`sinCoincidencia`). Sin material, solo los códigos con claves que la traen.
@@ -146,6 +166,8 @@ export function buscarMaterial(items, { material = "", dimension = "" } = {}, { 
   const q2 = texto(dimension);
   if (!q1 && !q2) return { grupos: [], mas: 0 };
   const numero = /^\d+$/.test(q1) ? Number(q1) : null;
+  const escrita = q2 ? igualClave(q2) : "";
+  const esLaEscrita = (i) => escrita !== "" && i.tipo === "existencia" && i.buscar.claves.includes(escrita);
   const porCodigo = new Map();
   for (const item of items) {
     const como = comoMaterial(item, q1);
@@ -156,14 +178,13 @@ export function buscarMaterial(items, { material = "", dimension = "" } = {}, { 
       porCodigo.set(item.codigo, g);
     }
     g.todas.push(item);
-    if (!q2 || coincideDimension(item, q2)) g.filas.push(item);
+    // La misma clave escrita de otra forma (15101052 = 15-1010-52) también es resultado: no se ofrece «Usar».
+    if (!q2 || esLaEscrita(item) || coincideDimension(item, q2)) g.filas.push(item);
   }
   let grupos = [...porCodigo.values()];
   if (q2) {
-    const escrita = igualClave(q2);
     for (const g of grupos) {
-      const existe = g.todas.some((i) => i.tipo === "existencia" && (igualClave(i.clave) === escrita || (i.np && igualClave(i.np) === escrita)));
-      if (q1 && escrita && !existe) g.usar = { tipo: "clave", codigo: g.codigo, descripcion: g.descripcion, clave: claveEscrita(q2) };
+      if (q1 && escrita && !g.todas.some(esLaEscrita)) g.usar = { tipo: "clave", codigo: g.codigo, descripcion: g.descripcion, clave: claveEscrita(q2) };
     }
     grupos = grupos.filter((g) => g.filas.length || g.usar);
   }
@@ -177,7 +198,8 @@ export function buscarMaterial(items, { material = "", dimension = "" } = {}, { 
       a.codigo - b.codigo,
   );
   const vistos = grupos.slice(0, limite).map(({ todas, porNumero, ...g }) => {
-    const filas = g.filas.sort((x, y) => x.orden - y.orden);
+    // La clave escrita, primero: al buscar 5" no se agrega 1.5" con Enter.
+    const filas = g.filas.sort((x, y) => Number(esLaEscrita(y)) - Number(esLaEscrita(x)) || x.orden - y.orden);
     // Ninguna clave trae lo escrito: en el código buscado se ven las que sí hay, por si está escrita de otra forma.
     if (!filas.length && (g.exacto || grupos.length === 1)) return { ...g, filas: todas.sort((x, y) => x.orden - y.orden), sinCoincidencia: true };
     return { ...g, filas };

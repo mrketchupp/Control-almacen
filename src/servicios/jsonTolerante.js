@@ -23,6 +23,8 @@ const CIERRES = {
 const esComilla = (c) => c in CIERRES;
 const LITERALES = { true: true, false: false, null: null, none: null, undefined: null, nan: null, verdadero: true, falso: false };
 const NUMERO = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?/;
+// Un número con comas sin comillas («1,250», «1,5») como valor de un campo: la coma pegada a un dígito no separa campos.
+const NUMERO_CON_COMAS = /^[-+]?\d+(?:,\d+)+(?:\.\d+)?(?=\s*(?:[,}\]\r\n]|$))/;
 const CLAVE_SUELTA = /^[A-Za-z_À-ɏ][\wÀ-ɏ]*\s*:/;
 const TEXTO_SUELTO = /^"[^"\n]*"\s*[:,}\]]/;
 const ESCAPES = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", "/": "/", "\\": "\\", '"': '"', "'": "'" };
@@ -197,7 +199,13 @@ class Lector {
         INCOMPLETOS.add(objeto);
         return objeto;
       }
-      objeto[clave] = this.c === "," || this.c === "}" ? null : this.valor();
+      const conComas = NUMERO_CON_COMAS.exec(this.s.slice(this.i, this.i + 40))?.[0];
+      if (conComas) {
+        // Ronda 46: queda como texto, tal cual; quien lo usa decide si se entiende o se pregunta.
+        this.i += conComas.length;
+        this.nota("tenía números con comas");
+        objeto[clave] = conComas;
+      } else objeto[clave] = this.c === "," || this.c === "}" ? null : this.valor();
       this.separador("}");
     }
   }

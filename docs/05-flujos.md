@@ -158,9 +158,15 @@ herramienta no se conecta a ningún servicio (`src/servicios/capturaIA.js`).
 3. *Empezar a capturar*: se guarda el corte (último folio de salida y de entrada) de ese momento. La captura se guarda
    sola y no cambia nada del inventario.
 4. Capturar lo contado. Se ve la diferencia contra lo que dice el sistema (`TOTAL`), o se oculta para capturar a ciegas.
-   Lo encontrado que no tiene renglón se agrega con su contenedor (va al final de esa hoja).
+   Lo encontrado que no tiene renglón se agrega con su contenedor (va al final de esa hoja). Si su material ya tiene partida
+   ahí, lo dice y un botón pasa la cantidad a esa partida (*Contar 2 en su partida*, *Sumar a lo contado: 22*); así no se
+   aplica (Ronda 46). Con los filtros *Sin capturar* y *Con diferencia* las partidas se quedan en la lista mientras se
+   escribe; se acomodan al cambiar de filtro, buscar o cambiar de contenedor.
 5. Si se emitieron vales mientras se contaba, la herramienta pregunta si el material ya había salido/entrado al contar
    (el corte queda al empezar o al aplicar).
+   Si mientras tanto se **mueve** material que ya se contó, *Mover* pregunta **¿Cuándo lo contaste?**: *Antes de moverlo*
+   (lo capturado se corrige con el movimiento) o *Ya movido* (se queda como está). Una partida ya contada no cambia de
+   unidad hasta aplicar el conteo.
 6. Aplicar: en cada renglón contado `CANTIDAD` = contado y CONSUMO/INGRESO se reinician; los no capturados conservan su
    conteo anterior. El conteo guarda por renglón lo que había antes y se ve en *Conteos anteriores* con sus diferencias.
 
@@ -200,7 +206,8 @@ una hoja por inventario o un archivo por inventario) se carga en *Conteo físico
    abre el otro y su vista previa sin volver a cargar el archivo. Aplicar otra vez el mismo Kardex no cambia nada.
 
 **Mover material entre contenedores** (*Inventario → Mover*): cantidad y contenedor de destino. El total no cambia; los
-dos renglones quedan como recién contados y el movimiento queda en *Movimientos entre contenedores*.
+dos renglones quedan como recién contados y el movimiento queda en *Movimientos entre contenedores*. Con un conteo abierto
+que ya tiene contada alguna de las dos partidas pregunta cuándo se contó (paso 5).
 
 ## 5. Conciliación con Dynamics AX
 
@@ -394,8 +401,9 @@ los vales hasta ese folio (`vale.subido_cambio`); los posteriores siguen pendien
    *Agregar a la lista* o *🖨 Imprimir ahora*. También desde el detalle de la entrada (*Etiquetas…*).
 2. **Menú Etiquetas:** listas *Material* y *Código AX*. Se agrega **de un vale de entrada** (folio `E-0005` o el de la
    base), **del inventario** (buscar y marcar; una por partida), **a mano** (nombre de AX al escribir el código) o desde la
-   **lista del generador** (`.json` del teléfono). Arriba, las entradas recientes sin etiquetas.
+   **lista del generador** (`.json` del teléfono). Arriba, las entradas recientes a las que les falta alguna etiqueta.
 3. **Imprimir:** *Vista previa e imprimir* → *Imprimir* (escala 100 %, sin encabezados) → **¿Salieron bien?** Al decir que
-   sí quedan en la bitácora, las entradas se marcan *Etiquetas impresas* y, si se elige, salen de la lista.
+   sí quedan en la bitácora, las entradas se marcan *Etiquetas impresas* (o *2 de 5 con etiqueta*, si van a medias) y, si se
+   elige, salen de la lista.
 4. **Diseño y logos:** plantilla (incluida la precortada J-5163), medidas, letra y borde, iguales para Inventario A y Inventario B; logos
    (propuestos del libro de vales) y texto de almacén por inventario.

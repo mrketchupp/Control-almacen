@@ -8,7 +8,7 @@
 // día ya no detiene la apertura (Sesion.alAbrir).
 
 import { render } from "preact";
-import { Almacen } from "./almacen/almacen.js";
+import { Almacen, DatosMasNuevos } from "./almacen/almacen.js";
 import { BackendIndexedDB, borrarBaseIndexedDB } from "./almacen/bd.js";
 import { BD_COMUN } from "./almacen/compartidos.js";
 import { anotar } from "./almacen/registro.js";
@@ -247,7 +247,8 @@ async function arrancar() {
     if (perdida) return;
     console.error(error);
     anotar("arranque", "no se pudo abrir", error);
-    pantallaError("No abrió", `No se pudieron leer los datos (${error.message}).`);
+    if (error instanceof DatosMasNuevos) pantalla("Abre la versión nueva", error.message);
+    else pantallaError("No abrió", `No se pudieron leer los datos (${error.message}).`);
     return;
   }
   if (!perdida) anotar("arranque", `abierta en ${((Date.now() - carga.inicio) / 1000).toFixed(1)} s (${carga.pasos.join(", ")})`);

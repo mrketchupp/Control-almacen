@@ -20,7 +20,7 @@ import { calcularSaldos, cuentaParaSaldo } from "../nucleo/existencias.js";
 import { ahoraIso, esFechaIso, fmtFecha } from "../nucleo/fechas.js";
 import { duenoDe } from "../nucleo/inventarios.js";
 import { fechaMinimaPropuesta, valeAdmitido } from "../nucleo/justificantes.js";
-import { claveEstricta, claveLaxa, compactar, mayusculas, sinDimension } from "../nucleo/normalizar.js";
+import { claveEstricta, claveLaxa, compactar, juntarMixtos, mayusculas, sinAcentos, sinDimension } from "../nucleo/normalizar.js";
 import { folioEntrada } from "./entradas.js";
 import { ErrorCorreccion, corregirDimensionNp, lugarCorto, previaCorreccion } from "./inventario.js";
 import { estadoAxDeVales, sinAplicar } from "./seguimiento.js";
@@ -369,7 +369,44 @@ function parecido(ax, f) {
 }
 
 export const PUNTAJE_SUGERENCIA = 0.5;
-export const PUNTAJE_SEGURO = 0.85;
+// 100 % es solo para lo que dice lo mismo: 1.5" y 15" se parecen, pero no son la misma pieza.
+const PUNTAJE_MAXIMO = 0.95;
+
+/**
+ * El valor de un número para comparar medidas: 1/2 = 0.5, 1-1/2 = 1.50. Solo una fracción de pulgada se calcula: 12/3 son 3
+ * hilos calibre 12 (no 4), 10/32 es un tornillo y 2/0 un calibre. Un entero queda como está (00 AWG no es 0 AWG) y también
+ * 10.000, que puede ser diez mil.
+ */
+function valorDe(numero) {
+  const [, entero, arriba, abajo] = numero.match(/^(?:(\d+)-)?(\d+)\/(2|4|8|16|32|64)$/) ?? [];
+  if (abajo) return Number(arriba) % 2 === 1 && Number(arriba) < Number(abajo) ? String(Number(entero ?? 0) + Number(arriba) / Number(abajo)) : numero;
+  return /^\d*\.\d+$/.test(numero) && !/^\d+\.000$/.test(numero) ? String(Number(numero)) : numero;
+}
+
+// Lo que dice una dimensión sin lo que solo es escritura: sus números (como valor) y sus letras, en orden.
+function piezasDe(valor) {
+  const escrito = juntarMixtos(sinAcentos(compactar(valor) ?? "").replace(/(?<=\d),(?=\d{3}(?!\d))/g, "").replace(/(?<=\d),(?=\d)/g, "."));
+  const piezas = (escrito.match(/\d+-\d+\/\d+|\d+\/\d+|\d*\.?\d+|[A-Z]+/g) ?? []).map(valorDe);
+  return { piezas: piezas.join(" "), comillas: (escrito.match(/["']/g) ?? []).join("") };
+}
+
+/** ¿Dos dimensiones dicen lo mismo y solo cambia cómo están escritas (comillas, signos, espacios, 1/2 = 0.5)? */
+export function mismaEscritura(a, b) {
+  const [x, y] = [piezasDe(a), piezasDe(b)];
+  return x.piezas !== "" && x.piezas === y.piezas && (!x.comillas || !y.comillas || x.comillas === y.comillas);
+}
+
+/**
+ * Pareja segura (Ronda 46): AX y el inventario dicen los mismos números y letras, en el mismo orden, así que corregir solo
+ * cambia cómo está escrito. Antes bastaba 85 % de parecido y `3/4" NPT X 10"` se volvía `3/4" NPT X 12"`. Con el Tamaño
+ * de 10 caracteres (AX pudo cortarlo) o con otra unidad, se confirma a mano.
+ */
+function dicenLoMismo(linea, variante) {
+  if (texto(linea.tamano).length >= 10 || !unidadesCompatibles(linea.um, variante.um)) return false;
+  if (mismaEscritura(dimensionAx(linea), variante.dimension)) return true;
+  const color = claveEstricta(linea.color);
+  return color !== "" && color === claveEstricta(variante.np) && mismaEscritura(linea.tamano, variante.dimension);
+}
 
 /**
  * Físico que se compara con el corte: sin los códigos que en AX no son INV y, en GSM, solo las partidas
@@ -384,11 +421,12 @@ function fisicoComparable(estado, corte, indices, fisico = null) {
 
 /**
  * Empareja cada renglón INV del corte con una variante del inventario.
- * @returns [{ linea, variante_id, grupo, metodo, puntaje, confirmado, candidatos: [{ variante_id, puntaje }], ocupadas }]
+ * @returns [{ linea, variante_id, grupo, metodo, puntaje, segura, confirmado, candidatos: [{ variante_id, puntaje, segura }], ocupadas }]
  *   grupo: variantes que AX no distingue por NP, o elegidas manualmente para este corte.
  *   También las que junta una partida de AX SIN dimensión (Tamaño y Color vacíos, "S/D"…):
  *   AX no las distingue. Si es la única partida del código en AX es el código completo ("todo_el_codigo");
  *   si no, las variantes sin dimensión del código ("sin_dimension"). variante_id = la de más existencia.
+ *   segura: por confirmar, pero solo cambia cómo está escrito (o ya se había confirmado): se puede corregir con las demás.
  *   candidatos: solo variantes libres (ninguna que ya sea pareja de otra partida de AX);
  *   ocupadas: cuántas variantes del código ya tienen su pareja (no se ofrecen).
  *   metodo: 'exacto' (confirmado), 'aproximado' | 'unico' | 'recordada' | 'sin_sugerencia' (por
@@ -495,12 +533,15 @@ export function emparejar(estado, corte, { indices = new Indices(estado), fisico
     const libres = delCodigo.filter((r) => !tomadas.has(r.variante.id));
     p.ocupadas = delCodigo.length - libres.length;
     p.candidatos = libres
-      .map((r) => ({ variante_id: r.variante.id, puntaje: Math.round(parecido(ax, formasFisico(r.variante)) * 100) / 100 }))
+      .map((r) => {
+        const segura = dicenLoMismo(p.linea, r.variante);
+        return { variante_id: r.variante.id, segura, puntaje: segura ? 1 : Math.min(PUNTAJE_MAXIMO, Math.round(parecido(ax, formasFisico(r.variante)) * 100) / 100) };
+      })
       .sort((a, b) => b.puntaje - a.puntaje);
     // Una pareja confirmada con una versión anterior (sin corregir el inventario) se vuelve a proponer.
     const recordada = equivalencias[claveAx(p.linea)]?.variante_id;
     if (recordada && libres.some((r) => r.variante.id === recordada) && !sugeridas.has(recordada)) {
-      Object.assign(p, { variante_id: recordada, metodo: "recordada", puntaje: 1 });
+      Object.assign(p, { variante_id: recordada, metodo: "recordada", puntaje: 1, segura: true });
       sugeridas.add(recordada);
       continue;
     }
@@ -510,7 +551,7 @@ export function emparejar(estado, corte, { indices = new Indices(estado), fisico
   propuestas.sort((a, b) => b.c.puntaje - a.c.puntaje);
   for (const { p, c, unico } of propuestas) {
     if (p.metodo || sugeridas.has(c.variante_id)) continue;
-    Object.assign(p, { variante_id: c.variante_id, metodo: unico ? "unico" : "aproximado", puntaje: c.puntaje });
+    Object.assign(p, { variante_id: c.variante_id, metodo: unico ? "unico" : "aproximado", puntaje: c.puntaje, segura: c.segura });
     sugeridas.add(c.variante_id);
   }
   for (const p of pendientes) if (!p.metodo) p.metodo = "sin_sugerencia";
@@ -628,8 +669,8 @@ export function confirmarPareja(estado, { corteId, lineaId, varianteId, dimensio
 }
 
 /**
- * Confirma de una vez las sugerencias seguras (puntaje ≥ PUNTAJE_SEGURO), cada variante una sola
- * vez. @returns cuántas se corrigieron
+ * Confirma de una vez las sugerencias seguras (`segura`: solo cambia cómo está escrito), cada variante una sola vez.
+ * @returns cuántas se corrigieron
  */
 export function confirmarSeguras(estado, corteId, usuario = null) {
   const corte = corteAx(estado, corteId);
@@ -637,7 +678,7 @@ export function confirmarSeguras(estado, corteId, usuario = null) {
   const usadas = new Set();
   let hechas = 0;
   for (const p of emparejar(estado, corte)) {
-    if (p.confirmado || p.variante_id === null || p.puntaje < PUNTAJE_SEGURO || usadas.has(p.variante_id)) continue;
+    if (p.confirmado || p.variante_id === null || !p.segura || usadas.has(p.variante_id)) continue;
     usadas.add(p.variante_id);
     try {
       confirmarPareja(estado, { corteId, lineaId: p.linea.id, varianteId: p.variante_id }, usuario);

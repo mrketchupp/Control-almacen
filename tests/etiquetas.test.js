@@ -139,9 +139,9 @@ test("imprimir: queda en la bitácora con sus entradas; la entrada deja de falta
   const ids = et.agregarEtiquetas(estado, "material", et.etiquetasDeEntrada(estado, vale.id).map((p) => p.etiqueta));
   // En la lista ya no "falta".
   assert.deepEqual(et.entradasSinEtiquetas(estado).map((v) => v.id), [otra.id]);
-  assert.equal(et.entradasEnLista(estado).get(et.claveDeVale(vale)), 1);
+  assert.deepEqual(et.entradasEnLista(estado).get(et.claveDeVale(vale)), [vale.lineas[0].id]);
   const registro = et.registrarImpresion(estado, "material", ids, { usuario: USUARIO });
-  assert.deepEqual([registro.partidas, registro.etiquetas, registro.vales, registro.usuario], [1, 2, [{ inventario: "DLTA", vale_id: vale.id, emitido_en: vale.emitido_en }], USUARIO]);
+  assert.deepEqual([registro.partidas, registro.etiquetas, registro.vales, registro.usuario], [1, 2, [{ inventario: "DLTA", vale_id: vale.id, emitido_en: vale.emitido_en, lineas: [vale.lineas[0].id] }], USUARIO]);
   assert.match(registro.id, /^DLTA-\d+-[a-z0-9]+$/);
   assert.equal(estado.etiquetas.material.length, 0);
   assert.equal(et.impresionesPorVale(estado).get(et.claveDeVale(vale))[0].id, registro.id);
@@ -278,12 +278,12 @@ test("la marca de impresa llega a la entrada de su inventario y los ids nunca ch
   assert.deepEqual(dlta.etiquetas.material.map((e) => [e.inventario, e.origen.inventario]), [["DLTA", "DLTA"], ["GSM", "GSM"]]);
   // Las dos entradas tienen el mismo id interno en su inventario: cada una se ve por separado.
   assert.equal(valeDlta.id, valeGsm.id);
-  assert.equal(et.entradasEnLista(dlta, "GSM").get(et.claveDeVale(valeGsm)), 1);
+  assert.equal(et.entradasEnLista(dlta, "GSM").get(et.claveDeVale(valeGsm)).length, 1);
   assert.deepEqual(et.entradasSinEtiquetas(gsm, { registro: dlta }), []);
   const registro = et.registrarImpresion(dlta, "material", ids, { usuario: USUARIO });
   assert.deepEqual(registro.vales, [
-    { inventario: "DLTA", vale_id: valeDlta.id, emitido_en: valeDlta.emitido_en },
-    { inventario: "GSM", vale_id: valeGsm.id, emitido_en: valeGsm.emitido_en },
+    { inventario: "DLTA", vale_id: valeDlta.id, emitido_en: valeDlta.emitido_en, lineas: [valeDlta.lineas[0].id] },
+    { inventario: "GSM", vale_id: valeGsm.id, emitido_en: valeGsm.emitido_en, lineas: [valeGsm.lineas[0].id] },
   ]);
   assert.equal(et.impresionesPorVale(dlta, "GSM").get(et.claveDeVale(valeGsm))[0].id, registro.id);
   assert.equal(et.impresionesPorVale(dlta).get(et.claveDeVale(valeDlta))[0].id, registro.id);

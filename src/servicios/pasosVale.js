@@ -3,7 +3,7 @@
 // (`paso`, opcional como `copia_de`: no cambia el formato del estado) y nunca llega al vale emitido.
 
 import { ORIGEN_EQUIPO, conUsoEn, tieneUsoEn, tipoDeArea } from "../nucleo/areas.js";
-import { TEXTO_CANTIDAD_NO_NUMERO, decTexto, problemaDeCantidad } from "../nucleo/decimal.js";
+import { decTexto, problemaDeCantidad, textoCantidadNoNumero } from "../nucleo/decimal.js";
 import {
   aplicarPlantilla,
   conDatosFijos,
@@ -210,7 +210,7 @@ export function pendientesParaEmitir(estado, datos, { usuario = null, espacios =
     const l = e.renglon ? lineas[e.renglon - 1] : null;
     if (e.campo === "cantidad") {
       const problema = problemaDeCantidad(l?.cantidad);
-      const corto = problema === "numero" ? `${mayusculaInicial(TEXTO_CANTIDAD_NO_NUMERO)}.` : problema === "cero" ? "La cantidad debe ser mayor que 0." : "Falta la cantidad.";
+      const corto = problema === "numero" ? `${mayusculaInicial(textoCantidadNoNumero(l?.cantidad))}.` : problema === "cero" ? "La cantidad debe ser mayor que 0." : "Falta la cantidad.";
       pendientes.push({
         tipo: "cantidad",
         mensaje: `Partida ${e.renglon} · ${nombre(l)}: ${corto.charAt(0).toLowerCase()}${corto.slice(1)}`,

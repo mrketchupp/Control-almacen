@@ -4,8 +4,9 @@
 // le devuelve. Aquí se lee ese JSON y se llena el borrador; lo que no se reconoce se reporta para
 // revisarlo a mano. Nada se registra hasta que el usuario confirma como siempre.
 
-import { cantidadEscrita, decTexto } from "../nucleo/decimal.js";
+import { cantidadEscrita, conPunto, decTexto, sinMiles } from "../nucleo/decimal.js";
 import { Indices } from "../nucleo/estado.js";
+import { duenoDe } from "../nucleo/inventarios.js";
 import { claveEstricta, claveLaxa, codigoAx, fecha as fechaIso, nombrePersona, unidad } from "../nucleo/normalizar.js";
 import {
   conRenglonExistente,
@@ -210,11 +211,16 @@ export function describirArreglos(arreglos) {
 }
 
 // «5 pzas» → 5, «+3» → 3, «2,5» → 2.5, «1,000.5» → 1000.5. Lo que no es una cantidad («1e40», enorme) queda vacío
-// para capturarlo a mano (Ronda 37).
+// para capturarlo a mano (Ronda 37). «1,250» no se adivina (Ronda 46): queda como viene y su campo pide escribirla sin coma;
+// con coma y punto juntos no hay duda.
 const cantidadDe = (v) => {
   if (typeof v !== "string") return decTexto(cantidadEscrita(v)) ?? "";
-  const t = v.includes(".") ? v.replace(/,/g, "") : v.replace(",", ".");
-  const n = cantidadEscrita(/^\s*[+-]?(\d+\.?\d*|\.\d+)(?![eE][+-]?\d)/.exec(t)?.[0] ?? "");
+  const [, numero, resto] = /^\s*([+-]?[\d.,]*)(.*)$/s.exec(v);
+  if (/^[eE][+-]?\d/.test(resto)) return "";
+  const t = numero.replace(/[.,]+$/, ""); // la puntuación de lo que sigue: «5, pzas»
+  const miles = sinMiles(t);
+  if (miles !== null && !t.includes(".")) return t;
+  const n = cantidadEscrita(miles ?? conPunto(t));
   return n === null ? "" : decTexto(n);
 };
 
@@ -311,6 +317,8 @@ export function ubicacionPorNombre(estado, nombre) {
   return candidatas.length === 1 ? candidatas[0] : null;
 }
 
+const huellaEncontrada = (s) => [s.ubicacion_id, s.codigo, claveEstricta(s.dimension), claveEstricta(s.np), unidad(s.um), s.cantidad].join("|");
+
 /**
  * Carga lo contado que devolvió el asistente en el conteo en captura. Cada renglón se ubica por su
  * contenedor + ITEM (la posición en la hoja de conteo) y se confirma con el código; si no coincide,
@@ -334,6 +342,7 @@ export function aplicarConteoIA(estado, conteo, respuesta, { indices = new Indic
   const fecha = fechaIso(texto(respuesta.fecha));
   if (fecha) datos.fecha = fecha;
   const reporte = { capturados: 0, sobrantes: 0, fueraDeAlcance: [], noReconocidos: [], dudosos: [] };
+  const yaEncontradas = new Set((conteo.nuevos ?? []).map(huellaEncontrada));
   const unaSola = datos.ubicaciones.length === 1 ? indices.ubicacion(datos.ubicaciones[0]) : null;
   for (const hoja of hojas) {
     const ubicacion = ubicacionPorNombre(estado, hoja.contenedor) ?? (hojas.length === 1 ? unaSola : null);
@@ -363,16 +372,35 @@ export function aplicarConteoIA(estado, conteo, respuesta, { indices = new Indic
         const mismos = lista.filter((e) => codigoDe(e) === codigo);
         const dim = claveEstricta(r.dimension);
         // Con dimensión, debe coincidir; sin dimensión, solo si ese código tiene un único renglón ahí.
-        renglon = dim ? (mismos.find((e) => indices.variante(e.variante_id).dimension_clave === dim) ?? null) : mismos.length === 1 ? mismos[0] : null;
+        if (dim) {
+          const iguales = mismos.filter((e) => indices.variante(e.variante_id).dimension_clave === dim);
+          // Varias con esa dimensión: la del mismo NP y unidad. Si no se sabe cuál es, no se adivina (Ronda 46).
+          const exactas = iguales.filter((e) => {
+            const v = indices.variante(e.variante_id);
+            return v.np_clave === claveEstricta(r.np) && (!unidad(r.um) || v.um === unidad(r.um));
+          });
+          if (iguales.length > 1 && exactas.length !== 1) {
+            reporte.noReconocidos.push(`${etiqueta}: hay ${iguales.length} partidas con esa dimensión, captúrala a mano`);
+            continue;
+          }
+          renglon = (iguales.length > 1 ? exactas : iguales)[0] ?? null;
+        } else if (mismos.length === 1) renglon = mismos[0];
+        // De varias, la que tampoco tiene dimensión en el inventario (mismo NP y unidad): es esa partida, no una encontrada.
+        if (!renglon && !dim) {
+          renglon = mismos.find((e) => {
+            const v = indices.variante(e.variante_id);
+            return duenoDe(e) === null && v.dimension_clave === "" && v.np_clave === claveEstricta(r.np) && (!unidad(r.um) || v.um === unidad(r.um));
+          }) ?? null;
+        }
       }
       if (renglon) {
         datos.capturas = { ...datos.capturas, [renglon.id]: contado };
         reporte.capturados += 1;
       } else if (codigo !== null) {
-        datos.nuevos = [
-          ...(datos.nuevos ?? []),
-          { ...nuevoSobrante(ubicacion.id), codigo, descripcion: (estado.articulos[codigo]?.descripcion ?? texto(r.descripcion)).toUpperCase(), dimension: texto(r.dimension).toUpperCase(), np: texto(r.np).toUpperCase(), um: unidad(r.um), cantidad: contado },
-        ];
+        const encontrada = { ...nuevoSobrante(ubicacion.id), codigo, descripcion: (estado.articulos[codigo]?.descripcion ?? texto(r.descripcion)).toUpperCase(), dimension: texto(r.dimension).toUpperCase(), np: texto(r.np).toUpperCase(), um: unidad(r.um), cantidad: contado };
+        // La misma respuesta cargada otra vez no vuelve a añadir lo encontrado (Ronda 46).
+        if (yaEncontradas.has(huellaEncontrada(encontrada))) continue;
+        datos.nuevos = [...(datos.nuevos ?? []), encontrada];
         reporte.sobrantes += 1;
       } else {
         reporte.noReconocidos.push(`${etiqueta}: sin código ni ITEM que coincida`);

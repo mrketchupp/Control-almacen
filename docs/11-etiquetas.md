@@ -36,7 +36,9 @@ aquí.
    - **A mano:** al escribir el código sugiere códigos (por número o por nombre) y llena el nombre (AX o inventario);
      la dimensión y el NP sugieren los del código.
    - **Lista del generador:** el `.json` exportado del teléfono (material y código AX a la vez).
-   - **Entradas recientes sin etiquetas:** atajos a las últimas entradas que no tienen etiquetas impresas ni en la lista.
+   - **Entradas recientes sin etiquetas:** atajos a las últimas entradas a las que les falta la etiqueta de alguna partida
+     (ni impresa ni en la lista). Las que van a medias dicen «2 de 5 con etiqueta»; al abrirlas solo viene marcado lo que
+     falta (Ronda 46).
 3. **Lista por imprimir:** cantidad editable, *Editar*, *Duplicar*, quitar (con *Deshacer*) y casilla para dejar alguna
    fuera de esta impresión. *Vista previa e imprimir* → hojas exactas → *Imprimir* → **¿Salieron bien?** *Sí, quitarlas de
    la lista* / *Sí, pero dejarlas* / *No, volver a intentar*. Solo al decir *sí* se anota en la bitácora y se marcan las
@@ -120,7 +122,9 @@ y se corrigió:
   `{ tipo: "ARCHIVO", archivo }`) y `agregada_en`. Es una **copia**: si después cambia el inventario, la etiqueta no cambia.
 - `estado.impresiones_etiquetas = [{ id, fecha_hora, usuario, tipo, partidas, etiquetas, vales: [{ inventario, vale_id }] }]`:
   bitácora (cada marca con `emitido_en` de la entrada). Una entrada «tiene etiquetas» si aparece en `vales` de alguna
-  impresión con su id y su `emitido_en`. **Los vales no se tocan.**
+  impresión con su id y su `emitido_en`. Desde la Ronda 46 cada marca lleva también `lineas: [linea_id…]`, las partidas que se
+  imprimieron (opcional, sin subir formato; sin ella vale por la entrada completa, como antes). `estadoEtiquetas(estado,
+  vale)` da impresas, en la lista, total y faltan; cuentan las partidas que llevan existencia. **Los vales no se tocan.**
 - `config.etiquetas = { diseno: { hoja, margen_sup, margen_lat, ancho, alto, sep_x, sep_y, fuente, borde },
   identidad: { <id_a>: { logo_izq, logo_der, texto }, <id_b>: {…} } }`: **compartido** entre Inventario A y Inventario B
   (`VALORES_COMPARTIDOS.etiquetas`), así una etiqueta de Inventario B lleva el logo de Inventario B aunque se imprima desde Inventario A. En la
