@@ -427,6 +427,9 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   - **Etiquetas:** la marca de cada entrada lleva `lineas` (opcional; sin ella vale por toda la entrada); `estadoEtiquetas(estado, vale)`.
   - **Paso 2:** `useEnterAgrega` (el segundo Enter va a la cantidad) en salida y entrada; `partidasRepetidas` (la misma `existencia_id`, o código y
     clave si no lleva existencia).
+  - **Escritura:** `enMayusculas(campo)` (`ui/componentes.js`; `Combo` y `CampoSugerido` con `mayusculas`) pone las mayúsculas en el mismo
+    `onInput` y conserva el cursor: nunca `value.toUpperCase()` hacia un `value` controlado. Un campo atado a `sinEtapa` / `conEtapa` guarda
+    aparte lo tecleado (`tecleadas` en `paraQuien.js`): recortan la orilla y se comían los espacios.
   - **Otros:** `problemaDeFolioCorte` (auditoría); `Sesion.revisarDia` (respaldo del día con la ventana abierta varios días: cada 15 min y al volver
     a la ventana); `descargasDe` / `recordarDescarga` (hora en las tarjetas del reporte); `DatosMasNuevos` (una versión vieja no abre datos de una
     más nueva). Pruebas: `comas`, `conteoAbierto`, `medidas`, `corteAuditoria`, `etiquetasParciales`, `respaldoDelDia` y `azar` (secuencias

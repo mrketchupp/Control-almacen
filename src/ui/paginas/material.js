@@ -33,7 +33,7 @@ import {
 } from "../../servicios/buscarMaterial.js";
 import { deVale, folioDeVale } from "../../servicios/copiarVale.js";
 import { disponibles, partidasRepetidas, plantillaArea } from "../../servicios/vales.js";
-import { AyudaAtajos, CampoCantidad, Pastilla, Tecla, num, useAtajo, useSesion } from "../componentes.js";
+import { AyudaAtajos, CampoCantidad, Pastilla, Tecla, enMayusculas, num, useAtajo, useSesion } from "../componentes.js";
 import { html } from "../html.js";
 import { desplazamiento } from "../desplazamiento.js";
 import { Icono } from "../iconos.js";
@@ -397,7 +397,7 @@ function PartidaVale({ l, n, estado, indices, conPartidas, np, hay, pedido, edit
       ${existencia
         ? html`<span class="partida-um">${l.um}</span>`
         : html`<input class="partida-um-campo" value=${l.um ?? ""} placeholder="UM" aria-label=${`Unidad de la partida ${n}`}
-            onInput=${(ev) => alCambiar({ um: ev.currentTarget.value.toUpperCase() })} />`}
+            onInput=${(ev) => alCambiar({ um: enMayusculas(ev.currentTarget) })} />`}
     </div>
     <button type="button" class="partida-quitar" aria-label=${`Quitar la partida ${n}`} title="Quitar" onClick=${alQuitar}>
       <span aria-hidden="true">×</span>
@@ -488,7 +488,7 @@ function EditarPartida({ linea, n, items, estado, indices, np, ultimas, nombreAr
       ${!existencia
         ? html`<label class="campo campo-um"><span>Unidad</span>
             <input value=${linea.um ?? ""} placeholder="UM" onInput=${(e) => {
-              const um = e.currentTarget.value.toUpperCase();
+              const um = enMayusculas(e.currentTarget);
               alCambiar((l) => ({ ...l, um }));
             }} /></label>`
         : null}

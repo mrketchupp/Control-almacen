@@ -7,7 +7,7 @@ import { fechaDelDia, fmtFecha, hoyIso } from "../../nucleo/fechas.js";
 import { ErrorCapturaIA, INSTRUCCIONES, describirArreglos, interpretarRespuesta } from "../../servicios/capturaIA.js";
 import { entradaConFolioBase, folioEntrada } from "../../servicios/entradas.js";
 import { esOrigenFrecuente, leerRespuestaCopilot, origenesFrecuentes, puestoDeQuienEntrega, quienesEntregan } from "../../servicios/pasosEntrada.js";
-import { Boton, CampoSugerido, Ventana, useSesion } from "../componentes.js";
+import { Boton, CampoSugerido, Ventana, enMayusculas, useSesion } from "../componentes.js";
 import { html } from "../html.js";
 import { Icono } from "../iconos.js";
 import { copiarTexto } from "./capturaIA.js";
@@ -109,6 +109,7 @@ export function PasoDeDondeViene({ datos, alCambiar, faltan = [], marcar = false
             <${CampoSugerido}
               id="viene-de"
               valor=${frecuente ? "" : datos.origen}
+              mayusculas
               alCambiar=${(origen) => cambiar({ origen: origen.toUpperCase() })}
               sugerencias=${lugares}
               placeholder=${origenes.length ? "Otro origen…" : "Base o equipo"}
@@ -180,6 +181,7 @@ export function PasoDeDondeViene({ datos, alCambiar, faltan = [], marcar = false
             <${CampoSugerido}
               id="entrego-nombre"
               valor=${datos.entrego_nombre ?? ""}
+              mayusculas
               alCambiar=${(nombre) => cambiarEntrego(nombre.toUpperCase())}
               sugerencias=${entregan}
               placeholder="Chofer o almacenista de la base"
@@ -193,7 +195,7 @@ export function PasoDeDondeViene({ datos, alCambiar, faltan = [], marcar = false
               value=${datos.entrego_puesto ?? ""}
               autocomplete="off"
               placeholder="Se llena con el último"
-              onInput=${(e) => cambiar({ entrego_puesto: e.currentTarget.value.toUpperCase() })}
+              onInput=${(e) => cambiar({ entrego_puesto: enMayusculas(e.currentTarget) })}
             />
           </label>
         </div>

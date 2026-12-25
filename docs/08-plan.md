@@ -344,6 +344,10 @@ corregido: al corregir un vale de una partida que después cambió de unidad, lo
 clave corregida y regresada dejaba de baja a su material; corregir una entrada quitaba una partida ya contada en el conteo abierto; y
 de lo que se pega de Copilot, `1,250 PZA` o `12 000` sin comillas se leían como 1 y 12, y una partida que venía dos veces en la
 respuesta se quedaba con la última (ahora se suma y lo dice).
+Dos más, salidos al construir las propuestas de los pasos y comprobados en la herramienta: en las observaciones de una transferencia
+se perdía el espacio de cada palabra al teclear (`RIG 34` + ` URGE HOY` quedaba `RIG 34URGEHOY`; pegado, no); y en los campos que pasan
+a mayúsculas (entradas: solicita, O.C., dimensión, NP, U.M., origen y entregó; salidas: U.M.) el cursor se iba al final al corregir a
+media palabra y las letras quedaban en desorden.
 Con un respaldo real del Inventario B (solo en local): los saldos de todas sus partidas quedan iguales al pasar al formato 19.
 ☐ Falta comprobarlo con el Inventario A.
 Pendiente: P-39 (fechas de un día para otro).

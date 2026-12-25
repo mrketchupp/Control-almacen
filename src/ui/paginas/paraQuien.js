@@ -223,6 +223,8 @@ export function PasoParaQuien({ datos, alCambiar, faltan = [], pie, correccion =
   const etapa = pideEtapa(estado, datos);
   const [editarEtapa, setEditarEtapa] = useState(false);
   const [editarObservaciones, setEditarObservaciones] = useState(false);
+  // Lo tecleado, tal cual, mientras se escribe: `conEtapa` recorta la orilla y se comería el espacio de cada palabra.
+  const [tecleadas, setTecleadas] = useState(null);
   const faltaEn = (campo) => faltan.find((f) => f.campo === campo)?.mensaje ?? null;
   const cambiar = (cambios) => alCambiar({ ...datos, ...cambios });
   const enfocarNombre = () => requestAnimationFrame(() => document.getElementById("quien-recibe")?.focus());
@@ -365,8 +367,12 @@ export function PasoParaQuien({ datos, alCambiar, faltan = [], pie, correccion =
           <label class="campo">
             <span>Observaciones</span>
             <textarea rows="4" aria-label="Observaciones de la transferencia"
-              value=${etapa ? sinEtapa(observaciones) : observaciones}
-              onInput=${(e) => cambiar({ observaciones: etapa ? conEtapa(e.currentTarget.value, datos.etapa_perforacion ?? "") : e.currentTarget.value })}></textarea>
+              value=${tecleadas ?? (etapa ? sinEtapa(observaciones) : observaciones)}
+              onInput=${(e) => {
+                setTecleadas(e.currentTarget.value);
+                cambiar({ observaciones: etapa ? conEtapa(e.currentTarget.value, datos.etapa_perforacion ?? "") : e.currentTarget.value });
+              }}
+              onBlur=${() => setTecleadas(null)}></textarea>
           </label>
           <${Boton} aria-label="Terminar edición de observaciones" onClick=${() => setEditarObservaciones(false)}>Terminar edición<//>
         </div>`

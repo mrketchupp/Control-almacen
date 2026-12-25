@@ -171,6 +171,27 @@ test("editar una partida de entrada: botones arriba y la descripción del códig
     assert.match(await page.locator(".tarjeta-entrada").first().locator(".clave-entrada").innerText(), /SINT-07/);
   });
 
+  // Ronda 46: estos campos pasan lo escrito a mayúsculas; al corregir a media palabra el cursor se iba al final y las
+  // letras quedaban en desorden («ABCDEF» con «xyz» en medio daba «ABXCDEFYZ»).
+  await t.test("corregir a media palabra: el cursor se queda donde iba", async () => {
+    const enMedio = async (campo, texto, posicion, tecleado) => {
+      await campo.fill(texto);
+      await campo.evaluate((el, i) => { el.focus(); el.setSelectionRange(i, i); }, posicion);
+      await page.keyboard.type(tecleado, { delay: 15 });
+      return { valor: await campo.inputValue(), cursor: await campo.evaluate((el) => el.selectionStart) };
+    };
+    const lote = page.locator(".tarjeta-entrada").nth(1).getByRole("combobox");
+    const oc = page.getByLabel("O.C. de la partida 2", { exact: true });
+    assert.deepEqual(await enMedio(lote, "J. PEREZ", 3, "lopez "), { valor: "J. LOPEZ PEREZ", cursor: 9 });
+    assert.deepEqual(await enMedio(oc, "OC-72", 3, "a1-"), { valor: "OC-A1-72", cursor: 6 });
+    const panel = await editar(2);
+    assert.deepEqual(await enMedio(panel.locator("#editar-dimension"), "ABCDEF", 2, "xyz"), { valor: "ABXYZCDEF", cursor: 5 });
+    assert.deepEqual(await enMedio(panel.locator("#editar-np"), "SKF 7", 4, "n "), { valor: "SKF N 7", cursor: 6 });
+    await page.keyboard.press("Escape");
+    await panel.waitFor({ state: "detached" });
+    await esperar((e) => lineas(e)[1].lote === "J. LOPEZ PEREZ" && lineas(e)[1].oc === "OC-A1-72", "No se guardó lo corregido a media palabra");
+  });
+
   await t.test("ventana angosta: la cabeza del panel se queda arriba al desplazar la página", async () => {
     await page.setViewportSize({ width: 820, height: 700 });
     const panel = await editar(2);

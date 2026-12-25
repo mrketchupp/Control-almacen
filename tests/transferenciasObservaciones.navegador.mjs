@@ -76,7 +76,12 @@ test("transferencia: observaciones protegidas, edición explícita y etapa separ
   assert.match(await page.getByRole("textbox", { name: "Observaciones de la transferencia", exact: true }).inputValue(), /^MATERIAL SUMINISTRADO PARA USO EN RIG 165$/m);
   const entrada = page.getByRole("textbox", { name: "Observaciones de la transferencia", exact: true });
   assert.doesNotMatch(await entrada.inputValue(), /ETAPA DE PERFORACION/);
-  await entrada.fill("OBSERVACION PERSONALIZADA\nSEGUNDA LINEA");
+  // Ronda 46: tecleada letra por letra, como en el almacén: los espacios y el Enter del final no se pierden.
+  await entrada.fill("");
+  await entrada.pressSequentially("OBSERVACION PERSONALIZADA");
+  await entrada.press("Enter");
+  await entrada.pressSequentially("SEGUNDA LINEA");
+  assert.equal(await entrada.inputValue(), "OBSERVACION PERSONALIZADA\nSEGUNDA LINEA");
   await page.getByRole("button", { name: "Terminar edición de observaciones", exact: true }).click();
   assert.equal(await entrada.count(), 0);
   // El cambio de página guarda inmediatamente lo pendiente, sin esperar al temporizador del borrador.

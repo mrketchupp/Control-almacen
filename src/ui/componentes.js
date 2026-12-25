@@ -422,11 +422,26 @@ export function confirmar(texto) {
 }
 
 /**
+ * Lo escrito en un campo, en mayúsculas, sin que el cursor se vaya al final al corregir a media palabra. Va en el mismo
+ * `onInput`: si las mayúsculas las pone el siguiente dibujo, el navegador manda el cursor al final en cada letra.
+ */
+export function enMayusculas(campo) {
+  const { value, selectionStart, selectionEnd } = campo;
+  const mayusculas = value.toUpperCase();
+  if (mayusculas !== value) {
+    campo.value = mayusculas;
+    campo.setSelectionRange(selectionStart, selectionEnd);
+  }
+  return mayusculas;
+}
+
+/**
  * Campo de texto con lista de opciones (combobox). El padre calcula las opciones a partir
  * del texto. Flechas para moverse, Enter elige, Escape cierra.
  *   extra: { etiqueta, alElegir } → última opción fija (p. ej. "Otra clave…")
  *   alEnter(e): Enter con la lista cerrada o vacía
  *   alSalir(): al perder el foco (sin haber elegido de la lista)
+ *   mayusculas: lo escrito pasa a mayúsculas en el momento
  */
 export function Combo({
   id,
@@ -445,6 +460,7 @@ export function Combo({
   alSalir = null,
   abrirAlEnfocar = true,
   autoMarcar = true,
+  mayusculas = false,
 }) {
   const inicial = autoMarcar ? 0 : -1;
   const [abierto, setAbierto] = useState(false);
@@ -491,7 +507,7 @@ export function Combo({
       aria-expanded=${abierto && total > 0}
       aria-label=${ariaLabel || placeholder}
       onInput=${(e) => {
-        alEscribir(e.currentTarget.value);
+        alEscribir(mayusculas ? enMayusculas(e.currentTarget) : e.currentTarget.value);
         setAbierto(true);
         setMarcado(inicial);
       }}
@@ -696,7 +712,7 @@ export function CampoCantidad({ id, valor, alCambiar, clase = "", ariaLabel, inv
 }
 
 /** Campo de texto libre con sugerencias (sustituye a <input list> + <datalist>). */
-export function CampoSugerido({ id, valor, alCambiar, sugerencias, placeholder = "", ariaLabel, clase = "", limite = 12 }) {
+export function CampoSugerido({ id, valor, alCambiar, sugerencias, placeholder = "", ariaLabel, clase = "", limite = 12, mayusculas = false }) {
   const texto = valor ?? "";
   const opciones = useMemo(() => {
     const palabras = sinAcentos(texto).split(/\s+/).filter(Boolean);
@@ -717,5 +733,6 @@ export function CampoSugerido({ id, valor, alCambiar, sugerencias, placeholder =
     placeholder=${placeholder}
     ariaLabel=${ariaLabel || placeholder}
     autoMarcar=${false}
+    mayusculas=${mayusculas}
   />`;
 }

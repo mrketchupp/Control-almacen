@@ -27,7 +27,7 @@ import {
   tipoPorDefecto,
   varianteEscrita,
 } from "../../servicios/materialEntrada.js";
-import { AyudaAtajos, Boton, CampoCantidad, CampoSugerido, Pastilla, Tecla, num, useAtajo, useSesion } from "../componentes.js";
+import { AyudaAtajos, Boton, CampoCantidad, CampoSugerido, Pastilla, Tecla, enMayusculas, num, useAtajo, useSesion } from "../componentes.js";
 import { html } from "../html.js";
 import { Icono } from "../iconos.js";
 import { ResumenDeDondeViene } from "./deDondeViene.js";
@@ -125,7 +125,7 @@ function PartidaEntrada({ l, n, estado, indices, editando, nueva, solicitantes, 
               autocomplete="off"
               placeholder="U.M."
               aria-label=${`Unidad de la partida ${n}`}
-              onInput=${(e) => alCambiar({ um: e.currentTarget.value.toUpperCase() })}
+              onInput=${(e) => alCambiar({ um: enMayusculas(e.currentTarget) })}
             />`
           : html`<span class="um-entrada">${texto(l.um) || "U.M."}</span>`}
       </div>
@@ -149,6 +149,7 @@ function PartidaEntrada({ l, n, estado, indices, editando, nueva, solicitantes, 
         <${CampoSugerido}
           id=${`lote-${l.uid}`}
           valor=${l.lote ?? ""}
+          mayusculas
           alCambiar=${(lote) => alCambiar({ lote: lote.toUpperCase() })}
           sugerencias=${solicitantes}
           placeholder="Falta solicitante"
@@ -163,7 +164,7 @@ function PartidaEntrada({ l, n, estado, indices, editando, nueva, solicitantes, 
           autocomplete="off"
           placeholder="Falta O.C."
           aria-label=${`O.C. de la partida ${n}`}
-          onInput=${(e) => alCambiar({ oc: e.currentTarget.value.toUpperCase() })}
+          onInput=${(e) => alCambiar({ oc: enMayusculas(e.currentTarget) })}
         />
       </label>
     </div>
@@ -238,21 +239,24 @@ function EditarPartidaEntrada({ linea, n, estado, indices, saldos, alListo, alCa
       </label>
       <label class="campo campo-grande">
         <span>Dimensión</span>
-        <input id="editar-dimension" value=${campos.dimension} autocomplete="off" placeholder="S/D" onInput=${(e) => cambiar({ dimension: e.currentTarget.value.toUpperCase() })} />
+        <input id="editar-dimension" value=${campos.dimension} autocomplete="off" placeholder="S/D" onInput=${(e) => cambiar({ dimension: enMayusculas(e.currentTarget) })} />
       </label>
       <label class="campo campo-grande">
         <span>NP</span>
-        <input id="editar-np" value=${campos.np} autocomplete="off" placeholder="Sin NP" onInput=${(e) => cambiar({ np: e.currentTarget.value.toUpperCase() })} />
+        <input id="editar-np" value=${campos.np} autocomplete="off" placeholder="Sin NP" onInput=${(e) => cambiar({ np: enMayusculas(e.currentTarget) })} />
       </label>
       <label class="campo campo-grande campo-um-editar">
         <span>U.M.</span>
-        <input id="editar-um" value=${campos.um} autocomplete="off" onInput=${(e) => cambiar({ um: e.currentTarget.value.toUpperCase() })} />
+        <input id="editar-um" value=${campos.um} autocomplete="off" onInput=${(e) => cambiar({ um: enMayusculas(e.currentTarget) })} />
       </label>
     </div>
     ${codigo !== null && !articulo
       ? html`<label class="campo campo-grande">
           <span>Descripción (código nuevo)</span>
-          <input id="editar-descripcion" value=${campos.descripcion} autocomplete="off" onInput=${(e) => setCampos((c) => ({ ...c, descripcion: e.currentTarget.value.toUpperCase() }))} />
+          <input id="editar-descripcion" value=${campos.descripcion} autocomplete="off" onInput=${(e) => {
+            const descripcion = enMayusculas(e.currentTarget);
+            setCampos((c) => ({ ...c, descripcion }));
+          }} />
         </label>`
       : null}
     <label class="casilla">
