@@ -350,14 +350,16 @@ a mayúsculas (entradas: solicita, O.C., dimensión, NP, U.M., origen y entregó
 media palabra y las letras quedaban en desorden.
 Con un respaldo real del Inventario B (solo en local): los saldos de todas sus partidas quedan iguales al pasar al formato 19.
 ☐ Falta comprobarlo con el Inventario A.
-Pendiente: P-39 (fechas de un día para otro).
+Pendientes: P-39 (fechas de un día para otro) y P-40 (lo que lee Copilot y no cuadra).
 
 **Ronda 45 — rediseño completo con Raora (pedido del usuario).** El usuario descartó Anaquel («todo está muy sobrecargado») y
 pidió rediseñar toda la aplicación desde cero, salvo los flujos de vale de salida y de entrada, con Raora, su propio sistema de
 diseño. Se estudió cada parte de la herramienta, se escribieron seis propuestas y se construyeron tres prototipos navegables sobre los
 servicios de verdad: *Días*, *La mesa* y *Mostrador*. Para hacer las mismas 15 cosas, las palabras a la vista bajan entre 55 y 61 %, y las
 que van en párrafos, de 995 a casi ninguna. La herramienta que se usa no cambió. Salieron además diez fallos de la versión actual,
-corregidos en la Ronda 46. Todo en `docs/17-rediseno-raora.md`. **En espera:** que el usuario elija antes de construir nada.
+corregidos en la Ronda 46. Después, por pedido del usuario, se agregaron a los prototipos tres maneras nuevas de hacer los vales de salida y de
+entrada: *El talonario* (recomendado), *La libreta* y *De corrido*, que se combinan entre sí (§11). Todo en `docs/17-rediseno-raora.md`. **En
+espera:** que el usuario elija antes de construir nada.
 
 **Ronda 44 — sistema de diseño nuevo, Anaquel (pedido del usuario; descartado el 2026-12-25, ver Ronda 45).** Fases 0 y 1: lectura del proyecto y
 auditoría de la interfaz contra Material 3 / M3 Expressive, la HIG de Apple, WCAG 2.2 y WAI-ARIA, con capturas en

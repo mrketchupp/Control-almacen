@@ -1,7 +1,8 @@
 # 17 — Rediseño completo con Raora (Ronda 45)
 
-> **Estado (2026-12-25): propuesta entregada, falta que el usuario elija.** Son tres prototipos navegables. La herramienta que se usa no
-> cambió: ni pantallas, ni servicios, ni datos. **No empezar a construir sin su elección.**
+> **Estado (2026-12-25): propuesta entregada, falta que el usuario elija.** Son tres prototipos navegables y, dentro de ellos, tres maneras nuevas
+> de hacer los vales de salida y de entrada (§11). El rediseño no ha tocado la herramienta que se usa: ni pantallas, ni servicios, ni datos. **No empezar
+> a construir sin su elección.**
 >
 > DLTA es el Inventario A; GSM, el Inventario B; FX, el material de GSM que lleva su propio libro. «R34» es la Ronda 34 de `08-plan.md`.
 
@@ -45,6 +46,7 @@ la misma página:
 
 1. **DLTA y GSM juntos, sin mezclarse.** Se ven en la misma lista, cada cosa con su inventario escrito y su color. Las existencias nunca se suman; sí van juntos los vales del día y lo que falta en AX.
 2. **El inventario se elige al empezar**, con el botón que ya lleva su folio (por ejemplo, «DLTA 128» y «GSM 214»). No se deduce del material.
+   Con las maneras nuevas de §11 es al revés: el material dice de cuál es.
 3. **Guardar los libros de los dos es un clic.** Si algo falla (Excel abierto, sin permiso), el aviso se queda en su sitio con el botón que lo resuelve.
 4. **Se ve qué día falta** y por qué: sin guardar, le falta un libro o cambió después de guardarse.
 5. **No se suman piezas de dimensiones distintas**: «20 dimensiones», no «150 piezas».
@@ -138,8 +140,8 @@ En «Días»; en las otras dos cambia el lugar, no la función.
 - **Letra:** la CSP no deja cargar fuentes. Los títulos usan Bahnschrift, que ya viene con Windows 10 y 11.
 - **Color:** DLTA azul, GSM morado y FX verde, generados con la herramienta de Raora para que el contraste esté calculado.
 - **El código de los prototipos, el de Raora y `RAORA-PROPUESTAS.md` (lo que le faltó) no están en este repositorio**, que es público, hasta que
-  el usuario lo decida. Se le entregaron en la conversación: `propuestas.html` y `fuentes-del-prototipo.zip`, con cómo volver a compilarlos
-  (`LEEME.txt`). Una sesión nueva tiene que pedírselos.
+  el usuario lo decida. Se le entregaron en la conversación: `propuestas-2.html` y `fuentes-del-prototipo-2.zip` (reemplazan a los primeros, sin el 2),
+  con cómo volver a compilarlos (`LEEME.txt`). Una sesión nueva tiene que pedírselos.
 
 ## 8. Qué se probó y qué no
 
@@ -162,8 +164,8 @@ teléfono real ni un lector de pantalla.
 
 ## 9. Cómo seguir cuando el usuario elija
 
-Los fallos de §10 ya se corrigieron en la versión actual (Ronda 46). El usuario pidió además que las propuestas incluyan rediseños de los
-**pasos** del vale de salida y del de entrada; se agregan a los prototipos antes de que elija.
+Los fallos de §10 ya se corrigieron en la versión actual (Ronda 46). Los rediseños de los **pasos** del vale de salida y del de entrada, que el
+usuario pidió después, ya están en los prototipos (§11): tiene que elegir la propuesta, la manera de la salida y la de la entrada.
 
 1. Si pide mezclar propuestas, ajustar el prototipo y volver a enseñarlo antes de tocar la herramienta.
 2. Construir por partes, en este orden: marco y búsqueda → material → vales (salida y entrada con sus pasos) → cierre del día → conteo →
@@ -192,3 +194,87 @@ sin avisar. La tabla dice cómo estaban; el rediseño no debe traerlos de vuelta
 | 10 | Paso 2 del vale de salida | Dos Enter seguidos agregan la misma partida dos veces; nada lo dice antes de emitir | `src/ui/paginas/material.js` |
 
 No es un fallo: en el paso 2, «balero 6314» en un solo campo no encuentra nada, porque la dimensión va en el suyo (pedido del usuario, Ronda 35).
+
+## 11. Los pasos del vale: tres maneras nuevas
+
+El usuario pidió que las propuestas incluyeran también rediseños de los pasos del vale de salida (3) y del de entrada (4). Se construyeron
+**tres maneras completas**, dentro de los mismos prototipos. Cada propuesta trae la suya, pero **se combinan como se quiera**: en la pestaña del
+borde derecho se elige por separado cómo se hace la salida y cómo la entrada, o se vuelve a «En pasos, como hoy». Lo empezado de una manera se
+sigue de otra.
+
+| | Salida | Entrada | Trae |
+|---|---|---|---|
+| **El talonario** | Se escribe en el vale mismo, como en el papel; al lado sale lo que cabe en cada hueco. Varios esperan debajo y salen juntos | La misma hoja, en el orden del vale de la base, para comparar fila contra fila | *Días* |
+| **La libreta** | Se apunta quién se lleva qué, a cualquier hora; los vales salen juntos de lo apuntado | *Llegó* y luego *Por acomodar*: registrar y decir dónde quedó son dos momentos | *La mesa* |
+| **De corrido** | Una sola línea («2 bulbo 175 beatriz») que se reparte sola en cuánto, qué y para quién | La herramienta pone lo que sabe y Enter lleva de hueco en hueco | *Mostrador* |
+
+### Cuántos pasos cuestan
+
+Un paso es un clic, una tecla o algo escrito de corrido, por el camino más corto y sin contar la impresión. Son los mismos vales inventados en las
+cuatro:
+
+| Vale | En pasos, como hoy | El talonario | La libreta | De corrido |
+|---|---|---|---|---|
+| Salida de una partida | 10 | 8 | 7 | 5 |
+| Salida de cuatro partidas, una con más de lo que hay | 25 | 16 | 16 | 13 |
+| Salida: tres vales, tres personas, los dos inventarios | 30 | 18 juntos, 20 uno por uno | 17 | 9 |
+| Entrada de una partida conocida | 20 | 13 | 13 | 7 |
+| Entrada de ocho partidas que leyó Copilot | 16 | 8 | 8 | 8 |
+| Entrada de un material que no estaba | 28 | 17 | 18 | 9 |
+
+Menos pasos no es siempre mejor: en un vale sencillo las tres se parecen. Lo que las separa es lo que hay que aprender y lo que deja pasar cada una:
+
+| | Lo que hay que aprender | Lo que se le puede pasar a alguien |
+|---|---|---|
+| **El talonario** | Nada: es el vale que ya se firma | Que otro vale se quedó esperando debajo |
+| **La libreta** | Que apuntar y emitir son dos momentos | Creer que ya salió lo que solo está apuntado (la portada lo recuerda) |
+| **De corrido** | El orden de la frase, y leer lo que entendió | Que la siguiente partida sigue a nombre de la persona anterior si no se dice otra |
+| **En pasos, como hoy** | Casi nada | Empezar el vale en el inventario equivocado: se elige antes que el material |
+
+### Recomendación
+
+**El talonario, en la salida y en la entrada, sobre *Días*.** Es lo que trae puesto.
+
+- Es una sola cosa que aprender, y se parece al papel que ya se firma.
+- Dos revisores independientes (dos agentes: uno como quien la abre por primera vez, otro como quien hace vales cada noche) hicieron los mismos vales de
+  las cuatro maneras. Los dos eligieron El talonario para la entrada. Para la salida, el de cada noche también; el de la primera vez puso La libreta
+  un punto arriba. Lo que señalaron se corrigió después y no se volvió a juzgar. No son gente del almacén: sirve para descartar, no para decidir.
+- Cuesta casi los mismos pasos que La libreta y, sumando los seis vales de la tabla, 80 en lugar de los 129 de hoy.
+
+**En contra:** De corrido es más corta, sobre todo con varios vales seguidos (9 pasos contra 18). Y dejar varios esperando para emitirlos juntos se
+agregó después de esa revisión: nadie de fuera lo ha probado.
+
+**Cuándo elegir otra:** *La libreta*, si lo normal es apuntar durante el turno y hacer los vales al final. *De corrido*, si quien los hace escribe
+rápido y siempre es la misma persona: es la más corta, y fue la que más confundió cuando algo no salía a la primera.
+
+### Lo que comparten las tres
+
+1. **Una sola pantalla para DLTA y GSM.** El material dice de cuál es; si está en los dos, se pregunta. Es lo contrario de lo propuesto en §3, punto 2,
+   y solo vale con estas maneras: «En pasos, como hoy» sigue eligiendo el inventario al empezar.
+2. **La persona dice el área**: se propone la de sus vales recientes, a la vista, y se cambia ahí mismo.
+3. **La cantidad nunca se pone sola.**
+4. **Varios vales a la vez**: se emiten y se imprimen juntos con una sola pregunta, que enseña los folios antes de usarlos. Todos o ninguno.
+5. **Lo que la herramienta supone se ve supuesto** (punteado) hasta que alguien lo confirma: el contenedor, quién lo trajo, el área.
+6. **De lo que lee Copilot** se revisa además si la descripción cuadra con el código, aunque él no dude. La herramienta de hoy no lo hace (P-40).
+7. **Los datos no cambian.** Cada papel a medias sigue siendo un borrador como los de ahora: no hay que cambiar el formato del estado. La libreta sí
+   agrega una lista, `config.por_acomodar`: lo registrado con un contenedor supuesto.
+
+**Sin rediseñar:** corregir un vale ya emitido o registrado abre la corrección de hoy, desde su ficha.
+
+### Qué se probó y qué no
+
+**Comprobado** en Chromium, con datos de prueba, sin errores en la consola ni peticiones de red: las tres maneras completas (salida, entrada, casos
+raros, ratón y teclado) a 1366×650; en teléfono (393×852) y en oscuro, los recorridos principales; las nueve combinaciones de propuesta y manera, con
+los botones de cada portada; seguir en una manera lo empezado en otra.
+
+**Sin comprobar:** Edge y Windows de verdad, el diálogo de impresión, una respuesta real de Copilot, WebKit, teléfonos o tabletas de verdad, un lector de
+pantalla y, sobre todo, gente del almacén.
+
+### Lo que hay que decidir
+
+1. **Cómo se hace la salida y cómo la entrada.** Pueden ser distintas, pero son dos cosas que recordar.
+2. **¿Los vales se hacen en el momento o al final, de lo apuntado?** Es lo que más puede cambiar la recomendación.
+3. **DLTA y GSM juntos, o uno a la vez.** Las maneras nuevas los juntan: el material dice de cuál es.
+4. **Las cantidades que lee Copilot.** Si lee 12 donde el papel dice 72 y no duda, nada obliga a comparar. El talonario pide compararlas y ofrece ir una por
+   una, sin obligar: obligar termina en Enter sin mirar.
+5. **«En pasos, como hoy»**: si se queda como opción para quien usa poco la herramienta.
