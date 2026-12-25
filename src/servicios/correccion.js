@@ -4,8 +4,9 @@
 // `resumenCambiosEntrada`; esto solo las acompaña.
 
 import { CERO, dec, decTexto } from "../nucleo/decimal.js";
-import { Indices } from "../nucleo/estado.js";
+import { Indices, umMostrada } from "../nucleo/estado.js";
 import { claveEstricta } from "../nucleo/normalizar.js";
+import { cantidadEnInventario } from "../nucleo/unidades.js";
 import { lineasEntradaCapturadas } from "./entradas.js";
 import { lugarCorto } from "./inventario.js";
 import { disponibles, lineasCapturadas } from "./vales.js";
@@ -78,8 +79,11 @@ export function efectosEnInventario(estado, vale, datos, { indices = new Indices
     const total = new Map();
     for (const l of lineas) {
       if (!hay(l.existencia_id) || l.no_inventariado) continue;
-      const actual = total.get(l.existencia_id) ?? { cantidad: CERO, um: texto(l.um) };
-      actual.cantidad = actual.cantidad.plus(dec(l.cantidad) ?? CERO);
+      // En la unidad de hoy, si la partida la cambió después de este vale (Ronda 46).
+      const existencia = indices.existencia(l.existencia_id);
+      const um = existencia?.conversiones_um?.length ? umMostrada(existencia, indices.variante(existencia.variante_id)) : texto(l.um);
+      const actual = total.get(l.existencia_id) ?? { cantidad: CERO, um };
+      actual.cantidad = actual.cantidad.plus(cantidadEnInventario(existencia, l) ?? CERO);
       total.set(l.existencia_id, actual);
     }
     return total;

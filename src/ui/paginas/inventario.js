@@ -5,7 +5,7 @@ import { pareceFecha } from "../../nucleo/normalizar.js";
 import { npAnteriores } from "../../servicios/baseOficial.js";
 import { filasInventario } from "../../servicios/consultas.js";
 import { corregirDimensionNp, lugarCorto, renglonDe, sugerenciasClave, ubicacionesOrdenadas } from "../../servicios/inventario.js";
-import { ErrorReacomodo, PARTIDA_POR_QUITAR, historialReacomodos, movimientoEnConteo, reacomodar } from "../../servicios/reacomodos.js";
+import { ErrorReacomodo, historialReacomodos, movimientoEnConteo, reacomodar } from "../../servicios/reacomodos.js";
 import { Aviso, Boton, Busqueda, CampoCantidad, CampoSugerido, Lista, Pastilla, Segmentos, Tabla, Vacio, Ventana, num, useFiltroTexto, useSesion } from "../componentes.js";
 import { html } from "../html.js";
 import { EditorClave, useCorreccion } from "./clave.js";
@@ -97,10 +97,10 @@ function MoverRenglon({ fila, alTerminar }) {
   const [motivo, setMotivo] = useState("");
   const [fecha, setFecha] = useState(hoyIso());
   const [error, setError] = useState(null);
-  const [contado, setContado] = useState(null);
-  // Con un conteo abierto que ya tiene capturada alguna de las dos partidas hay que decir cuándo se contó (Ronda 46).
+  const [contado, setContado] = useState({});
+  // Con un conteo abierto que ya tiene contado ese material en alguno de los dos contenedores: cuándo se contó cada uno (Ronda 46).
   const enConteo = movimientoEnConteo(estado, { desdeId: fila.id, ubicacionId: destino ? Number(destino) : null });
-  const preguntar = !enConteo.quitar && enConteo.contadas.length > 0;
+  const preguntas = enConteo.impide ? [] : enConteo.contadas;
   const opciones = ubicacionesOrdenadas(estado)
     .filter((u) => u.id !== fila.ubicacion_id)
     .map((u) => ({
@@ -115,40 +115,51 @@ function MoverRenglon({ fila, alTerminar }) {
         sesion.avisar("exito", `Se movieron ${r.cantidad} ${r.um} a ${r.hacia_hoja}.`);
         alTerminar();
       } catch (e) {
-        if (e instanceof ErrorReacomodo) setError(e.message);
-        else throw e;
+        if (!(e instanceof ErrorReacomodo)) throw e;
+        setError(e.message);
+        requestAnimationFrame(() => document.getElementById("mover-cantidad")?.focus());
       }
     });
   return html`<${Ventana} titulo="Mover a otro contenedor" alCerrar=${alTerminar}>
     <${QuePartida} fila=${fila} conClave />
-    <div class="ventana-campos">
+    <div class="ventana-campos campos-mover">
       <div class="campo"><label for="mover-cantidad">Cantidad</label><${CampoCantidad} id="mover-cantidad" clase="entrada-cantidad" valor=${cantidad} alCambiar=${setCantidad} /></div>
       <div class="campo">
         <span>A qué contenedor</span>
-        <${Lista} valor=${destino} alCambiar=${setDestino} ariaLabel="A qué contenedor" placeholder="Elige uno" opciones=${opciones} />
+        <${Lista}
+          valor=${destino}
+          alCambiar=${(v) => {
+            setDestino(v);
+            setContado({ desde: contado.desde });
+          }}
+          ariaLabel="A qué contenedor"
+          placeholder="Elige uno"
+          opciones=${opciones}
+        />
       </div>
       <label class="campo"><span>Fecha</span><input type="date" value=${fecha} onChange=${(e) => setFecha(e.currentTarget.value)} /></label>
       <label class="campo ventana-campo-ancho"><span>Motivo (opcional)</span><input value=${motivo} onInput=${(e) => setMotivo(e.currentTarget.value)} placeholder="Ej. se reacomodó el contenedor 2" /></label>
     </div>
     <p class="campo-nota">El total no cambia. Si no tiene partida en ese contenedor, se agrega una.</p>
     <div class="mover-conteo" aria-live="polite">
-      ${enConteo.quitar ? html`<p class="alerta">${PARTIDA_POR_QUITAR}</p>` : null}
-      ${preguntar
-        ? html`<${Segmentos}
-            etiqueta="¿Cuándo lo contaste?"
-            valor=${contado}
-            opciones=${{ antes: "Antes de moverlo", movido: "Ya movido" }}
-            alCambiar=${(v) => {
-              setContado(v);
-              setError(null);
-            }}
-          />`
-        : null}
+      ${enConteo.impide ? html`<p class="alerta">${enConteo.impide}</p>` : null}
+      ${preguntas.map(
+        (c) => html`<${Segmentos}
+          key=${c.lado}
+          etiqueta=${`Contaste ${c.cantidad} en ${c.lugar}`}
+          valor=${contado[c.lado]}
+          opciones=${{ antes: "Antes de moverlo", movido: "Ya movido" }}
+          alCambiar=${(v) => {
+            setContado({ ...contado, [c.lado]: v });
+            setError(null);
+          }}
+        />`,
+      )}
     </div>
     ${error ? html`<${Aviso} tipo="error">${error}<//>` : null}
     <div class="ventana-acciones">
       <${Boton} onClick=${alTerminar}>Cancelar<//>
-      <${Boton} tipo="primario" disabled=${!destino || enConteo.quitar || (preguntar && !contado) || sesion.ocupado} onClick=${mover}>Mover<//>
+      <${Boton} tipo="primario" disabled=${!destino || Boolean(enConteo.impide) || preguntas.some((c) => !contado[c.lado]) || sesion.ocupado} onClick=${mover}>Mover<//>
     </div>
   <//>`;
 }

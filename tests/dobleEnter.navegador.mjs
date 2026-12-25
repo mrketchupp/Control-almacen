@@ -175,8 +175,28 @@ test("doble Enter, etiquetas a medias y folio de corte, en Chromium", async (t) 
     await enter();
     await enter();
     await enfocado("cant-");
-    assert.equal(await page.locator(".barra-lista").getAttribute("aria-expanded"), "true");
+    const barra = page.locator(".barra-lista");
+    assert.equal(await barra.getAttribute("aria-expanded"), "true");
     await capturar("doble-enter-angosta");
+    // Con la cantidad puesta, Enter cierra la lista (tapaba el buscador) y deja escribir el siguiente código.
+    const antes = await page.locator(".partida-vale").count();
+    await page.keyboard.type("5");
+    await enter();
+    assert.equal(await barra.getAttribute("aria-expanded"), "false");
+    await enfocado("buscar-material");
+    await page.keyboard.type("701");
+    assert.equal(await buscador.inputValue(), "701");
+    await enter();
+    assert.equal(await page.locator(".partida-vale").count(), antes + 1);
+    // Quitar una con la lista abierta: sigue abierta y el foco se queda en su barra.
+    await barra.click();
+    await page.getByRole("button", { name: `Quitar la partida ${antes + 1}`, exact: true }).click();
+    await asentar();
+    assert.equal(await barra.getAttribute("aria-expanded"), "true");
+    assert.equal(await page.evaluate(() => document.activeElement.className), "barra-lista");
+    // Esc la cierra.
+    await enter("Escape");
+    assert.equal(await barra.getAttribute("aria-expanded"), "false");
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 

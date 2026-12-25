@@ -407,14 +407,19 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   - **Cantidades:** `nucleo/decimal.js` `sinMiles` / `conPunto` / `textoCantidadNoNumero` (lo que escribe una persona: `1,250` no pasa) y
     `numeroDeArchivo` (celdas y archivos: `1,250` = 1250; lo usan `decimal`, `separarCantidad` y `cantidadAplicada`). Todo campo de cantidad es
     `CampoCantidad` (`ui/componentes.js`): muestra lo tecleado, entrega con punto y ofrece «Sin coma: 1250» (`<id>-sin-coma`; Tab va primero ahí).
-    `jsonTolerante` conserva como texto un número con comas sin comillas.
-  - **Conteo abierto:** `reacomodar(…, { contado: "antes" | "movido" })`, obligatorio si alguna de las dos partidas ya está capturada
-    (`movimientoEnConteo`); `repetidosDelConteo` (lo encontrado que ya tiene partida o se repite: error `repetida` y botón que la resuelve);
-    una partida capturada no cambia de unidad (`capturadaEnConteo`); los filtros fijan sus partidas al ponerse (`enVista`). Copilot: con varias
-    partidas de la misma dimensión decide el NP y, si no se sabe, lo dice; la misma respuesta cargada dos veces no repite lo encontrado.
+    `jsonTolerante` conserva como texto un número sin comillas que no lo es del todo (`1,250 PZA`, `12 000`, `2 1/2`). Todo lo que compara
+    una partida de vale con la existencia pasa por `cantidadEnInventario` (la partida pudo cambiar de unidad después).
+  - **Conteo abierto:** `reacomodar(…, { contado: "antes" | "movido" | { desde, hacia } })`, una respuesta por cada contenedor ya contado
+    (`movimientoEnConteo` → `contadas` e `impide`; lo anotado como encontrado en el destino pasa a contarse en la partida nueva; lo movido sin
+    haber preguntado, `movimientosDuranteConteo`, sale como aviso en el conteo);
+    `repetidosDelConteo` (lo encontrado que ya tiene partida o se repite: error `repetida` y botón que la resuelve); una partida contada no
+    cambia de unidad (`contadaEnConteo`) ni se quita al corregir su entrada; los filtros fijan sus partidas al ponerse (`enVista`). Copilot:
+    con varias partidas de la misma dimensión decide el NP y, si no se sabe, lo dice; la misma respuesta cargada dos veces no repite lo
+    encontrado y una partida que viene dos veces se suma y se dice (`dudosos`).
   - **Medidas (formato 19):** `claveEstricta` conserva el punto decimal y el entero de un mixto (`juntarMixtos`); `recalcularClaves` en
     `migrarEstado`, que además revisa las claves en cada apertura (3 ms) y las corrige si no son las de la regla vigente; los vales asignados y
-    los vínculos de cada corte siguen a la partida que se separa. `buscarMaterial` compara además con `claveEstricta`, y una fracción se busca
+    los vínculos de cada corte siguen a la partida que se separa. `enUso(variante)`: una variante dada de baja que vuelve a tener partidas
+    queda activa. `buscarMaterial` compara además con `claveEstricta`, y una fracción se busca
     entera (`traeEntera`). Los folios de la base se comparan con `claveFolio`: no son medidas.
   - **AX:** ya no hay `PUNTAJE_SEGURO`; `emparejar` marca `segura` (`mismaEscritura`, `dicenLoMismo`: mismos números y letras, nunca con el Tamaño
     cortado a 10 ni con otra unidad; `valorDe` solo calcula fracciones de pulgada: `12/3 AWG` no es `4 AWG`) y es lo único que toca

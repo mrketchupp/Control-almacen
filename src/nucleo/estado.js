@@ -229,6 +229,9 @@ export function migrarEstado(estado) {
   if (estado.formato < 19) {
     recalcularClaves(estado);
     recalcularParejasAx(estado);
+    // Corregir una clave y regresarla dejaba de baja a la variante que volvía a tener sus partidas.
+    const variantes = new Map((estado.variantes ?? []).map((v) => [v.id, v]));
+    for (const e of estado.existencias ?? []) if (e.activo !== false) enUso(variantes.get(e.variante_id));
     estado.formato = 19;
   }
   if (clavesDeOtraVersion(estado)) recalcularClaves(estado);
@@ -375,6 +378,15 @@ export function auditar(estado, { usuario = null, entidad, entidadId = null, acc
   });
 }
 
+/** La variante que vuelve a tener partidas: si quedó de baja al juntarse con otra, ya no lo está (Ronda 46). */
+export function enUso(variante) {
+  if (variante?.activo === false) {
+    variante.activo = true;
+    delete variante.unida_a;
+  }
+  return variante;
+}
+
 /**
  * Índices para búsquedas rápidas. Se construyen al vuelo a partir del estado y se
  * actualizan cuando se agrega algo por medio de estas funciones.
@@ -446,7 +458,7 @@ export class Indices {
       this.variantes.set(variante.id, variante);
       this.porClave.set(clave, variante);
     }
-    return variante;
+    return enUso(variante);
   }
 
   agregarUbicacion(datos) {

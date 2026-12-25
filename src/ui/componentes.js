@@ -655,6 +655,10 @@ export function CampoCantidad({ id, valor, alCambiar, clase = "", ariaLabel, inv
   const mostrado = escrito !== null && escrito.valor.trim() === deFuera.trim() ? escrito.texto : deFuera;
   const corregida = sinMiles(mostrado);
   const aviso = `${id || propio}-sin-coma`;
+  // Con poca altura el botón puede salir debajo de lo que se ve de la lista.
+  useEffect(() => {
+    if (corregida !== null) document.getElementById(aviso)?.scrollIntoView({ block: "nearest" });
+  }, [corregida === null]);
   const entregar = (texto) => {
     const nuevo = conPunto(texto);
     setEscrito({ texto, valor: nuevo });

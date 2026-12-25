@@ -17,11 +17,25 @@
   font: var(--tipo-dato-fuerte);
 }
 
-/* Mover con un conteo abierto: la pregunta en una línea, separada de la nota de arriba. */
+/* Mover: el nombre del contenedor cabe entero. */
+.campos-mover {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+}
+
+@media (max-width: 699px) {
+  .campos-mover {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Mover con un conteo abierto: una pregunta por contenedor, alineadas y separadas de la nota de arriba. */
 .mover-conteo:not(:empty) {
+  display: grid;
+  gap: var(--esp-150);
   margin-top: var(--esp-200);
 }
 
 .mover-conteo .segmentos-etiqueta {
   width: auto;
+  min-width: 170px;
 }

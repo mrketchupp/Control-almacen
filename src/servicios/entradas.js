@@ -22,6 +22,8 @@ import { calcularSaldos } from "../nucleo/existencias.js";
 import { ahoraIso, esFechaIso, fechaDelDia, fmtFecha, hoyIso } from "../nucleo/fechas.js";
 import { claveEstricta, claveFolio, nombrePersona, unidad } from "../nucleo/normalizar.js";
 import { DUENO_FX, duenoDe, inventarioDe, soloConsumible } from "../nucleo/inventarios.js";
+import { cantidadEnInventario } from "../nucleo/unidades.js";
+import { capturadaEnConteo } from "./conteos.js";
 import { crearRenglon, lugarCorto, renglonDe, ubicacionesSugeridas } from "./inventario.js";
 import { SIN_DIMENSION, claveDeRenglon, disponibles, loteDeRenglon, siguienteFolio } from "./vales.js";
 
@@ -437,7 +439,9 @@ export function vistaPreviaEntrada(estado, datos, { excluirValeId = null } = {})
       clave = `n${d.ubicacion.id}:${d.variante ? d.variante.id : `${claveEstricta(l.dimension)}|${claveEstricta(l.np)}|${unidad(l.um)}`}`;
       habia = acumulado.get(clave) ?? CERO;
     }
-    const queda = habia === null ? null : entra && entra.gt(0) ? habia.plus(entra) : habia;
+    // Al corregir, la partida pudo cambiar de unidad después de esta entrada: se suma en la de hoy.
+    const suma = entra && d.tipo === "renglon" ? cantidadEnInventario(d.existencia, l, entra) : entra;
+    const queda = habia === null ? null : entra && entra.gt(0) ? habia.plus(suma) : habia;
     if (clave) acumulado.set(clave, queda);
     return {
       renglon: i + 1,
@@ -862,14 +866,15 @@ export function corregirEntrada(estado, valeId, datos, motivo, usuario = null) {
 
 /**
  * Un renglón del inventario que creó una entrada y que, tras corregirla, ya no usa ningún vale
- * ni conteo se quita (nunca tuvo existencia propia): así no queda un renglón en 0 de más.
+ * ni conteo se quita (nunca tuvo existencia propia): así no queda un renglón en 0 de más. Si el
+ * conteo abierto ya lo contó (o va a corregirlo), se queda en 0 y el conteo decide (Ronda 46).
  */
 function quitarRenglonesSinUso(estado, origen) {
-  const usados = new Set();
+  const usados = new Set((estado.conteo_en_curso?.correcciones ?? []).map((c) => c.existencia_id));
   for (const v of estado.vales) for (const l of v.lineas) if (hay(l.existencia_id)) usados.add(l.existencia_id);
   for (const r of estado.reacomodos ?? []) usados.add(r.desde_existencia_id).add(r.hacia_existencia_id);
   estado.existencias = estado.existencias.filter(
-    (e) => !(e.origen === origen && !usados.has(e.id) && !hay(e.conteo_id) && (dec(e.cantidad_conteo) ?? CERO).eq(0)),
+    (e) => !(e.origen === origen && !usados.has(e.id) && !capturadaEnConteo(estado, e.id) && !hay(e.conteo_id) && (dec(e.cantidad_conteo) ?? CERO).eq(0)),
   );
 }
 

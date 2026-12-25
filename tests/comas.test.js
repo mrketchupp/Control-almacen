@@ -111,6 +111,20 @@ test("conteo y reacomodo: «1,250» no se aplica", () => {
   assert.ok(calcularSaldos(estado).get(balero.id).total.gt(0));
 });
 
+test("Copilot: una cantidad que no se entiende queda vacía, nunca cortada en su primer número", () => {
+  const { estado, balero, indices } = escenario();
+  const conteo = iniciarConteo(estado, { ubicaciones: [balero.ubicacion_id] });
+  const dimension = indices.variante(balero.variante_id).dimension;
+  const leer = (escrito) => aplicarConteoIA(estado, conteo, leerRespuesta(
+    `{"hojas":[{"contenedor":${JSON.stringify(indices.ubicacion(balero.ubicacion_id).hoja_excel)},"renglones":[{"codigo":"701","dimension":${JSON.stringify(dimension)},"contado":${escrito},"um":"PZA"}]}]}`));
+  for (const sinComillas of ["1,250 PZA", "3,500 MTS"]) assert.equal(leer(sinComillas).datos.capturas[balero.id], sinComillas.split(" ")[0], sinComillas);
+  for (const t of ["12 000", "1'250", "1/2", "2 1/2", "1.250,5", "12 5"]) for (const escrito of [t, `"${t}"`]) {
+    const { datos, reporte } = leer(escrito);
+    assert.deepEqual([datos.capturas, reporte.noReconocidos.length], [{}, 1], escrito);
+  }
+  for (const [t, n] of [["5 PZA", "5"], ["5 PZA.", "5"], ['"5 (2 rotas)"', "5"], ["5", "5"], ["2.5", "2.5"], ["1,5", "1.5"], ["12,500.5", "12500.5"]]) assert.equal(leer(t).datos.capturas[balero.id], n, t);
+});
+
 test("Copilot: «1,250» queda como viene, en la entrada y en el conteo; «1,5» y «12,500.5» se entienden", () => {
   const { estado, indices, balero } = escenario();
   const b = nuevoBorradorEntrada(estado, { usuario: USUARIO });

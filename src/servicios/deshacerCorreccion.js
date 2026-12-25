@@ -1,5 +1,5 @@
 import { auditar } from "../nucleo/estado.js";
-import { capturadaEnConteo } from "./conteos.js";
+import { contadaEnConteo } from "./conteos.js";
 import { ErrorCorreccion } from "./inventario.js";
 import { quitarEtiquetas } from "./etiquetas.js";
 import { CONTADA_ANTES_DE_CONVERTIR } from "./unidadesAx.js";
@@ -39,7 +39,7 @@ export function deshacerCorreccion(e, antes, despues, usuario = null) {
   for (const k of eq) if (!igual(actual.equivalencias[k], despues.equivalencias[k])) throw new ErrorCorreccion("La pareja de AX cambió después. Revisa la conciliación antes de deshacer.");
   const existenciasTocadas = new Set(cambios.existencias.map((c) => c.id));
   const convertidas = new Set(cambios.existencias.filter((c) => !igual(c.antes.conversiones_um, c.despues.conversiones_um)).map((c) => c.id));
-  if ([...convertidas].some((id) => capturadaEnConteo(e, id))) throw new ErrorCorreccion(CONTADA_ANTES_DE_CONVERTIR);
+  if (e.existencias.some((x) => convertidas.has(x.id) && contadaEnConteo(e, x))) throw new ErrorCorreccion(CONTADA_ANTES_DE_CONVERTIR);
   if (actual.existencias.some((x) => convertidas.has(x.id) && !igual(x.conteo_id, despues.existencias.find((e) => e.id === x.id).conteo_id))) {
     throw new ErrorCorreccion("Se realizó un conteo posterior en las partidas convertidas. Revisa su unidad antes de deshacer.");
   }

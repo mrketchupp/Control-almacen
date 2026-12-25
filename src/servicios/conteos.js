@@ -79,6 +79,12 @@ export function capturadaEnConteo(estado, existenciaId) {
   return texto(estado.conteo_en_curso?.capturas?.[existenciaId]) !== "";
 }
 
+/** ¿El conteo abierto ya cuenta ese material ahí: en su partida o anotado como encontrado? (Ronda 46) */
+export function contadaEnConteo(estado, existencia, { indices = new Indices(estado) } = {}) {
+  if (capturadaEnConteo(estado, existencia.id)) return true;
+  return duenoDe(existencia) === null && encontradasDe(estado, indices.variante(existencia.variante_id), existencia.ubicacion_id, { indices }).length > 0;
+}
+
 /** ¿La partida está marcada para quitarse en el conteo abierto? */
 export function porQuitarEnConteo(estado, existenciaId) {
   return (estado.conteo_en_curso?.correcciones ?? []).some((c) => c.quitar && c.existencia_id === existenciaId);
@@ -185,6 +191,12 @@ function claveDeEncontrado(indices, s) {
   if (v) return v.codigo === s.codigo ? claveVariante(v.codigo, v.dimension_clave, v.np_clave, v.um) : null;
   const um = unidad(s.um);
   return um ? claveVariante(s.codigo, claveEstricta(mayus(s.dimension)), claveEstricta(mayus(s.np)), um) : null;
+}
+
+/** Lo encontrado (con su cantidad escrita) de una variante en un contenedor del conteo abierto. */
+export function encontradasDe(estado, variante, ubicacionId, { indices = new Indices(estado) } = {}) {
+  const clave = claveVariante(variante.codigo, variante.dimension_clave, variante.np_clave, variante.um);
+  return (estado.conteo_en_curso?.nuevos ?? []).filter((s) => s.ubicacion_id === ubicacionId && texto(s.cantidad) !== "" && claveDeEncontrado(indices, s) === clave);
 }
 
 /**

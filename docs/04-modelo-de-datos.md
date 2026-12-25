@@ -179,7 +179,8 @@ de clave o bajas que se revisan antes de confirmar. Al aplicar se guardan en `co
 un día anterior restaura su estado activo. Cambiar sólo dimensión / NP conserva cantidad contada, corte y saldo.
 
 **`reacomodos`**: fecha, usuario, `desde_existencia_id`, `hacia_existencia_id`, `renglon_nuevo`, código, clave, UM,
-`cantidad`, hojas de origen y destino, `conteo_id` (el REACOMODO que fijó ambos renglones) y motivo.
+`cantidad`, hojas de origen y destino, `conteo_id` (el REACOMODO que fijó ambos renglones) y motivo. Opcional,
+`contado: { desde, hacia }` = lo que se respondió con un conteo abierto (`antes` | `movido`; Ronda 46).
 
 **`existencia.origen`**: en los renglones creados por la herramienta, qué los creó (`ENTRADA E-0003`,
 `CONTEO 05/10/2026`, `REACOMODO desde #1 Inv.`). Van al final de su hoja y empiezan sin conteo propio.
@@ -301,7 +302,8 @@ se vuelven a calcular `dimension_clave` y `np_clave` de todas las variantes. La 
 partida estaba guardada con una medida distinta a la de su variante (`dimension_hoja` / `np_hoja` dice `1.5"` y la variante
 `15"`), pasa a su propia variante con la misma cantidad y queda en la auditoría (`SEPARAR_MEDIDA`). Las llaves de
 `equivalencias_ax` se rehacen con las partidas de los reportes de AX guardados; si dos partidas de AX compartían la llave vieja, la
-pareja se vuelve a proponer. Los vales no se tocan. Si después una versión anterior escribe claves con su regla, se corrigen al
+pareja se vuelve a proponer. Una variante que quedó de baja al juntarse con otra y volvió a tener partidas queda activa otra vez
+(`enUso`). Los vales no se tocan. Si después una versión anterior escribe claves con su regla, se corrigen al
 volver a abrir esta. Una versión de la herramienta anterior a los datos ya no los abre
 (`DatosMasNuevos`: «Abre la versión nueva»); las publicadas antes de la Ronda 46 no traen esa protección.
 

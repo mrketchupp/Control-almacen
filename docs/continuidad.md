@@ -29,7 +29,7 @@ las partidas, bajas y conteo de auditoría; el 19 vuelve a calcular las claves d
 versión no hay que volver a abrir un HTML anterior: todas las copias comparten la base del navegador. Los reportes históricos
 restauran el estado activo anterior a una baja. Los inventarios existentes conservan sus identificadores internos.
 
-Validación terminada: **422 pruebas automatizadas y 56 comprobaciones en Chromium**, sin errores ni peticiones
+Validación terminada: **661 pruebas automatizadas y 32 recorridos en Chromium**, sin errores ni peticiones
 externas. Incluye primera carga → emitir → imprimir → exportar → respaldo; ventanas de 1440, 960, 900, 390 y 320 px;
 entradas con NP distinto o vacío, transferencias, conteos, impresión por lotes y conciliación con Dynamics AX.
 Incluye puestos de vales importados (agregar, modificar y borrar) y memoria del historial con más de 200 filas,

@@ -23,6 +23,7 @@ import {
 } from "../../servicios/conteos.js";
 import { folioEntrada } from "../../servicios/entradas.js";
 import { lugarCorto, ubicacionesOrdenadas } from "../../servicios/inventario.js";
+import { movimientosDuranteConteo } from "../../servicios/reacomodos.js";
 import { Aviso, Boton, Buscador, CampoCantidad, Detalles, Lista, Pastilla, Tabla, Tarjeta, Ventana, confirmar, num, useFiltroTexto, useSesion } from "../componentes.js";
 import { html } from "../html.js";
 import { aplicarConteoIA } from "../../servicios/capturaIA.js";
@@ -206,6 +207,7 @@ function Captura() {
   const filas = useMemo(() => renglonesDelConteo(estado, datos, { indices, saldos }), [estado, datos, indices, saldos]);
   const resumen = useMemo(() => resumenConteo(estado, datos), [estado, datos]);
   const durante = useMemo(() => valesDuranteConteo(estado, datos), [estado.vales, datos]);
+  const movidos = useMemo(() => movimientosDuranteConteo(estado, datos), [estado.reacomodos, datos]);
   const correcciones = useMemo(() => correccionesDelConteo(estado, datos), [estado, datos]);
   const repetidos = useMemo(() => repetidosDelConteo(estado, datos, { indices }), [estado, datos, indices]);
   // Se avisa ya que está escrita la cantidad (antes, la clave puede ir a medias) o al revisar el conteo.
@@ -349,7 +351,7 @@ function Captura() {
         setLote(lote + 1);
         return [
           `✓ ${reporte.capturados} partidas con lo contado${reporte.sobrantes ? ` y ${reporte.sobrantes} encontrados (abajo, en "Añadir partidas al conteo")` : ""}.`,
-          ...reporte.dudosos.map((d) => `⚠ Dudoso según el asistente: ${d}`),
+          ...reporte.dudosos.map((d) => `⚠ Revisa: ${d}`),
           ...reporte.fueraDeAlcance.map((d) => `⚠ ${d}`),
           ...reporte.noReconocidos.map((d) => `⚠ ${d}`),
         ];
@@ -482,6 +484,12 @@ function Captura() {
             <label><input type="radio" name="corte" checked=${!corteAlAplicar} onChange=${() => setCorteAlAplicar(false)} /> <span><strong>No:</strong> se contó antes; esos vales se descuentan / suman a lo contado.</span></label>
             <label><input type="radio" name="corte" checked=${corteAlAplicar} onChange=${() => setCorteAlAplicar(true)} /> <span><strong>Sí:</strong> lo contado ya los refleja; no se vuelven a contar.</span></label>
           </div>
+        <//>`
+      : null}
+
+    ${movidos.length
+      ? html`<${Aviso} tipo="advertencia" titulo="Se movió material mientras se contaba">
+          <p>${movidos.map((r) => `${r.cantidad} ${r.um || ""} de ${r.codigo} ${r.clave}, de ${r.de} a ${r.a}`).join(" · ")}. Si lo contaste antes de moverlo, corrige lo contado.</p>
         <//>`
       : null}
 

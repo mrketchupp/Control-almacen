@@ -4,9 +4,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { exportarInventario } from "../src/exportadores/inventario.js";
 import { leerReporteAx, delAlmacen } from "../src/importadores/ax.js";
+import { Indices, migrarEstado } from "../src/nucleo/estado.js";
 import { calcularSaldos } from "../src/nucleo/existencias.js";
-import { registrarCorteAx } from "../src/servicios/conciliacion.js";
-import { ErrorCorreccion, corregirDimensionNp, previaCorreccion, sugerenciasClave } from "../src/servicios/inventario.js";
+import { registrarCorteAx, varianteVigente } from "../src/servicios/conciliacion.js";
+import { ErrorCorreccion, corregirDimensionNp, crearRenglon, previaCorreccion, sugerenciasClave, variantesParecidas } from "../src/servicios/inventario.js";
 import { LibroLeido } from "../src/xlsx/leer.js";
 import { NOMBRE_AX, bytesAx, bytesInventario, cargaSintetica } from "./ayuda.js";
 
@@ -67,4 +68,35 @@ test("sugerencias de dimensión y NP: cómo lo escribe AX y las variantes del in
   assert.deepEqual(empaque.dimensiones.map((x) => x.valor), ['6" FLEXITALIC', '6"']);
   assert.match(empaque.dimensiones[0].detalle, /Tamaño \+ Color en AX/);
   assert.deepEqual(empaque.nps.map((x) => [x.valor, x.detalle]), [["FLEXITALIC", "En el inventario"]]);
+});
+
+test("corregir una clave y regresarla: la variante de antes vuelve a estar en uso", () => {
+  const { estado } = cargaSintetica();
+  const chico = varianteDe(estado, 701, "6205-2Z");
+  const grande = varianteDe(estado, 701, "6309-2Z/C3");
+  const partidas = estado.existencias.filter((e) => e.variante_id === chico.id);
+  corregirDimensionNp(estado, { varianteId: chico.id }, { dimension: grande.dimension, np: grande.np ?? "" }, { usuario: USUARIO });
+  assert.deepEqual([chico.activo, chico.unida_a], [false, grande.id]);
+  corregirDimensionNp(estado, { existenciaId: partidas[0].id }, { dimension: chico.dimension, np: chico.np ?? "" }, { usuario: USUARIO });
+  assert.equal(partidas[0].variante_id, chico.id);
+  assert.deepEqual([chico.activo, "unida_a" in chico], [true, false], "antes seguía de baja con partidas");
+  assert.equal(varianteVigente(new Indices(estado), chico.id), chico.id);
+  assert.ok(variantesParecidas(estado, 701, { dimension: chico.dimension, np: chico.np ?? "", um: chico.um }).some((p) => p.variante.id === chico.id && p.igual));
+  // También con una partida nueva de esa variante (entradas, conteos y movimientos).
+  Object.assign(chico, { activo: false, unida_a: grande.id });
+  crearRenglon(estado, new Indices(estado), { varianteId: chico.id, ubicacionId: partidas[0].ubicacion_id, origen: "PRUEBA" });
+  assert.deepEqual([chico.activo, "unida_a" in chico], [true, false]);
+});
+
+test("al cargar datos de antes, una variante de baja con partidas vuelve a estar en uso", () => {
+  const { estado } = cargaSintetica();
+  const chico = varianteDe(estado, 701, "6205-2Z");
+  const grande = varianteDe(estado, 701, "6309-2Z/C3");
+  const sola = estado.variantes.find((v) => v.codigo === 707);
+  Object.assign(chico, { activo: false, unida_a: grande.id });
+  Object.assign(sola, { activo: false, unida_a: grande.id });
+  for (const e of estado.existencias) if (e.variante_id === sola.id) e.activo = false;
+  migrarEstado(Object.assign(estado, { formato: 18 }));
+  assert.deepEqual([chico.activo, "unida_a" in chico], [true, false]);
+  assert.deepEqual([sola.activo, sola.unida_a], [false, grande.id], "sin partidas vivas sigue de baja");
 });

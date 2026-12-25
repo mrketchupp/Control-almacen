@@ -11,6 +11,7 @@ import { calcularSaldos, corteDe, cortesVigentes, cuentaParaSaldo } from "../nuc
 import { ahoraIso, esFechaIso, fechaDelDia, fmtFecha, hoyIso } from "../nucleo/fechas.js";
 import { claveEstricta, nombrePersona, unidad } from "../nucleo/normalizar.js";
 import { DUENO_FX, duenoDe } from "../nucleo/inventarios.js";
+import { cantidadEnInventario } from "../nucleo/unidades.js";
 
 export const CAPACIDAD_DEFECTO = 21;
 export const CAMPOS_ENCABEZADO = [
@@ -475,7 +476,8 @@ export function disponibles(estado, ids, excluirValeId = null) {
         if (l.existencia_id === null || !salida.has(l.existencia_id)) continue;
         // Solo lo que ese vale movía en el renglón (si es anterior a su conteo, no movía nada).
         if (!cuentaParaSaldo(conteos.get(existencias.get(l.existencia_id)?.conteo_id), vale)) continue;
-        const cantidad = dec(l.cantidad) ?? CERO;
+        // En la unidad de hoy: la partida pudo cambiar de unidad después de ese vale (Ronda 46).
+        const cantidad = cantidadEnInventario(existencias.get(l.existencia_id), l) ?? CERO;
         const actual = salida.get(l.existencia_id);
         salida.set(l.existencia_id, vale.tipo === "ENTRADA" ? actual.minus(cantidad) : actual.plus(cantidad));
       }
@@ -533,7 +535,7 @@ export function validarVale(estado, datos, { excluirValeId = null, historial = f
       if (!existencia) error(n, "existencia_id", `Partida ${n}: la partida de inventario ya no existe.`);
       // Ronda 37: un conteo (o la base oficial) la quitó mientras el borrador esperaba; su consumo no se vería en ningún lado.
       else if (existencia.activo === false && !previas.has(l.existencia_id)) error(n, "existencia_id", `Partida ${n}: esa partida ya no está en el inventario; elige otra clave.`);
-      else if (cantidad !== null) pedidos.set(l.existencia_id, (pedidos.get(l.existencia_id) ?? CERO).plus(cantidad));
+      else if (cantidad !== null) pedidos.set(l.existencia_id, (pedidos.get(l.existencia_id) ?? CERO).plus(cantidadEnInventario(existencia, l, cantidad)));
     } else if (!l.no_inventariado) {
       error(n, "existencia_id", `Partida ${n}: elige la clave de la lista (o "Otra clave" si no sale del inventario).`);
     }

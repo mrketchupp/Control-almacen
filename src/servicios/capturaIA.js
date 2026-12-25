@@ -8,6 +8,7 @@ import { cantidadEscrita, conPunto, decTexto, sinMiles } from "../nucleo/decimal
 import { Indices } from "../nucleo/estado.js";
 import { duenoDe } from "../nucleo/inventarios.js";
 import { claveEstricta, claveLaxa, codigoAx, fecha as fechaIso, nombrePersona, unidad } from "../nucleo/normalizar.js";
+import { unidadesCompatibles } from "../nucleo/unidades.js";
 import {
   conRenglonExistente,
   conVarianteNueva,
@@ -18,7 +19,7 @@ import {
   lineasEntradaCapturadas,
   separarNp,
 } from "./entradas.js";
-import { nuevoSobrante } from "./conteos.js";
+import { nuevoSobrante, porQuitarEnConteo } from "./conteos.js";
 import { ErrorJson, estaIncompleto, leerJsonTolerante } from "./jsonTolerante.js";
 
 export class ErrorCapturaIA extends Error {}
@@ -216,7 +217,7 @@ export function describirArreglos(arreglos) {
 const cantidadDe = (v) => {
   if (typeof v !== "string") return decTexto(cantidadEscrita(v)) ?? "";
   const [, numero, resto] = /^\s*([+-]?[\d.,]*)(.*)$/s.exec(v);
-  if (/^[eE][+-]?\d/.test(resto)) return "";
+  if (/^(?:[eE][+-]?\d|\s*[\d/'’·])/.test(resto)) return ""; // «1/2», «2 1/2», «12 000», «1'250»: no se corta en el primer número
   const t = numero.replace(/[.,]+$/, ""); // la puntuación de lo que sigue: «5, pzas»
   const miles = sinMiles(t);
   if (miles !== null && !t.includes(".")) return t;
@@ -323,7 +324,8 @@ const huellaEncontrada = (s) => [s.ubicacion_id, s.codigo, claveEstricta(s.dimen
  * Carga lo contado que devolvió el asistente en el conteo en captura. Cada renglón se ubica por su
  * contenedor + ITEM (la posición en la hoja de conteo) y se confirma con el código; si no coincide,
  * se busca por código + dimensión en ese contenedor. Lo que no está en la lista entra como renglón
- * encontrado. Lo dudoso o no reconocido se reporta.
+ * encontrado. Lo dudoso o no reconocido se reporta. Si una partida viene dos veces en la respuesta (dos montones), se suman
+ * (Ronda 46); el mismo ITEM con la misma cantidad es el mismo renglón leído dos veces y cuenta una.
  * @returns {{ datos, reporte: { capturados, sobrantes, fueraDeAlcance: [texto], noReconocidos: [texto], dudosos: [texto] } }}
  */
 export function aplicarConteoIA(estado, conteo, respuesta, { indices = new Indices(estado) } = {}) {
@@ -344,6 +346,7 @@ export function aplicarConteoIA(estado, conteo, respuesta, { indices = new Indic
   const reporte = { capturados: 0, sobrantes: 0, fueraDeAlcance: [], noReconocidos: [], dudosos: [] };
   const yaEncontradas = new Set((conteo.nuevos ?? []).map(huellaEncontrada));
   const unaSola = datos.ubicaciones.length === 1 ? indices.ubicacion(datos.ubicaciones[0]) : null;
+  const leidas = new Map(); // partida → lo que ya trajo esta respuesta: [{ item, contado }]
   for (const hoja of hojas) {
     const ubicacion = ubicacionPorNombre(estado, hoja.contenedor) ?? (hojas.length === 1 ? unaSola : null);
     const renglones = Array.isArray(hoja.renglones) ? hoja.renglones : [];
@@ -394,8 +397,35 @@ export function aplicarConteoIA(estado, conteo, respuesta, { indices = new Indic
         }
       }
       if (renglon) {
-        datos.capturas = { ...datos.capturas, [renglon.id]: contado };
-        reporte.capturados += 1;
+        if (porQuitarEnConteo({ conteo_en_curso: datos }, renglon.id)) {
+          reporte.noReconocidos.push(`${etiqueta}: la vas a quitar en este conteo`);
+          continue;
+        }
+        const v = indices.variante(renglon.variante_id);
+        const np = claveEstricta(r.np), um = unidad(r.um);
+        if (np && np !== v.np_clave) reporte.dudosos.push(`${etiqueta}: en el inventario ${v.np ? `el NP es ${v.np}` : "no tiene NP"}`);
+        if (um && !unidadesCompatibles(um, v.um)) reporte.dudosos.push(`${etiqueta}: en el inventario va en ${v.um}`);
+        const previas = leidas.get(renglon.id) ?? [];
+        leidas.set(renglon.id, [...previas, { item: texto(r.item), contado }]);
+        if (!previas.length) {
+          datos.capturas = { ...datos.capturas, [renglon.id]: contado };
+          reporte.capturados += 1;
+          continue;
+        }
+        if (texto(r.item) && previas.some((p) => p.item === texto(r.item) && p.contado === contado)) {
+          reporte.dudosos.push(`${etiqueta}: viene dos veces con ${contado}; se contó una`);
+          leidas.set(renglon.id, previas);
+          continue;
+        }
+        const partes = [...previas, { contado }].map((p) => p.contado);
+        const cantidades = partes.map((c) => cantidadEscrita(c));
+        if (cantidades.includes(null)) {
+          reporte.noReconocidos.push(`${etiqueta}: viene dos veces, captúrala a mano`);
+          continue;
+        }
+        const suma = decTexto(cantidades.reduce((a, b) => a.plus(b)));
+        datos.capturas = { ...datos.capturas, [renglon.id]: suma };
+        reporte.dudosos.push(`${etiqueta}: viene dos veces, ${partes.join(" + ")} = ${suma}`);
       } else if (codigo !== null) {
         const encontrada = { ...nuevoSobrante(ubicacion.id), codigo, descripcion: (estado.articulos[codigo]?.descripcion ?? texto(r.descripcion)).toUpperCase(), dimension: texto(r.dimension).toUpperCase(), np: texto(r.np).toUpperCase(), um: unidad(r.um), cantidad: contado };
         // La misma respuesta cargada otra vez no vuelve a añadir lo encontrado (Ronda 46).

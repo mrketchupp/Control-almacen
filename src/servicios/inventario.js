@@ -3,7 +3,7 @@
 
 import { CERO } from "../nucleo/decimal.js";
 import { ratio } from "../nucleo/difflib.js";
-import { Indices, auditar, claveVariante, dimensionMostrada, npMostrado, umMostrada } from "../nucleo/estado.js";
+import { Indices, auditar, claveVariante, dimensionMostrada, enUso, npMostrado, umMostrada } from "../nucleo/estado.js";
 import { calcularSaldos } from "../nucleo/existencias.js";
 import { claveEstricta, claveLaxa, unidad } from "../nucleo/normalizar.js";
 import { duenoDe, inventarioDe, soloConsumible } from "../nucleo/inventarios.js";
@@ -46,6 +46,7 @@ export function renglonDe(estado, varianteId, ubicacionId, dueno = null) {
  * ("FX") queda marcado como de FX.
  */
 export function crearRenglon(estado, indices, { varianteId, ubicacionId, cantidad = "0", conteoId = null, origen, dueno = null }) {
+  enUso(indices.variante(varianteId));
   return indices.agregarExistencia({
     ...(dueno ? { dueno } : {}),
     variante_id: varianteId,
@@ -176,7 +177,7 @@ export function corregirDimensionNp(estado, cual, { dimension, np }, { usuario =
   const anteriores = new Set([...(variante.claves_anteriores ?? []), ...renglones.map((e) => escritura(dimensionMostrada(e, variante), npMostrado(e, variante)))]);
   anteriores.delete("");
   let destino;
-  if (otra) destino = otra;
+  if (otra) destino = enUso(otra);
   else if (todos) {
     // La variante cambia de nombre (conserva su id: lo que apuntaba a ella sigue igual).
     indices.porClave.delete(claveVariante(variante.codigo, variante.dimension_clave, variante.np_clave, variante.um));

@@ -7,10 +7,11 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { aNumero, dec } from "../../nucleo/decimal.js";
-import { Indices } from "../../nucleo/estado.js";
+import { Indices, umMostrada } from "../../nucleo/estado.js";
 import { calcularSaldos } from "../../nucleo/existencias.js";
 import { hoyIso } from "../../nucleo/fechas.js";
 import { DUENO_FX } from "../../nucleo/inventarios.js";
+import { cantidadEnInventario, unidadesCompatibles } from "../../nucleo/unidades.js";
 import {
   agregarPartida,
   buscarMaterial,
@@ -336,6 +337,8 @@ function PartidaVale({ l, n, estado, indices, conPartidas, np, hay, pedido, edit
   const ubicacion = existencia ? indices.ubicacion(existencia.ubicacion_id) : null;
   const nuevo = Number.isInteger(l.codigo) && !estado.articulos[l.codigo];
   const excede = existencia && hay !== null && pedido?.gt(hay);
+  // La partida pudo cambiar de unidad después de este vale: lo que hay va en la de hoy.
+  const umHay = existencia?.conversiones_um?.length ? umMostrada(existencia, indices.variante(existencia.variante_id)) : l.um;
   const titulo = [l.codigo, l.descripcion, l.clave, np ? `NP ${np}` : null].filter(Boolean).join(" · ");
   const extra = [texto(l.lote) ? `Lote ${l.lote}` : null, texto(l.oc) ? `O.C. ${l.oc}` : null].filter(Boolean).join(" · ");
   const clave = html`<span class="partida-clave">${l.clave || "S/D"}${np ? html`<span class="partida-np"> · NP ${np}</span>` : null}</span>`;
@@ -355,7 +358,7 @@ function PartidaVale({ l, n, estado, indices, conPartidas, np, hay, pedido, edit
               onInput=${(ev) => alCambiar({ descripcion: ev.currentTarget.value })} /></label>`
         : html`<div class="partida-desc"><span class="solo-lector">Partida ${n}: </span>${l.codigo} · ${l.descripcion || "—"}</div>`}
       <div class="partida-lugar">
-        ${existencia ? html`<span>#${ubicacion.contenedor} ${ubicacion.clase === "INV" ? "Inv." : "Cons."} · hay ${num(aNumero(hay ?? dec(0)))}</span>` : null}
+        ${existencia ? html`<span>#${ubicacion.contenedor} ${ubicacion.clase === "INV" ? "Inv." : "Cons."} · hay ${num(aNumero(hay ?? dec(0)))}${unidadesCompatibles(umHay, l.um) ? "" : ` ${umHay}`}</span>` : null}
         ${e.noDescuenta ? html`<${Pastilla} tono="alerta">No descuenta<//>` : null}
         ${e.noInventariado && !nuevo ? html`<${Pastilla}>No inventariado<//>` : null}
         ${nuevo ? html`<${Pastilla} tono="alerta">Código nuevo<//>` : null}
@@ -401,7 +404,7 @@ function PartidaVale({ l, n, estado, indices, conPartidas, np, hay, pedido, edit
     </button>
     ${excede
       ? html`<label class=${`campo partida-justificar ${texto(l.justificacion) ? "listo" : "pendiente"}`}>
-          <span>Solo hay ${num(aNumero(hay))} ${l.um || ""}. ¿Por qué sacas más?</span>
+          <span>Solo hay ${num(aNumero(hay))} ${umHay || ""}. ¿Por qué sacas más?</span>
           <input
             id=${`just-${l.uid}`}
             value=${l.justificacion ?? ""}
@@ -556,7 +559,7 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
   const pedidos = new Map();
   for (const l of partidas) {
     if (l.existencia_id === null || l.existencia_id === undefined) continue;
-    pedidos.set(l.existencia_id, (pedidos.get(l.existencia_id) ?? dec(0)).plus(dec(l.cantidad) ?? 0));
+    pedidos.set(l.existencia_id, (pedidos.get(l.existencia_id) ?? dec(0)).plus(cantidadEnInventario(indices.existencia(l.existencia_id), l) ?? 0));
   }
   const lineaElegida = editando ? (partidas.find((l) => l.uid === elegida) ?? null) : null;
 
@@ -645,6 +648,11 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
   const reemplazarLinea = (uid, cambio) => cambiarLineas((lineas) => lineas.map((l) => (l.uid === uid ? cambio(l) : l)));
   // Tras corregir la descripción de un código en el catálogo, sus partidas de este vale la toman también.
   const conDescripcion = (codigo, descripcion) => cambiarLineas((lineas) => lineas.map((l) => (l.codigo === codigo ? { ...l, descripcion } : l)));
+  /** La barra de la lista, solo si se ve (ventana angosta). */
+  const barraLista = () => {
+    const barra = raiz.current?.querySelector(".barra-lista");
+    return barra?.getClientRects().length ? barra : null;
+  };
   const quitar = (uid) => {
     const datos = actual.current.datos;
     const i = datos.lineas.findIndex((l) => l.uid === uid);
@@ -662,7 +670,7 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
       },
     });
     // En ventana angosta la lista abierta tapa el buscador: el foco se queda en su barra.
-    if (listaAbierta) raiz.current?.querySelector(".barra-lista")?.focus({ preventScroll: true });
+    if (listaAbierta && barraLista()) barraLista().focus({ preventScroll: true });
     else enfocar(editando ? "editar-material" : "buscar-material");
   };
   // Tab / Shift+Tab van de cantidad en cantidad; en la primera o la última, Tab sigue normal.
@@ -678,7 +686,7 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
     sigue: (uid) => actual.current.datos.lineas.some((l) => l.uid === uid),
     irACantidad: (uid) => {
       // En ventana angosta la lista está cerrada: se abre para llegar a la cantidad.
-      if (!document.getElementById(`cant-${uid}`)?.offsetParent) setListaAbierta(true);
+      if (barraLista()) setListaAbierta(true);
       enfocar(`cant-${uid}`, true);
     },
   });
@@ -790,7 +798,10 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
         onKeyDown=${(e) => {
           if (e.key !== "Escape") return;
           if (editando) terminarEdicion();
-          else if (listaAbierta) setListaAbierta(false);
+          else if (listaAbierta) {
+            setListaAbierta(false);
+            enfocar("buscar-material");
+          }
         }}
       >
         <div class="partidas-titulo">
@@ -864,7 +875,13 @@ export function PasoMaterial({ datos, alCambiar, resumen, alEditar, capacidad, a
       </section>
     </div>
 
-    <button type="button" class="barra-lista" aria-expanded=${listaAbierta} onClick=${() => setListaAbierta(!listaAbierta)}>
+    <button
+      type="button"
+      class="barra-lista"
+      aria-expanded=${listaAbierta}
+      onClick=${() => setListaAbierta(!listaAbierta)}
+      onKeyDown=${(e) => e.key === "Escape" && setListaAbierta(false)}
+    >
       <span>${partidasDe(cuenta.total)}${cuenta.sinCantidad ? ` · ${cuenta.sinCantidad} sin cantidad` : ""}</span>
       <span aria-hidden="true">${listaAbierta ? "▾" : "▴"}</span>
     </button>

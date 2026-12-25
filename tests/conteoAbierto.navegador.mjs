@@ -112,8 +112,9 @@ test("con un conteo abierto, en Chromium", async (t) => {
     await terminar();
   });
 
-  for (const [respuesta, capturas, quedan] of [["Antes de moverlo", ["7", "3"], ["5", "5"]], ["Ya movido", ["5", "5"], ["5", "5"]]]) {
-    await t.test(`mover con las dos partidas contadas: «${respuesta}» y aplicar`, async () => {
+  const ANTES = "Antes de moverlo", MOVIDO = "Ya movido", quedan = ["5", "5"];
+  for (const [nombre, capturas, respuestas] of [["antes", ["7", "3"], [ANTES, ANTES]], ["movido", ["5", "5"], [MOVIDO, MOVIDO]], ["uno-y-uno", ["7", "5"], [ANTES, MOVIDO]]]) {
+    await t.test(`mover con las dos partidas contadas (${respuestas.join(" / ")}) y aplicar`, async () => {
       const { page, ids, leer, esperar, ir, foto, aplicar, terminar } = await abrir();
       // Se captura en la pantalla y se cambia de sección enseguida: lo último escrito también cuenta.
       await page.locator(`#cnt-${ids.desde}`).pressSequentially(capturas[0]);
@@ -124,15 +125,17 @@ test("con un conteo abierto, en Chromium", async (t) => {
       await page.getByRole("menuitem", { name: "Mover a otro contenedor…" }).click();
       const ventana = page.getByRole("dialog", { name: "Mover a otro contenedor" });
       const mover = ventana.getByRole("button", { name: "Mover", exact: true });
-      const opciones = ventana.getByRole("radiogroup", { name: "¿Cuándo lo contaste?" }).getByRole("radio");
-      assert.equal(await opciones.count(), 2, "el origen ya está contado: se pregunta desde el principio");
-      assert.deepEqual(await opciones.evaluateAll((l) => l.map((x) => x.getAttribute("aria-checked"))), ["false", "false"]);
+      const pregunta = (i) => ventana.getByRole("radiogroup", { name: `Contaste ${capturas[i]} en #${i + 1} Inv.` });
+      assert.deepEqual([await pregunta(0).getByRole("radio").count(), await ventana.getByRole("radiogroup").count()], [2, 1], "el origen ya está contado: se pregunta desde el principio");
+      assert.deepEqual(await pregunta(0).getByRole("radio").evaluateAll((l) => l.map((x) => x.getAttribute("aria-checked"))), ["false", "false"]);
       await ventana.getByLabel("Cantidad").fill("2");
       await ventana.getByLabel("A qué contenedor").last().click();
       await page.getByRole("option", { name: /CONTENEDOR #2 INVENTARIABLE/ }).click();
       assert.equal(await mover.isDisabled(), true, "sin contestar no se mueve");
-      await foto(`mover-${respuesta === "Ya movido" ? "movido" : "antes"}`);
-      await ventana.getByRole("radio", { name: respuesta }).click();
+      await pregunta(0).getByRole("radio", { name: respuestas[0] }).click();
+      assert.equal(await mover.isDisabled(), true, "falta decir cuándo se contó el otro contenedor");
+      await foto(`mover-${nombre}`);
+      await pregunta(1).getByRole("radio", { name: respuestas[1] }).click();
       await mover.click();
       await ventana.waitFor({ state: "detached" });
       const movido = await esperar((e) => e.reacomodos.length === 1);
@@ -146,6 +149,36 @@ test("con un conteo abierto, en Chromium", async (t) => {
       await terminar();
     });
   }
+
+  await t.test("mover a donde ya se anotó como encontrado: se pregunta, queda contado en su partida y el foco vuelve a la cantidad si no se puede", async () => {
+    const { page, leer, esperar, ir, enfocado, foto, aplicar, terminar } = await abrir(({ c1 }) => ({ nuevos: [{ ...nuevoSobrante(c1 + 1), uid: "a", codigo: 701, descripcion: "BALEROS", dimension: "6309-2Z/C3", um: "PZA", cantidad: "4" }] }));
+    const { ubicaciones, conteo_en_curso: abierto } = await leer();
+    const donde = ubicaciones.find((u) => u.id === abierto.nuevos[0].ubicacion_id);
+    const corto = `#${donde.contenedor} ${donde.clase === "INV" ? "Inv." : "Cons."}`;
+    await ir("inventario");
+    await page.locator(".tabla tbody tr").filter({ hasText: "6309-2Z/C3" }).first().click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Mover a otro contenedor…" }).click();
+    const ventana = page.getByRole("dialog", { name: "Mover a otro contenedor" });
+    const mover = ventana.getByRole("button", { name: "Mover", exact: true });
+    await ventana.getByLabel("A qué contenedor").last().click();
+    await page.getByRole("option", { name: donde.hoja_excel.trim() }).click();
+    await ventana.getByRole("radiogroup", { name: `Contaste 4 en ${corto}` }).getByRole("radio", { name: ANTES }).click();
+    await ventana.getByLabel("Cantidad").fill("999");
+    await mover.click();
+    await ventana.getByText(/no se puede mover 999/).waitFor();
+    await enfocado("mover-cantidad");
+    await ventana.getByLabel("Cantidad").fill("3");
+    await foto("mover-encontrado");
+    await mover.click();
+    await ventana.waitFor({ state: "detached" });
+    const movido = await esperar((e) => e.reacomodos.length === 1);
+    const nueva = movido.reacomodos[0].hacia_existencia_id;
+    assert.deepEqual([movido.conteo_en_curso.nuevos, movido.conteo_en_curso.capturas], [[], { [nueva]: "7" }]);
+    await ir("conteo");
+    assert.equal(await page.locator(`#cnt-${nueva}`).inputValue(), "7");
+    assert.equal(total(await aplicar(), nueva), "7");
+    await terminar();
+  });
 
   await t.test("con una partida que el conteo va a quitar: no se mueve y lo encontrado la recupera", async () => {
     const { page, ids, ir, esperar, enfocado, foto, terminar } = await abrir(({ c1, desde }) => ({

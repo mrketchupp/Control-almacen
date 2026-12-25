@@ -23,9 +23,12 @@ const CIERRES = {
 const esComilla = (c) => c in CIERRES;
 const LITERALES = { true: true, false: false, null: null, none: null, undefined: null, nan: null, verdadero: true, falso: false };
 const NUMERO = /^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?/;
-// Un número con comas sin comillas («1,250», «1,5») como valor de un campo: la coma pegada a un dígito no separa campos.
-const NUMERO_CON_COMAS = /^[-+]?\d+(?:,\d+)+(?:\.\d+)?(?=\s*(?:[,}\]\r\n]|$))/;
+// Un número sin comillas que no es de JSON («1,250», «1,5», «12 000», «1.250,5», «5 PZA») como valor de un campo: la coma
+// pegada a un dígito no separa campos y la unidad es parte del valor.
+const NUMERO_SUELTO = /^[-+]?\d(?:[\d.,'’]*(?:[ \u00a0]\d{3}(?![\d]))*[.,]?\d*)(?:[ \t\u00a0]*[A-Za-zÀ-ɏ]+\.?)?(?=\s*(?:[,}\]\r\n]|$)|\s+["“])/;
 const CLAVE_SUELTA = /^[A-Za-z_À-ɏ][\wÀ-ɏ]*\s*:/;
+// Lo que puede seguir a un número en un campo; con otra cosa («2 1/2», «3 X 5») no es un número: es texto.
+const TRAS_NUMERO = /^(?:\s*(?:[,}\]]|\/[/*]|$)|\s+(?:["'“‘`]|[A-Za-z_À-ɏ][\wÀ-ɏ]*\s*[:=]))/;
 const TEXTO_SUELTO = /^"[^"\n]*"\s*[:,}\]]/;
 const ESCAPES = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", "/": "/", "\\": "\\", '"': '"', "'": "'" };
 
@@ -69,7 +72,8 @@ class Lector {
     }
   }
 
-  valor() {
+  /** @param enCampo es el valor de un campo (no de una lista): un número es solo un número si ahí termina */
+  valor(enCampo = false) {
     this.espacios();
     if (this.fin) return null;
     const c = this.c;
@@ -78,8 +82,9 @@ class Lector {
     if (esComilla(c)) return this.cadena();
     const numero = NUMERO.exec(this.s.slice(this.i, this.i + 40));
     if (numero) {
-      const sigue = this.s[this.i + numero[0].length];
-      if (sigue === undefined || /[\s,}\]]/.test(sigue)) {
+      const desde = this.i + numero[0].length;
+      const sigue = this.s[desde];
+      if (sigue === undefined || (/[\s,}\]]/.test(sigue) && (!enCampo || TRAS_NUMERO.test(this.s.slice(desde, desde + 80))))) {
         this.i += numero[0].length;
         return Number(numero[0]);
       }
@@ -199,13 +204,13 @@ class Lector {
         INCOMPLETOS.add(objeto);
         return objeto;
       }
-      const conComas = NUMERO_CON_COMAS.exec(this.s.slice(this.i, this.i + 40))?.[0];
-      if (conComas) {
+      const suelto = NUMERO_SUELTO.exec(this.s.slice(this.i, this.i + 40))?.[0].replace(/[,'’]+$/, "");
+      if (suelto && !/^[-+]?\d+(?:\.\d*)?$/.test(suelto)) {
         // Ronda 46: queda como texto, tal cual; quien lo usa decide si se entiende o se pregunta.
-        this.i += conComas.length;
-        this.nota("tenía números con comas");
-        objeto[clave] = conComas;
-      } else objeto[clave] = this.c === "," || this.c === "}" ? null : this.valor();
+        this.i += suelto.length;
+        this.nota("tenía números escritos de otra forma");
+        objeto[clave] = suelto;
+      } else objeto[clave] = this.c === "," || this.c === "}" ? null : this.valor(true);
       this.separador("}");
     }
   }

@@ -164,9 +164,11 @@ herramienta no se conecta a ningún servicio (`src/servicios/capturaIA.js`).
    escribe; se acomodan al cambiar de filtro, buscar o cambiar de contenedor.
 5. Si se emitieron vales mientras se contaba, la herramienta pregunta si el material ya había salido/entrado al contar
    (el corte queda al empezar o al aplicar).
-   Si mientras tanto se **mueve** material que ya se contó, *Mover* pregunta **¿Cuándo lo contaste?**: *Antes de moverlo*
-   (lo capturado se corrige con el movimiento) o *Ya movido* (se queda como está). Una partida ya contada no cambia de
-   unidad hasta aplicar el conteo.
+   Si mientras tanto se **mueve** material que ya se contó, *Mover* pregunta por cada contenedor contado (**Contaste 7 en
+   #1 Inv.**): *Antes de moverlo* (lo capturado se corrige con el movimiento) o *Ya movido* (se queda como está). Si en el
+   destino estaba anotado como encontrado, queda contado en su partida nueva; si lo encontrado ya tenía partida, primero se
+   resuelve en el conteo. Si se movió antes de capturar lo contado, el conteo lo dice (**Se movió material mientras se
+   contaba**) con lo movido y de dónde a dónde. Una partida ya contada no cambia de unidad hasta aplicar el conteo.
 6. Aplicar: en cada renglón contado `CANTIDAD` = contado y CONSUMO/INGRESO se reinician; los no capturados conservan su
    conteo anterior. El conteo guarda por renglón lo que había antes y se ve en *Conteos anteriores* con sus diferencias.
 
@@ -207,7 +209,7 @@ una hoja por inventario o un archivo por inventario) se carga en *Conteo físico
 
 **Mover material entre contenedores** (*Inventario → Mover*): cantidad y contenedor de destino. El total no cambia; los
 dos renglones quedan como recién contados y el movimiento queda en *Movimientos entre contenedores*. Con un conteo abierto
-que ya tiene contada alguna de las dos partidas pregunta cuándo se contó (paso 5).
+que ya tiene contado ese material en alguno de los dos contenedores, pregunta cuándo se contó cada uno (paso 5).
 
 ## 5. Conciliación con Dynamics AX
 

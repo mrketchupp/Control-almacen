@@ -114,6 +114,24 @@ test("sin permiso: copia interna y, a los 2 min, el archivo en Descargas; si el 
   assert.equal(descargas.length, 2);
 });
 
+test("si la copia interna tarda más de 2 min, el archivo en Descargas no se pierde: va al terminar, y una sola vez", async (t) => {
+  const { descargas } = conPagina(t);
+  const r = await abrir(t, { permiso: "prompt" });
+  const instantanea = r.sesion.almacen.instantanea.bind(r.sesion.almacen);
+  let seguir;
+  r.sesion.almacen.instantanea = async (...a) => { await new Promise((listo) => { seguir = listo; }); return instantanea(...a); };
+  await r.avanzar(3 * MIN);
+  assert.equal(typeof seguir, "function", "la copia interna sigue a medias");
+  assert.equal(descargas.length, 0);
+  seguir();
+  await r.avanzar(MIN);
+  assert.equal(descargas.length, 1);
+  await r.avanzar(3 * HORA);
+  assert.equal(descargas.length, 1);
+  assert.equal(r.backend.instantaneas.length, 1);
+  assert.deepEqual([r.sesion.avisos, r.errores], [[], []]);
+});
+
 test("Edge quitó el permiso de un día para otro: el respaldo no se pierde, va a Descargas a los 2 min", async (t) => {
   const { descargas } = conPagina(t);
   const r = await abrir(t);

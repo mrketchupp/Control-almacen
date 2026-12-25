@@ -2,7 +2,7 @@ import { conPunto, dec, decTexto } from "../nucleo/decimal.js";
 import { Indices, auditar, dimensionMostrada, npMostrado, umMostrada } from "../nucleo/estado.js";
 import { cantidadEnInventario, fraccionMovimiento, umComparable } from "../nucleo/unidades.js";
 import { ahoraIso } from "../nucleo/fechas.js";
-import { capturadaEnConteo } from "./conteos.js";
+import { contadaEnConteo } from "./conteos.js";
 import { ErrorCorreccion } from "./inventario.js";
 
 /** Una partida ya capturada en el conteo abierto no cambia de unidad: lo contado está en la de antes (Ronda 46). */
@@ -23,7 +23,7 @@ export function corregirUnidadInventario(estado, { existenciaId, um, equivalenci
   const eq = equivalenciaUnidad(equivalencia);
   const cambia = desde !== hasta || !dec(eq.origen).eq(eq.destino);
   if (!cambia) return false;
-  if (capturadaEnConteo(estado, e.id)) throw new ErrorCorreccion(CONTADA_ANTES_DE_CONVERTIR);
+  if (contadaEnConteo(estado, e, { indices })) throw new ErrorCorreccion(CONTADA_ANTES_DE_CONVERTIR);
   e.factores_um_vales ??= {};
   for (const vale of estado.vales) for (const l of vale.lineas) {
     if (l.existencia_id !== e.id) continue;
@@ -33,8 +33,6 @@ export function corregirUnidadInventario(estado, { existenciaId, um, equivalenci
   const anterior = { um: desde, cantidad_conteo: e.cantidad_conteo, variante_id: v.id };
   e.cantidad_conteo = decTexto(dec(e.cantidad_conteo).times(eq.destino).div(eq.origen));
   const destino = indices.obtenerOCrearVariante(v.codigo, dimensionMostrada(e, v), npMostrado(e, v), hasta);
-  destino.activo = true;
-  delete destino.unida_a;
   destino.claves_anteriores = [...new Set([...(destino.claves_anteriores ?? []), ...(v.claves_anteriores ?? [])])];
   e.variante_id = destino.id;
   delete e.um_hoja; delete e.dimension_hoja; delete e.np_hoja;

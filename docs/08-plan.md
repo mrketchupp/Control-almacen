@@ -326,7 +326,8 @@ herramienta para el rediseño. Los cuatro primeros cambiaban cantidades sin avis
    1.5. En los archivos (Excel de la primera carga, archivo de la base) la coma de miles se lee como miles; antes, una cantidad
    escrita como texto con coma entraba en 0.
 2. **Filtro *Sin capturar* del conteo.** La fila se iba al primer número y 45 quedaba en 4. Se queda hasta cambiar de filtro.
-3. **Mover con un conteo abierto.** El conteo aplicado después deshacía el movimiento a medias (20 → 23). Pregunta cuándo se contó.
+3. **Mover con un conteo abierto.** El conteo aplicado después deshacía el movimiento a medias (20 → 23). Pregunta, por cada
+   contenedor contado, si se contó antes de moverlo o ya movido; y el conteo avisa de lo que se movió mientras tanto.
 4. **«Encontrado» que ya estaba.** Reemplazaba la cantidad de su partida. Ahora lo dice y un botón la pasa o la suma.
 5. **Corregir las seguras (AX).** Tomaba por segura una pareja con 88 % de parecido. Solo corrige la que dice lo mismo.
 6. ***Códigos con diferencia* y *Por artículo* (AX).** Fallaban al abrir.
@@ -335,10 +336,16 @@ herramienta para el rediseño. Los cuatro primeros cambiaban cantidades sin avis
 9. **Etiquetas de una entrada.** Imprimir una partida daba por hecha la entrada; ahora se cuentan por partida.
 10. **Dos Enter en el paso 2.** Repetían la partida; el segundo lleva a su cantidad. Pastilla *Repetida* si una partida se repite.
 
-También: el respaldo del día se hace con la ventana abierta varios días; las tarjetas del reporte dicen a qué hora se guardó cada
+También: el respaldo del día se hace con la ventana abierta varios días y el que va a Descargas ya no se pierde si la copia
+interna tarda más de dos minutos; las tarjetas del reporte dicen a qué hora se guardó cada
 archivo y lo recuerdan al volver; en *No se guardó donde elegiste* el botón principal vuelve a guardar; una partida ya contada no
-cambia de unidad; y una versión vieja de la herramienta no abre datos de una más nueva. Con un respaldo real del Inventario B
-(solo en local): los saldos de todas sus partidas quedan iguales al pasar al formato 19. ☐ Falta comprobarlo con el Inventario A.
+cambia de unidad; y una versión vieja de la herramienta no abre datos de una más nueva. Los revisores encontraron además, y quedó
+corregido: al corregir un vale de una partida que después cambió de unidad, lo disponible y «queda» se decían en la unidad vieja; una
+clave corregida y regresada dejaba de baja a su material; corregir una entrada quitaba una partida ya contada en el conteo abierto; y
+de lo que se pega de Copilot, `1,250 PZA` o `12 000` sin comillas se leían como 1 y 12, y una partida que venía dos veces en la
+respuesta se quedaba con la última (ahora se suma y lo dice).
+Con un respaldo real del Inventario B (solo en local): los saldos de todas sus partidas quedan iguales al pasar al formato 19.
+☐ Falta comprobarlo con el Inventario A.
 Pendiente: P-39 (fechas de un día para otro).
 
 **Ronda 45 — rediseño completo con Raora (pedido del usuario).** El usuario descartó Anaquel («todo está muy sobrecargado») y

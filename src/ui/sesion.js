@@ -879,14 +879,19 @@ export class Sesion {
    * El respaldo del día: una copia interna y un archivo en la carpeta (con permiso). Ronda 36: con `aDescargas`, si la
    * carpeta no tiene permiso el archivo va a Descargas (siempre hay respaldo); si el de hoy quedó en Descargas y luego
    * la carpeta tiene permiso, también va a la carpeta. Nunca pide permiso (sin un clic Edge lo negaría). Si ya va uno a
-   * medias (OneDrive tarda), es ese.
+   * medias (OneDrive tarda), es ese; pero si ese no iba a Descargas (solo hacía la copia interna), al terminar va el
+   * que se pidió: si no, ese día no quedaba archivo hasta el siguiente intento, casi una hora después.
    */
-  respaldoAutomatico(opciones) {
-    const enCurso = this._respaldoDelDia ?? this._respaldoAutomatico(opciones).finally(() => {
+  respaldoAutomatico(opciones = {}) {
+    if (this._respaldoDelDia) {
+      if (!opciones.aDescargas || this._vaADescargas) return this._respaldoDelDia;
+      return this._respaldoDelDia.catch(() => {}).then(() => this.respaldoAutomatico(opciones));
+    }
+    this._vaADescargas = Boolean(opciones.aDescargas);
+    this._respaldoDelDia = this._respaldoAutomatico(opciones).finally(() => {
       this._respaldoDelDia = null;
     });
-    this._respaldoDelDia = enCurso;
-    return enCurso;
+    return this._respaldoDelDia;
   }
 
   async _respaldoAutomatico({ aDescargas = false } = {}) {

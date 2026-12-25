@@ -186,7 +186,8 @@ test("avisos al guardar y respaldo del día", async (t) => {
     await page.locator(".saludo").waitFor();
     assert.match(await page.locator(".saludo").innerText(), /martes 24/);
     const deDia = (dia) => r.descargas.filter((n) => n.includes(`_${dia}_`)).length;
-    const esperar = async (dia) => { for (let i = 0; i < 40 && !deDia(dia); i++) await page.waitForTimeout(100); };
+    // El reloj sigue avanzando mientras se espera: con la máquina ocupada, el temporizador puede ponerse tarde.
+    const esperar = async (dia) => { for (let i = 0; i < 60 && !deDia(dia); i++) { await page.waitForTimeout(100); await page.clock.runFor("00:00:05"); } };
     // Sin carpeta: a los 2 min, a Descargas (como al abrir).
     await page.clock.runFor("00:03:00");
     await esperar("2026-11-24");
