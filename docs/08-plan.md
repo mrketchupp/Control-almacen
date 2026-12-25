@@ -319,7 +319,14 @@ Criterios de aceptación (✔ = verificado por el desarrollo; ☐ = lo verifica 
 3. Al cerrar la fase: `ControlAlmacen.html` nuevo + notas de versión + lista de verificación de aceptación para el usuario.
 4. Los datos del usuario pasan de una versión a otra sin hacer nada: se quedan en su navegador (y en sus respaldos).
 
-**Ronda 44 — sistema de diseño nuevo, Anaquel (pedido del usuario).** Fases 0 y 1: lectura del proyecto y
+**Ronda 45 — rediseño completo con Raora (pedido del usuario).** El usuario descartó Anaquel («todo está muy sobrecargado») y
+pidió rediseñar toda la aplicación desde cero, salvo los flujos de vale de salida y de entrada, con Raora, su propio sistema de
+diseño. Se estudió cada parte de la herramienta, se escribieron seis propuestas y se construyeron tres prototipos navegables sobre los
+servicios de verdad: *Días*, *La mesa* y *Mostrador*. Para hacer las mismas 15 cosas, las palabras a la vista bajan entre 55 y 61 %, y las
+que van en párrafos, de 995 a casi ninguna. La herramienta que se usa no cambió. Salieron además diez fallos de la versión actual,
+sin corregir. Todo en `docs/17-rediseno-raora.md`. **En espera:** que el usuario elija antes de construir nada.
+
+**Ronda 44 — sistema de diseño nuevo, Anaquel (pedido del usuario; descartado el 2026-12-25, ver Ronda 45).** Fases 0 y 1: lectura del proyecto y
 auditoría de la interfaz contra Material 3 / M3 Expressive, la HIG de Apple, WCAG 2.2 y WAI-ARIA, con capturas en
 teléfono, tableta y escritorio, claro y oscuro (`docs/sistema-de-diseno/`). Fase 2: propuesta (el usuario respondió:
 solo PC con mouse y Edge 159, pero preparado para teléfono y tableta; nombre y rediseño a criterio). Fase 3: tres
@@ -327,8 +334,8 @@ capas en `src/anaquel/` (base, carácter, piezas) que toda la herramienta recibe
 menú, ventanas con el foco atrapado y salida animada, hoja inferior, avisos, menú lateral animado y cajón en
 teléfono, cambio de página con fundido, progreso, carga, vacío) y la página de muestra `dist/Anaquel.html`. Fase 4:
 **Inventario** rehecho como pantalla piloto (tabla adaptable con lista de dos líneas en teléfono, botón ⋯ por fila,
-*Mover* en ventana, textos cortos, solo se desplaza la tabla). Sin cambios de funciones ni de datos. **En espera:** el
-usuario prueba Inventario y la muestra en sus dispositivos antes de la Fase 5.
+*Mover* en ventana, textos cortos, solo se desplaza la tabla). Sin cambios de funciones ni de datos. La Fase 5
+ya no se hace: descartado.
 
 **Ronda 43 — cambiar de inventario sin salir de la sección (pedido del usuario).** El selector DLTA | GSM ya no manda
 al Inicio: el otro inventario se abre en la misma sección (el reporte diario del mismo día, los vales, el historial, el

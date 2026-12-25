@@ -391,13 +391,20 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   dibujar (si no abre, no cambia). `Sesion.pestanaInicial(coleccion)` / `recordarPestana` (mapa del módulo por inventario,
   solo en la pestaña): *Vales de salida* y *Vales de entrada* abren el borrador que tenían abierto. `SelectorInventario`
   devuelve el foco a la opción activa. Pruebas `cambiarInventario.test.js` y Chromium `cambiarInventario.navegador.mjs`.
-- Ronda 44 (en curso, pedido del usuario): **sistema de diseño Anaquel** en tres capas con reglas citadas de
-  Material 3 / M3 Expressive, la HIG de Apple, WCAG 2.2 y WAI-ARIA. `docs/sistema-de-diseno/` (`ESTADO.md` primero;
-  `README.md` = sistema, decisiones y razones; `auditoria.md`, `fuentes.md`) y `scripts/auditoria-interfaz.mjs`. Fases
-  0–4 entregadas; **parado en la Fase 4**: el usuario prueba *Inventario* (pantalla piloto) y `dist/Anaquel.html` en
-  sus dispositivos. **No empezar la Fase 5 sin sus comentarios.** Solo interfaz: no cambia funciones ni datos. Reglas
-  en «Anaquel» (Convenciones).
-- Antes de empezar cada fase nueva, confirma que el usuario dio luz verde. Siguiente: F5 piloto en paralelo (ver `docs/08-plan.md`).
+- Ronda 44: sistema de diseño **Anaquel**, fases 0–4. **Descartado por completo por el usuario (2026-12-25)**: «todo está muy
+  sobrecargado». No se continúa. Su código (`src/anaquel/`, `src/pantallas/`, `src/muestra/`) sigue en la herramienta hasta que lo
+  nuevo lo sustituya; de `docs/sistema-de-diseno/` sirve la investigación (`auditoria.md`, `fuentes.md`).
+- Ronda 45 (en curso, pedido del usuario): **rediseño completo de la interfaz, desde cero, con Raora**, su propio sistema de diseño
+  (skill `raora:raora` de su cuenta). Tres prototipos navegables: *Días* (recomendado), *La mesa* y *Mostrador*. Todo en
+  `docs/17-rediseno-raora.md`. **Falta que el usuario elija: no construir el rediseño antes.** Los flujos de vale de salida (3 pasos) y de
+  entrada (4 pasos) se conservan; las demás **pantallas y menús** se pueden replantear. Servicios, datos, exportación y reglas se quedan.
+  - Los prototipos se entregaron en la conversación (`propuestas.html` y `fuentes-del-prototipo.zip`, con `RAORA-PROPUESTAS.md` dentro);
+    una sesión nueva tiene que pedírselos al usuario. Su código y el de Raora no se suben sin su permiso (el repositorio es público).
+    **Sus datos de prueba salen de un respaldo real: no se suben nunca**, ni con permiso para el código.
+  - `docs/17` §10 trae diez fallos de la versión actual, sin corregir; cuatro cambian cantidades sin avisar. Son aparte del rediseño: se le
+    ofreció corregirlos y falta su respuesta.
+- Antes de empezar cada fase nueva, confirma que el usuario dio luz verde. Siguiente: la elección de la Ronda 45; después, preguntar por la F5
+  (piloto en paralelo, ver `docs/08-plan.md`).
 - Formato del estado: `FORMATO_ESTADO = 18` (`src/nucleo/estado.js`, `migrarEstado`; el 18, base oficial: `existencia.dueno`, partidas de baja y el conteo `tipo: "AUDITORIA"`). El 3 agregó el tipo de área y la etapa de perforación; el 4, firmas extra, puesto de autoriza, fotos y quitó el folio mínimo (las áreas se completan leyendo otra vez la plantilla en `Almacen.iniciar`); el 5, `borradores_entrada`, `conteo_en_curso`, `reacomodos` y `alcance` de los conteos; el 6, `cortes_ax`, `equivalencias_ax` y `config.almacen_ax`; el 7, `seguimientos_base` (archivo de vales de la base); el 8, `corte.asignaciones` (vales asignados a faltantes); el 9,
 `config.inventario` (ids de `src/nucleo/inventarios.js`; los estados anteriores usan el inventario predeterminado) y, opcional, `config.vale_impreso` (textos y logos al imprimir); el 10,
 `etiquetas` (`{ material, ax }` por imprimir) e `impresiones_etiquetas` (bitácora); el 11, ids `INV-n`, `origen.inventario`,
@@ -631,13 +638,14 @@ Pendiente: ☐ probar con el corte real del usuario (solo en local) y ajustar el
   `docs/`, en el registro o en el diagnóstico. En la conversación con el usuario, también conciso.
 - **Estilos con tokens** (Ronda 41, `docs/16`): colores, letra (`--letra-N`), pesos 400–800, radios, sombras, capas
   (`--capa-*`) y tiempos con su token; un color nuevo va en el bloque de tokens con su oscuro en las **dos** copias.
-- **Anaquel** (Ronda 44, `docs/sistema-de-diseno/README.md`): hojas en el orden de `scripts/hojas.mjs` —
+- **Anaquel** (descartado, ver Ronda 45; estas reglas valen solo al arreglar algo en su código mientras siga ahí): hojas en el
+  orden de `scripts/hojas.mjs` —
   `src/anaquel/base.css` (espacio `--esp-*`, esquinas `--esquina-*`, letra `--tipo-*`, zonas `--alto-*` / 32 con mouse
   y 48 con el dedo, elevación, estados, foco, movimiento `--mov-*` con `--mov-factor` para reducir movimiento),
   `caracter.css` (colores, claro / oscuro / Inventario B), `piezas.css`, `src/estilos.css` y `src/pantallas/*.css`
   (las pantallas ya rediseñadas: hoy `inventario.css`). Las piezas y las pantallas rediseñadas **solo con tokens**, y
-  `estilos.css` no vuelve a escribir una pieza con el mismo selector (`tests/sistemaDiseno.test.js`). **Si falta una
-  pieza, va en `piezas.css` y en la muestra** (`src/muestra/`, `dist/Anaquel.html`), no en una pantalla. Nada aparece
+  `estilos.css` no vuelve a escribir una pieza con el mismo selector (`tests/sistemaDiseno.test.js`). No se le
+  agregan piezas nuevas (la muestra es `src/muestra/`, `dist/Anaquel.html`). Nada aparece
   ni desaparece de golpe: lo que se quita sale con `dejarSalir` (copia inerte que se desvanece; `Desplegable` para
   listas; `Ventana` y el menú contextual ya lo usan). El cambio de página usa View Transitions solo mientras `<html>`
   tiene `cambiando-pagina`; el ancho del menú se anima solo con `menu-animado` (clic o Ctrl + B, no al cambiar el

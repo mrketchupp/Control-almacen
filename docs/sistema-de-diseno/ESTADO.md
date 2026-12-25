@@ -1,8 +1,13 @@
 # Estado del sistema de diseño
 
-Léelo primero si retomas este trabajo: cada sesión empieza de cero.
+> **Anaquel está descartado (2026-12-25).** El usuario lo probó y lo rechazó por completo: «todo está muy sobrecargado». No se continúa ni
+> se amplía. El rediseño empieza de cero con **Raora**, su propio sistema: ver [`docs/17-rediseno-raora.md`](../17-rediseno-raora.md).
+>
+> De esta carpeta sigue sirviendo la investigación: [`auditoria.md`](auditoria.md) (qué no cumple la interfaz) y [`fuentes.md`](fuentes.md)
+> (medidas y reglas con su cita). `README.md` y lo que sigue son historia. El código (`src/anaquel/`, `src/pantallas/`, `src/muestra/`) sigue
+> en la herramienta hasta que lo nuevo lo sustituya: si hay que arreglar algo ahí, se respetan sus reglas (`CLAUDE.md`).
 
-## Dónde va
+## Dónde quedó
 
 | Fase | Qué | Estado |
 |---|---|---|
@@ -13,7 +18,7 @@ Léelo primero si retomas este trabajo: cada sesión empieza de cero.
 | 4 | Pantalla piloto: **Inventario** (`README.md` §10) | ✅ 2026-12-20 — ⏸ **parar: el usuario la prueba en sus dispositivos** |
 | 5 | El resto, de la menos a la más usada, con capturas antes/después | — No empezar sin los comentarios del usuario sobre la Fase 4 |
 
-## Siguiente paso
+## Lo que seguía (ya no)
 
 Esperar los comentarios del usuario sobre Inventario y la muestra. Qué pedirle que revise en la PC (Edge 159, mouse):
 

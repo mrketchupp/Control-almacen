@@ -1,6 +1,7 @@
 # Estado para continuar
 
-Los cambios funcionales solicitados están terminados y verificados. No quedan implementaciones abiertas.
+Los cambios funcionales solicitados están terminados y verificados. **En espera:** que el usuario elija una de las tres propuestas del rediseño
+con Raora (Ronda 45, `docs/17-rediseno-raora.md`) y diga si se corrigen antes los diez fallos de su §10. No se construye nada sin eso.
 
 - Primera carga: tres pasos, archivos identificados y revisión de diferencias y correcciones antes de guardar.
 - Navegación: menú completo o de íconos (Ctrl + B, preferencia local); por debajo de 1280 px siempre íconos y, al expandir, encima del contenido; sin barra inferior (Ronda 34, etapa 6).

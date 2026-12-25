@@ -1,5 +1,8 @@
 # Anaquel — sistema de diseño de Control de Almacén
 
+> **Descartado por el usuario (2026-12-25).** Lo sustituye Raora: [`docs/17-rediseno-raora.md`](../17-rediseno-raora.md). Este documento
+> describe el código que todavía está en `src/anaquel/`.
+
 **Anaquel** porque cada pieza tiene su lugar y se encuentra siempre en el mismo. Este documento nació como la propuesta
 de la Fase 2 (Ronda 44) y ahora describe lo construido en las Fases 3 y 4 (§9 y §10). Las citas que lo respaldan están en `fuentes.md` (ids M…, A…, W…); lo que no tiene cita se marca
 **supuesto** o **criterio** (decisión propia donde las guías no dicen nada o chocan). El estado de cada fase está en
