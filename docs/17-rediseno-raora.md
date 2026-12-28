@@ -123,24 +123,36 @@ En «Días»; en las otras dos cambia el lugar, no la función.
 - La lista de vales sin aplicar en AX, con partidas repetidas o por ubicar. Cada vale sí lo dice cuando se abre.
 - Filtrar los vales por tipo o por área con una lista, como en la versión actual; en los prototipos se escribe el nombre del área.
 - El editor de diseños de etiquetas (hay un marcador).
-- La primera carga y su lista de revisión.
+- La primera carga desde los dos Excel y su lista de revisión. Empezar con respaldos sí está (§7).
 - Las pantallas de arranque: abierta en otra ventana y rescate.
 
 ## 7. Cómo está hecho
 
 - **Los prototipos usan los servicios de verdad** (`src/servicios/`) sobre dos inventarios de muestra. Emitir, registrar, contar o
-  corregir funcionan; leer y escribir archivos, imprimir y elegir carpetas se fingen. Al recargar, los datos vuelven al principio.
+  corregir funcionan; escribir archivos, imprimir y elegir carpetas se fingen. **Leer respaldos y el Excel de vales es de verdad** (abajo).
+  Al recargar, los datos vuelven al principio.
 - **Se abren con doble clic o dentro de una vista previa.** Ahí el navegador no deja tocar la dirección, y se lleva en memoria
   (`base/direccion.js`).
-- **Los datos de muestra salen de un respaldo de verdad**, con nombres y lugares cambiados. **No se suben nunca**, ni aunque el usuario apruebe
-  publicar el código: para eso se ponen los de `tests/fixtures/generar.py`.
+- **Los datos de ejemplo son inventados** desde la Ronda 47 (`propuestas-3.html`): los hace un generador con los servicios de la herramienta, sin leer
+  ningún archivo del usuario. Las entregas anteriores (`propuestas.html`, `propuestas-2.html` y sus fuentes) **sí** llevaban los materiales y las
+  cantidades de un respaldo real: no se suben ni se comparten.
+- **Se pueden cargar los datos propios** (pedido del usuario, Ronda 47). Hay dos maneras, y no son lo mismo:
+
+  | | Respaldo `.zip` | Excel de vales `.xlsm` |
+  |---|---|---|
+  | Qué hace | **Reemplaza todo** lo de ese inventario | **Solo agrega** los vales que faltan |
+  | Para qué | Volver a un momento, o empezar en otra PC | Vales hechos en la macro, fuera de la herramienta |
+  | Dónde | *Probar con mis respaldos*, en la portada; o *Traer datos* | *Ajustes → Traer datos* |
+
+  Las dos aceptan DLTA, GSM o **los dos a la vez**; el archivo dice de cuál es. Las dos enseñan qué va a pasar antes de hacerlo y se deshacen. Un
+  archivo soltado en la zona equivocada se va solo a la suya. Lo cargado vive en la memoria de la pestaña: no se guarda ni sale del equipo.
 - **Raora en un solo HTML.** Raora pide servidor y varios archivos; aquí la página se abre con doble clic y con una CSP sin red. Un
   guion junta los módulos con esbuild, mete dentro solo los iconos usados y calcula la huella del script para la CSP. Las piezas de
   Raora no se tocan.
 - **Letra:** la CSP no deja cargar fuentes. Los títulos usan Bahnschrift, que ya viene con Windows 10 y 11.
 - **Color:** DLTA azul, GSM morado y FX verde, generados con la herramienta de Raora para que el contraste esté calculado.
 - **El código de los prototipos, el de Raora y `RAORA-PROPUESTAS.md` (lo que le faltó) no están en este repositorio**, que es público, hasta que
-  el usuario lo decida. Se le entregaron en la conversación: `propuestas-2.html` y `fuentes-del-prototipo-2.zip` (reemplazan a los primeros, sin el 2),
+  el usuario lo decida. Se le entregaron en la conversación: `propuestas-3.html` y `fuentes-del-prototipo-3.zip` (reemplazan a los anteriores),
   con cómo volver a compilarlos (`LEEME.txt`). Una sesión nueva tiene que pedírselos.
 
 ## 8. Qué se probó y qué no

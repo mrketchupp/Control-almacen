@@ -399,9 +399,10 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   `docs/17-rediseno-raora.md`. **Falta que el usuario elija: no construir el rediseño antes.** Los flujos de vale de salida (3 pasos) y de
   entrada (4 pasos) se conservan, salvo que elija una de las maneras nuevas; las demás **pantallas y menús** se pueden replantear. Servicios,
   datos, exportación y reglas se quedan.
-  - Los prototipos se entregaron en la conversación (`propuestas-2.html` y `fuentes-del-prototipo-2.zip`, con `RAORA-PROPUESTAS.md` y su añadido);
+  - Los prototipos se entregaron en la conversación (`propuestas-3.html` y `fuentes-del-prototipo-3.zip`, con `RAORA-PROPUESTAS.md` y su añadido);
     una sesión nueva tiene que pedírselos al usuario. Su código y el de Raora no se suben sin su permiso (el repositorio es público).
-    **Sus datos de prueba salen de un respaldo real: no se suben nunca**, ni con permiso para el código.
+    Desde la Ronda 47 sus datos de ejemplo son inventados. **Las entregas anteriores (`propuestas.html`, `propuestas-2.html` y sus fuentes) llevan
+    datos de un respaldo real: no se suben nunca**, ni con permiso para el código.
   - El usuario pidió además propuestas de rediseño para los **pasos** de salida (3) y de entrada (4): ya están en los prototipos (§11 de `docs/17`),
     *El talonario* (recomendado en las dos), *La libreta* y *De corrido*, que se combinan (la salida de una, la entrada de otra). **Falta que elija
     también eso.** Las piezas que faltan en Raora las hace otro agente suyo (`RAORA-PROPUESTAS.md`, entregado en la conversación; no va al repo).
@@ -437,6 +438,10 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
     más nueva). Pruebas: `comas`, `conteoAbierto`, `medidas`, `corteAuditoria`, `etiquetasParciales`, `respaldoDelDia` y `azar` (secuencias
     al azar contra un almacén llevado aparte; más con `AZAR=2000`) (`.test.js`) y en Chromium `comas`, `conteoAbierto`, `conciliacionVistas`, `dobleEnter`, `avisosGuardado`. Pendientes: P-39 (fechas de un día para otro) y
     P-40 (lo que lee Copilot y no cuadra).
+- Ronda 47 (pedido del usuario; solo en los prototipos, la herramienta no cambió): cargar respaldos de verdad, DLTA y GSM **a la vez**, y datos de
+  ejemplo inventados. **Dos maneras de cargar que no se mezclan** (así lo pidió, y vale para el rediseño): el respaldo `.zip` **reemplaza todo**; el
+  Excel de vales `.xlsm` **solo agrega** los que faltan; cada una para DLTA, GSM o los dos (`docs/17` §7). Pendiente P-41 (folio repetido entre la
+  herramienta y el Excel: hoy ese vale se queda fuera sin aviso).
 - Antes de empezar cada fase nueva, confirma que el usuario dio luz verde. Siguiente: la elección de la Ronda 45; después, preguntar por la F5
   (piloto en paralelo, ver `docs/08-plan.md`).
 - Formato del estado: `FORMATO_ESTADO = 19` (`src/nucleo/estado.js`, `migrarEstado`; el 19 vuelve a calcular las claves de medida, Ronda 46; el 18, base oficial: `existencia.dueno`, partidas de baja y el conteo `tipo: "AUDITORIA"`). El 3 agregó el tipo de área y la etapa de perforación; el 4, firmas extra, puesto de autoriza, fotos y quitó el folio mínimo (las áreas se completan leyendo otra vez la plantilla en `Almacen.iniciar`); el 5, `borradores_entrada`, `conteo_en_curso`, `reacomodos` y `alcance` de los conteos; el 6, `cortes_ax`, `equivalencias_ax` y `config.almacen_ax`; el 7, `seguimientos_base` (archivo de vales de la base); el 8, `corte.asignaciones` (vales asignados a faltantes); el 9,

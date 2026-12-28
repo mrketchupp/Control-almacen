@@ -319,6 +319,12 @@ Criterios de aceptación (✔ = verificado por el desarrollo; ☐ = lo verifica 
 3. Al cerrar la fase: `ControlAlmacen.html` nuevo + notas de versión + lista de verificación de aceptación para el usuario.
 4. Los datos del usuario pasan de una versión a otra sin hacer nada: se quedan en su navegador (y en sus respaldos).
 
+**Ronda 47 — cargar datos propios en los prototipos (pedido del usuario).** No cambia la herramienta en uso. En los prototipos del
+rediseño: los datos de ejemplo ahora son inventados (antes salían de un respaldo real), se pueden cargar respaldos `.zip` de verdad, de
+DLTA, de GSM o de los dos a la vez, y el Excel de vales de cualquiera de los dos. Las dos maneras van separadas porque hacen cosas distintas: el
+respaldo **reemplaza todo** y el Excel **solo agrega** los vales que faltan (`docs/17`, §7). De ahí salió P-41 (folio repetido entre la
+herramienta y el Excel). ☐ Falta que el usuario lo pruebe con sus respaldos y elija propuesta.
+
 **Ronda 46 — los diez fallos de la versión en uso (pedido del usuario: «ahorita enfócate en los errores»).** Salieron al estudiar la
 herramienta para el rediseño. Los cuatro primeros cambiaban cantidades sin avisar. **Aplicado:**
 1. **Coma de miles.** `1,250` se guardaba como `1.25`. Ahora no se adivina: el texto se queda, no pasa como cantidad y un botón
