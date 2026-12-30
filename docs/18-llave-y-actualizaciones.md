@@ -66,8 +66,11 @@ npm run publicar                  # main → produccion; GitHub tarda hasta 5 mi
   la llave ofrece las salidas. Con dos intentos sin encender (un apagón cuenta como uno), pregunta antes de abrir.
 - `src/almacen/actualizacion.js` busca a los 4 segundos de abrir, cada 6 horas, al volver el internet y con el botón. Sin
   internet no avisa nada.
-- Antes de cambiar de versión: copia interna y respaldo `antes-de-actualizar` (carpeta con permiso o Descargas). Además,
-  si la versión nueva convierte los datos, guarda antes una copia interna de como estaban (`Almacen.iniciar`).
+- Con el botón **Actualizar**, antes de cambiar de versión: copia interna y respaldo `antes-de-actualizar` (carpeta con permiso o Descargas). Además,
+  si la versión nueva convierte los datos, guarda antes una copia interna de como estaban (`Almacen.iniciar`). Si la versión se
+  estrena al cerrar y abrir, no hay archivo de respaldo previo: solo esa copia interna y el respaldo normal del día.
+- **Los datos no viajan con la llave.** Cada computadora tiene los suyos en su Edge; en una nueva se restaura un respaldo. Dos
+  computadoras haciendo vales por separado repetirían folios: no se juntan solas.
 
 ## 4. La frase: qué protege y qué no
 
@@ -86,4 +89,7 @@ npm run publicar                  # main → produccion; GitHub tarda hasta 5 mi
 - Chromium `tests/llave.navegador.mjs`, como archivo local y con GitHub de mentira: primera vez con y sin internet, frase,
   actualizar con datos y respaldo, volver, «Después», versión rota, publicación a medias, cambio de frase, archivo a mano y
   llave de pruebas junto a la de verdad.
-- ☐ Falta en la PC del almacén: que su red deje leer `raw.githubusercontent.com` y el acceso directo con `--app`.
+- **Aceptada por el usuario (2026-12-30)** en la computadora donde tiene sus datos: puso `AbrirAlmacen.html` en la carpeta de
+  siempre, reconoció todo sin importar nada (vales, borradores, etiquetas pendientes) y pasó de la 0.3.0 a la 0.3.1 al cerrar y
+  abrir, sin notarlo («está perfecto»). Los avisos discretos se quedan así.
+- ☐ Falta: el acceso directo con `--app` y una computadora nueva, sin datos.

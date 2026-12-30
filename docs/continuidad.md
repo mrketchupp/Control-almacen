@@ -3,7 +3,7 @@
 Los cambios funcionales solicitados están terminados y verificados. **En espera:** que el usuario elija una de las tres propuestas del rediseño
 con Raora (Ronda 45, `docs/17-rediseno-raora.md`). No se construye nada sin eso. Los diez fallos de su §10 ya se corrigieron en la
 versión en uso (Ronda 46, `docs/08-plan.md`). **Actualizaciones** (Ronda 48, `docs/18-llave-y-actualizaciones.md`): la llave
-`AbrirAlmacen.html` lee la rama `produccion` y `AbrirPruebas.html` lee `main`; falta que el usuario la pruebe en la PC del almacén.
+`AbrirAlmacen.html` lee la rama `produccion` y `AbrirPruebas.html` lee `main`; aceptada por el usuario el 2026-12-30 (0.3.1 en producción).
 
 - Primera carga: tres pasos, archivos identificados y revisión de diferencias y correcciones antes de guardar.
 - Navegación: menú completo o de íconos (Ctrl + B, preferencia local); por debajo de 1280 px siempre íconos y, al expandir, encima del contenido; sin barra inferior (Ronda 34, etapa 6).

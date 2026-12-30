@@ -442,7 +442,7 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   ejemplo inventados. **Dos maneras de cargar que no se mezclan** (así lo pidió, y vale para el rediseño): el respaldo `.zip` **reemplaza todo**; el
   Excel de vales `.xlsm` **solo agrega** los que faltan; cada una para DLTA, GSM o los dos (`docs/17` §7). Pendiente P-41 (folio repetido entre la
   herramienta y el Excel: hoy ese vale se queda fuera sin aviso).
-- Ronda 48 (pedido del usuario; entregada, en aceptación): **la herramienta se actualiza sola con GitHub**, mismo repositorio público, sin
+- Ronda 48 (pedido del usuario; **aceptada** el 2026-12-30, 0.3.1 en producción): **la herramienta se actualiza sola con GitHub**, mismo repositorio público, sin
   bloqueo y con una **frase** la primera vez en cada computadora. Todo en `docs/18-llave-y-actualizaciones.md`.
   - `src/llave/` (`formato.js`: cifrado y lectura, Node y navegador; `llave.js` / `.html` / `.css`: la página) → `AbrirAlmacen.html` (canal
     `produccion`) y `AbrirPruebas.html` (canal `pruebas`, rama `main`, bases con sufijo `-pruebas` vía `conCanal`, respaldos `PRUEBAS_…`).

@@ -323,8 +323,8 @@ Criterios de aceptación (✔ = verificado por el desarrollo; ☐ = lo verifica 
 cambios sin volver a pasar el archivo, con el mismo repositorio público y sin bloqueo; para entrar, una frase fácil. **Aplicado**
 (versión 0.3.0, [18](18-llave-y-actualizaciones.md)): `AbrirAlmacen.html` (16 KB) baja la herramienta de la rama `produccion`, la
 guarda en Edge, abre sin internet y avisa cuando hay otra versión; **Actualizar** respalda antes. Si una versión no abre, vuelve a la
-anterior. `AbrirPruebas.html` hace lo mismo con `main` y con datos aparte. ☐ Que el usuario la abra en la PC del almacén (red de
-la empresa y acceso directo).
+anterior. `AbrirPruebas.html` hace lo mismo con `main` y con datos aparte. **Aceptada** (2026-12-30): reconoció los datos sin importar nada y se
+actualizó a la 0.3.1 al cerrar y abrir.
 
 **Ronda 47 — cargar datos propios en los prototipos (pedido del usuario).** No cambia la herramienta en uso. En los prototipos del
 rediseño: los datos de ejemplo ahora son inventados (antes salían de un respaldo real), se pueden cargar respaldos `.zip` de verdad, de
