@@ -1,12 +1,11 @@
 {
   "llave": 1,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "fecha": "2026-12-30",
   "formato": 19,
   "novedades": [
-    "La herramienta se actualiza sola.",
-    "En Ajustes ves tu versión y puedes volver a la anterior."
+    "Los avisos del inicio se leen mejor: «2 partidas por ubicar»."
   ],
-  "bytes": 413715,
-  "sha256": "43b925e18ba58f5504bf587469aa3a38583465626b21bd71a58d6ae0dbbc56da"
+  "bytes": 413742,
+  "sha256": "94b647888f9da32a499966ca1d69f100907caee716cff7c496790a489b64a515"
 }

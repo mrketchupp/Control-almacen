@@ -1,6 +1,6 @@
 {
   "name": "control-almacen",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Herramienta local de almacén e inventario con vales, etiquetas y exportación a Excel.",
   "type": "module",

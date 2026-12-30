@@ -3,6 +3,11 @@
 
 export const NOVEDADES = [
   {
+    version: "0.3.1",
+    fecha: "2026-12-30",
+    cambios: ["Los avisos del inicio se leen mejor: «2 partidas por ubicar»."],
+  },
+  {
     version: "0.3.0",
     fecha: "2026-12-30",
     cambios: ["La herramienta se actualiza sola.", "En Ajustes ves tu versión y puedes volver a la anterior."],

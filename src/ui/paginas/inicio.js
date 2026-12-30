@@ -246,8 +246,8 @@ export function PaginaInicio() {
   const alertas = [
     !sesion.usuario && html`<a href="#inicio" onClick=${(e) => { e.preventDefault(); document.querySelector(".lista-usuario .lista-boton")?.click(); }}>Elige quién está en turno</a>`,
     !sesion.respaldoDeHoy && (sesion.carpetaLista ? null : html`<a href="#respaldos">Sin respaldo de hoy</a>`),
-    datos.por_ubicar && html`<a href="#pendientes">${datos.por_ubicar} partida(s) por ubicar</a>`,
-    datos.por_confirmar && html`<a href="#inventario">${datos.por_confirmar} artículo(s) por confirmar</a>`,
+    datos.por_ubicar && html`<a href="#pendientes">${datos.por_ubicar} ${datos.por_ubicar === 1 ? "partida" : "partidas"} por ubicar</a>`,
+    datos.por_confirmar && html`<a href="#inventario">${datos.por_confirmar} ${datos.por_confirmar === 1 ? "artículo" : "artículos"} por confirmar</a>`,
   ].filter(Boolean);
   return html`
     <div class="saludo">
