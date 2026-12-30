@@ -69,6 +69,8 @@ export const REINTENTAR_RESPALDO_MS = 55 * 60000; // un poco menos de una hora: 
 export const ESPERA_SI_OCUPADO_MS = 60000;
 /** Listar y borrar respaldos viejos en la carpeta (OneDrive puede no responder: entonces se deja para otro día). */
 export const LIMITE_RETENCION_MS = 20000;
+/** Antes de poner otra versión (Ronda 48), lo más que se espera al respaldo en la carpeta: ya hay una copia interna. */
+export const LIMITE_RESPALDO_VERSION_MS = 25000;
 
 /** Lo que dura la salida de un aviso (se desvanece y su hueco se cierra; en estilos.css, .toast-hueco.saliendo). */
 export const SALIDA_AVISO_MS = 340;
@@ -913,6 +915,25 @@ export class Sesion {
       if (this._falloAvisado === hoyIso()) return;
       this._falloAvisado = hoyIso();
       this.avisar("advertencia", `No se pudo crear el respaldo: ${error.message}`);
+    }
+  }
+
+  /**
+   * Antes de poner otra versión (Ronda 48): que todo esté guardado, una copia interna y un respaldo en la carpeta (o en
+   * Descargas). Si el archivo no se puede (OneDrive no contesta), la copia interna basta para seguir.
+   */
+  async antesDeCambiarVersion(motivo) {
+    await this.almacen.cola;
+    await oSiNo(this.compartidos?.terminar(), LIMITE_AL_ABRIR_MS, null);
+    if (this.almacen.vacio) return;
+    await this.almacen.instantanea(motivo.replace(/-/g, " "));
+    try {
+      const destino = await conTiempo(this.respaldar(motivo, { pedirPermiso: false }), LIMITE_RESPALDO_VERSION_MS, "La carpeta de respaldos no respondió");
+      anotar("respaldo", `${motivo}: ${destino}`);
+      // Una descarga recién empezada se corta si la página se recarga al momento.
+      if (!this.carpetaLista) await new Promise((r) => setTimeout(r, 1500));
+    } catch (error) {
+      anotar("respaldo", motivo, error);
     }
   }
 

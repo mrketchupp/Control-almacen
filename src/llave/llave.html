@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es" data-canal="%CANAL%">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Solo puede leer esta carpeta de GitHub (connect-src); a ningún otro sitio. El programa que abre es blob:. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src '%HASH_SCRIPT%' blob:; style-src 'unsafe-inline'; img-src data: blob:; connect-src %BASE%; form-action 'none'; base-uri 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content="Abre Control de Almacén y lo mantiene al día. Los datos se guardan en este equipo." />
+    <title>Control de Almacén</title>
+    %ICONO%
+    <style id="estilo-llave">
+%CSS%
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>Abre este archivo en Microsoft Edge.</noscript>
+    <script>%JS%</script>
+  </body>
+</html>

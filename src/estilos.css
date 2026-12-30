@@ -165,6 +165,22 @@ body:has(.marco) {
   flex: 0 1 auto;
 }
 
+/* Ronda 48: hay una versión nueva ya bajada. */
+.banner-version {
+  background: var(--primario-suave);
+}
+
+.banner-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.marca-pruebas {
+  color: var(--alerta);
+  font-weight: 700;
+}
+
 .banner-ok {
   color: var(--ok);
   font-weight: 600;

@@ -208,6 +208,8 @@ test("descargar un Excel con el respaldo del día a medias no hace otro", async 
   let descargado = null;
   r.sesion.exportar("VALES").then((x) => (descargado = x), (x) => (descargado = x));
   await r.avanzar(2 * MIN);
+  // El Excel se genera de verdad (la huella va en otro hilo): con la PC ocupada tarda más que las vueltas de `avanzar`.
+  for (const limite = performance.now() + 5000; !descargado && performance.now() < limite; ) await terminar();
   assert.ok(descargado?.destino, String(descargado));
   assert.deepEqual(r.respaldos(), ["2026-11-23"], "la descarga no hace uno aparte");
   seguir();

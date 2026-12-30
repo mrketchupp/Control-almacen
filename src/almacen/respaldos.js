@@ -5,13 +5,16 @@ import { FORMATO_ESTADO, repararSecuencias } from "../nucleo/estado.js";
 import { ahoraIso } from "../nucleo/fechas.js";
 import { INVENTARIOS, INVENTARIO_DEFECTO, inventarioDe, inventarioPorId } from "../nucleo/inventarios.js";
 import { ErrorZip, bytesATexto, crearZip, descomprimirZip } from "../xlsx/zip.js";
+import { esPruebas } from "./llave.js";
 
 export const ARCHIVO_ESTADO = "estado.json";
 export const ARCHIVO_MANIFIESTO = "manifiesto.json";
 export const CARPETA_PLANTILLAS = "plantillas/";
 export const CARPETA_FOTOS = "fotos/";
 // almacen_AAAA-MM-DD_HHMMSS_motivo.zip (DLTA) · almacen_GSM_AAAA-MM-DD_HHMMSS_motivo.zip (GSM)
-const patron = (inventario) => new RegExp(`^${inventarioPorId(inventario).respaldo}(\\d{4}-\\d{2}-\\d{2})_(\\d{2})(\\d{2})(\\d{2})(?:_(.+))?\\.zip$`);
+// Los de la llave de pruebas (Ronda 48) empiezan con PRUEBAS_: ni se listan ni se borran junto con los de verdad.
+export const prefijoRespaldo = (inventario) => `${esPruebas() ? "PRUEBAS_" : ""}${inventarioPorId(inventario).respaldo}`;
+const patron = (inventario) => new RegExp(`^${prefijoRespaldo(inventario)}(\\d{4}-\\d{2}-\\d{2})_(\\d{2})(\\d{2})(\\d{2})(?:_(.+))?\\.zip$`);
 
 export class ErrorRespaldo extends Error {}
 
@@ -33,7 +36,7 @@ function limpiarMotivo(motivo) {
 /** almacen_AAAA-MM-DD_HHMMSS_<motivo>.zip (en GSM, almacen_GSM_…). */
 export function nombreRespaldo(fechaHora, motivo, inventario = INVENTARIO_DEFECTO) {
   const [fecha, hora] = fechaHora.split("T");
-  return `${inventarioPorId(inventario).respaldo}${fecha}_${hora.replace(/:/g, "").slice(0, 6)}_${limpiarMotivo(motivo)}.zip`;
+  return `${prefijoRespaldo(inventario)}${fecha}_${hora.replace(/:/g, "").slice(0, 6)}_${limpiarMotivo(motivo)}.zip`;
 }
 
 /** Fecha y motivo de un respaldo de ESE inventario por su nombre; null si no es suyo. */

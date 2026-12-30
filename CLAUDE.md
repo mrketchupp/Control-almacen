@@ -442,6 +442,17 @@ Herramienta **web** para el almacén del EQUIPO que **guarda todo en el equipo d
   ejemplo inventados. **Dos maneras de cargar que no se mezclan** (así lo pidió, y vale para el rediseño): el respaldo `.zip` **reemplaza todo**; el
   Excel de vales `.xlsm` **solo agrega** los que faltan; cada una para DLTA, GSM o los dos (`docs/17` §7). Pendiente P-41 (folio repetido entre la
   herramienta y el Excel: hoy ese vale se queda fuera sin aviso).
+- Ronda 48 (pedido del usuario; entregada, en aceptación): **la herramienta se actualiza sola con GitHub**, mismo repositorio público, sin
+  bloqueo y con una **frase** la primera vez en cada computadora. Todo en `docs/18-llave-y-actualizaciones.md`.
+  - `src/llave/` (`formato.js`: cifrado y lectura, Node y navegador; `llave.js` / `.html` / `.css`: la página) → `AbrirAlmacen.html` (canal
+    `produccion`) y `AbrirPruebas.html` (canal `pruebas`, rama `main`, bases con sufijo `-pruebas` vía `conCanal`, respaldos `PRUEBAS_…`).
+    Publica `versiones/version.json` + `motor.almacen` (la herramienta cifrada con `versiones/cerradura.json`; publicar no usa la frase).
+  - En la herramienta: `almacen/llave.js`, `almacen/actualizacion.js` (`Actualizador`), `ui/actualizacion.js` (`BannerActualizacion`,
+    `TarjetaVersion`, `BuscarVersion` en las pantallas de error), `Sesion.antesDeCambiarVersion` y copia interna antes de convertir los datos.
+    `main.js` termina con `llave()?.listo()`: sin esa señal la llave da la versión por mala. Sin llave, todo igual que antes.
+  - Se baja al buscar y se estrena con **Actualizar** o al volver a abrir; nunca a medio trabajo.
+  - **La frase nunca se escribe en el repositorio**: la tiene el usuario.
+  - Pruebas `llave.test.js` y Chromium `llave.navegador.mjs` (`CAPTURAS=…`).
 - Antes de empezar cada fase nueva, confirma que el usuario dio luz verde. Siguiente: la elección de la Ronda 45; después, preguntar por la F5
   (piloto en paralelo, ver `docs/08-plan.md`).
 - Formato del estado: `FORMATO_ESTADO = 19` (`src/nucleo/estado.js`, `migrarEstado`; el 19 vuelve a calcular las claves de medida, Ronda 46; el 18, base oficial: `existencia.dueno`, partidas de baja y el conteo `tipo: "AUDITORIA"`). El 3 agregó el tipo de área y la etapa de perforación; el 4, firmas extra, puesto de autoriza, fotos y quitó el folio mínimo (las áreas se completan leyendo otra vez la plantilla en `Almacen.iniciar`); el 5, `borradores_entrada`, `conteo_en_curso`, `reacomodos` y `alcance` de los conteos; el 6, `cortes_ax`, `equivalencias_ax` y `config.almacen_ax`; el 7, `seguimientos_base` (archivo de vales de la base); el 8, `corte.asignaciones` (vales asignados a faltantes); el 9,
@@ -663,7 +674,7 @@ Pendiente: ☐ probar con el corte real del usuario (solo en local) y ajustar el
 
 ## Reglas no negociables
 1. **Nunca subir datos reales** (Excel, PDF, respaldos `.zip`, nombres de personal). Solo fixtures sintéticas generadas por `tests/fixtures/generar.py`. Revisa `.gitignore` antes de cada commit.
-2. **Los datos no salen del equipo.** Nada de servidores, APIs, analítica, CDNs ni fuentes externas. La página lleva CSP `default-src 'none'; connect-src 'none'` y todo va dentro del HTML. No agregues dependencias que necesiten red o `eval`.
+2. **Los datos no salen del equipo.** Nada de servidores, APIs, analítica, CDNs ni fuentes externas. La página lleva CSP `default-src 'none'; connect-src 'none'` y todo va dentro del HTML. No agregues dependencias que necesiten red o `eval`. **Única excepción** (decisión del usuario, Ronda 48): la llave **lee** `versiones/` de este repositorio en GitHub para actualizarse; no manda nada y su CSP no permite otro sitio.
 3. **Exportación sobre plantilla con edición XML mínima** (`docs/03`, `docs/06`): solo se reescriben los fragmentos necesarios; las partes no tocadas se copian con sus bytes comprimidos originales. Prohibido reescribir los libros del usuario con una biblioteca genérica (openpyxl, SheetJS…): borra logos, botones con macro, `customXml` y configuración de impresora. `src/xlsx/nuevo.js` solo genera archivos **nuevos** (revisión, entradas, solicitud de ajuste).
 4. **Nombres de hoja exactos**, con espacios finales incluidos: `CONTENEDOR #1 CONSUMIBLE `, `CONTENEDOR #5 CONSUMIBLE `, `MECANICO `, `OPERACION DIA `; encabezado `DESCRIPCIÓN `.
 5. **Folios:** únicos, consecutivos (último + 1) y asignados dentro de un cambio atómico (`Almacen.modificar`, con el candado de pestaña única). **Todos se usan:** nunca se reutilizan, borran, cancelan ni saltan; un error se corrige con motivo y bitácora (el motivo se prellena con `resumenCambios`).
@@ -706,9 +717,11 @@ Pendiente: ☐ probar con el corte real del usuario (solo en local) y ajustar el
 - **Se trabaja y se sube en `main`** (permiso explícito del usuario): aunque la sesión indique desarrollar en una rama
   `claude/…`, no se crea: commit y `git push origin main`. Si un cambio necesita rama (algo largo o arriesgado), se usa
   **una sola**, `desarrollo`, y al terminar se fusiona en `main`, se sube `main` y se borra `desarrollo` (local y remota).
-  No dejar ramas sueltas en GitHub.
-- **Copia `dist/ControlAlmacen.html` a `versiones/ControlAlmacen.html` y actualiza `versiones/SHA256.txt`**
-  (`cd versiones && sha256sum ControlAlmacen.html > SHA256.txt`) en el mismo commit del cambio (pedido del usuario).
+  No dejar ramas sueltas en GitHub. **`produccion` no es una rama suelta** (Ronda 48): es lo que leen las computadoras del almacén; no se
+  borra ni se reescribe, y solo avanza con `npm run publicar` cuando el usuario dice que publique esa versión.
+- **Deja lo compilado en `versiones/`** en el mismo commit del cambio (pedido del usuario): número nuevo en `package.json` y
+  `package-lock.json`, sus novedades en `src/novedades.js` (una línea por cambio, para quien usa la herramienta), `npm run build` y
+  `npm run versiones` (copia todo y rehace `SHA256.txt`). Al subir a `main` lo reciben las llaves de pruebas.
 - **Al terminar cada cambio, adjunta `dist/ControlAlmacen.html` en la conversación** (pedido del usuario): recién
   compilado, del mismo commit que se subió.
 - En cambios a exportadores: prueba de "partes intactas" (las partes que no se debían tocar deben ser idénticas byte a byte a la plantilla).

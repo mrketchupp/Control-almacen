@@ -7,6 +7,8 @@ dentro de Microsoft Edge:
 
 - **Sin instalar nada** (la PC del almacén bloquea instaladores, ver P-20 en [09](09-pendientes.md)).
 - **Sin servidor y sin red:** la página no puede conectarse a ningún sitio (política de seguridad `connect-src 'none'`).
+  Única excepción (Ronda 48): abierta con la llave `AbrirAlmacen.html`, puede **leer** la carpeta de versiones de GitHub
+  para actualizarse; no manda nada ([18](18-llave-y-actualizaciones.md)).
 - **Datos:** en el almacenamiento local del navegador (IndexedDB) de este equipo y esta cuenta de Windows.
 - **Respaldos y exportaciones:** archivos en la carpeta que elija el usuario (recomendado `OneDrive\ControlAlmacen`),
   con la API de acceso a archivos del navegador; si no hay carpeta, se descargan.

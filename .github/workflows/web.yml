@@ -38,7 +38,11 @@ jobs:
         run: npm run build
 
       - name: Huella SHA-256
-        run: sha256sum dist/ControlAlmacen.html | tee dist/SHA256.txt
+        run: cd dist && sha256sum ControlAlmacen.html AbrirAlmacen.html AbrirPruebas.html motor.almacen | tee SHA256.txt
+
+      # Lo que leen las llaves en GitHub (Ronda 48) tiene que estar completo y coincidir con sus huellas.
+      - name: Carpeta versiones
+        run: cd versiones && sha256sum -c SHA256.txt
 
       - uses: actions/upload-artifact@v4
         with:

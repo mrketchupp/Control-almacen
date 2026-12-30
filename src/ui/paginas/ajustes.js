@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { fijarAjuste } from "../../servicios/catalogos.js";
 import { POSICIONES_AVISOS, TEMAS, guardarPersonalizacion, personalizacion } from "../../servicios/preferencias.js";
 import { Boton, Segmentos, Tarjeta, useSesion } from "../componentes.js";
+import { TarjetaVersion } from "../actualizacion.js";
 import { html } from "../html.js";
 import { TarjetaCarpetas } from "./carpetas.js";
 import { ValeImpreso } from "./valeImpreso.js";
@@ -98,6 +99,7 @@ export function PaginaAjustes() {
     <${ValeImpreso} />
     <${TarjetaCarpetas} />
     <${Etapa} />
+    <${TarjetaVersion} />
     <p class="nota">Las áreas (plantillas del vale) y las personas se editan en <a href="#areas">Áreas y personas</a>.</p>
   `;
 }

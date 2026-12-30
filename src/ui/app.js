@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/ho
 import { SIN_RESPUESTA } from "../almacen/archivos.js";
 import { hoyIso, fmtFechaHora } from "../nucleo/fechas.js";
 import { agregarAlmacenista, almacenistas, fijarUsuarioEnTurno, lineasPorUbicar } from "../servicios/consultas.js";
+import { esPruebas } from "../almacen/llave.js";
+import { BannerActualizacion } from "./actualizacion.js";
 import { Boton, Cargando, ContextoSesion, Lista, Ventana, dejarSalir, useSesion } from "./componentes.js";
 import { html } from "./html.js";
 import { MenusContextuales } from "./menuContextual.js";
@@ -51,7 +53,7 @@ const PAGINAS = {
   pendientes: { titulo: "Pendientes", componente: PaginaPendientes, requiereDatos: true, icono: "pendientes", soloConAviso: true },
   exportar: { titulo: "Exportar y enviar", componente: PaginaExportar, requiereDatos: true, grupo: "mas", icono: "exportar", detalle: "Libros de Excel y SharePoint" },
   areas: { titulo: "Áreas y personas", componente: PaginaAreas, requiereDatos: true, grupo: "mas", icono: "personas", detalle: "Plantillas del vale y personal" },
-  ajustes: { titulo: "Ajustes", componente: PaginaAjustes, requiereDatos: true, grupo: "mas", icono: "ajustes", detalle: "Personalización, NP en el lote, vale impreso y carpetas" },
+  ajustes: { titulo: "Ajustes", componente: PaginaAjustes, requiereDatos: true, grupo: "mas", icono: "ajustes", detalle: "Personalización, vale impreso, carpetas y versión" },
   respaldos: { titulo: "Respaldos", componente: PaginaRespaldos, grupo: "mas", icono: "respaldos", detalle: "Copias en tu carpeta de OneDrive" },
   ayuda: { titulo: "Ayuda", componente: PaginaAyuda, grupo: "mas", icono: "ayuda", detalle: "Preguntas y dónde quedan los datos" },
 };
@@ -507,7 +509,7 @@ function Marco() {
           aria-expanded=${encima} aria-controls="menu-principal" onClick=${alternarMenu}><${Icono} nombre="menu" /></button>
         <a class="marca" href="#inicio">
           <span class="logo" aria-hidden="true">▦</span>
-          <span><strong>Control de Almacén</strong><small>RIG 91</small></span>
+          <span><strong>Control de Almacén</strong><small>${esPruebas() ? html`<span class="marca-pruebas">PRUEBAS</span>` : "RIG 91"}</small></span>
         </a>
         ${compacto ? html`<${SelectorInventario} />` : null}
       </div>
@@ -516,6 +518,7 @@ function Marco() {
         <${SelectorUsuario} />
       </div>
     </header>
+    <${BannerActualizacion} />
     <${BannerPermiso} />
     <div class="cuerpo">
       <${Navegacion} actual=${activa} masAbierta=${Boolean(seccion)} iconos=${compacto && !encima} encima=${encima}

@@ -97,9 +97,14 @@ export class Almacen {
     const formato = guardado?.formato;
     const porConvertir = guardado && (formato !== FORMATO_ESTADO || clavesDeOtraVersion(guardado));
     if (formato > FORMATO_ESTADO) throw new DatosMasNuevos(); // Ronda 46: antes la vieja seguía con datos que no entiende
+    // Ronda 48: la versión nueva puede llegar sola. Lo de antes de convertir queda en las copias internas.
+    const antes = porConvertir && !estaVacio(guardado) ? structuredClone(guardado) : null;
     this.estado = migrarEstado(guardado);
     if (this.estado?.config?.completar_areas) await this._completarAreas(this.estado);
-    if (porConvertir) await this.backend.guardarEstado(this.estado);
+    if (porConvertir) {
+      if (antes) await this.backend.guardarInstantanea(antes, "antes de actualizar", ahoraIso()).catch((error) => console.warn("Copia antes de actualizar:", error));
+      await this.backend.guardarEstado(this.estado);
+    }
     if (this.estado) await this.limpiarFotos().catch(() => {});
     return this.estado;
   }

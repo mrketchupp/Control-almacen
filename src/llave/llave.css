@@ -1,0 +1,22 @@
+/* La página de la llave: se quita entera antes de poner la herramienta. */
+:root { color-scheme: light dark; --fondo: #f3f5f8; --papel: #fff; --tinta: #1b2430; --suave: #55606e; --borde: #8a94a2; --azul: #1f4e8c; --sobre-azul: #fff; --rojo: #b3261e; }
+@media (prefers-color-scheme: dark) {
+  :root { --fondo: #12161c; --papel: #1c222b; --tinta: #e8edf3; --suave: #aab4c0; --borde: #6d7886; --azul: #8ab4f0; --sobre-azul: #0d1a2b; --rojo: #ff9a92; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 400 1rem/1.5 "Segoe UI", system-ui, sans-serif; }
+.llave { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
+.tarjeta { width: min(420px, 100%); background: var(--papel); border-radius: 16px; padding: 28px; box-shadow: 0 6px 24px rgb(0 0 0 / 12%); }
+h1 { margin: 0 0 6px; font-size: 1.35rem; line-height: 1.25; }
+.alerta h1 { color: var(--rojo); }
+.texto { margin: 0; color: var(--suave); }
+progress { width: 100%; height: 8px; margin-top: 18px; accent-color: var(--azul); }
+form { display: flex; gap: 8px; margin-top: 18px; }
+input { flex: 1; min-width: 0; min-height: 44px; padding: 0 12px; font: inherit; color: inherit; background: transparent; border: 1px solid var(--borde); border-radius: 10px; }
+input[aria-invalid="true"] { border-color: var(--rojo); }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.botones:empty { display: none; }
+button { min-height: 44px; padding: 0 16px; font: inherit; font-weight: 600; color: var(--azul); background: transparent; border: 1px solid var(--borde); border-radius: 10px; cursor: pointer; }
+button.principal { color: var(--sobre-azul); background: var(--azul); border-color: var(--azul); }
+button:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }

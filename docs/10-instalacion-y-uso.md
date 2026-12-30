@@ -30,7 +30,12 @@ almacenista elige **tema** (claro, oscuro o como Windows), dónde salen los **av
 
 ## 1. Abrirla (no se instala nada)
 
-La herramienta es **un solo archivo**: `ControlAlmacen.html` (~300 KB). Dos formas de abrirla:
+**Lo normal (Ronda 48): `AbrirAlmacen.html`.** Es un archivo pequeño que baja la herramienta, la guarda en Edge y la
+mantiene al día. Ponlo en `OneDrive\ControlAlmacen\`, ábrelo con doble clic y escribe la frase (solo la primera vez).
+Después abre sin internet. Si ya usabas `ControlAlmacen.html` en ese Edge, tus datos aparecen tal cual. Detalles y qué
+hacer si algo falla: [18 — La llave y las actualizaciones](18-llave-y-actualizaciones.md).
+
+Sin actualizaciones, la herramienta también es **un solo archivo**: `ControlAlmacen.html` (~1.3 MB). Dos formas de abrirla:
 
 | Forma | Cómo | Nota |
 |---|---|---|
@@ -43,7 +48,7 @@ con palomita verde → artefacto **`ControlAlmacen-html`**. También se entrega 
 **Importante:** los datos quedan ligados a la forma en que la abres. Si empiezas con el archivo (A) y luego usas la
 página publicada (B), esta aparecerá vacía: restaura tu último respaldo y listo. Usa siempre la misma forma.
 
-**Actualizar:** cierra la herramienta, reemplaza el archivo con el mismo nombre en la misma carpeta y ábrelo. Los datos siguen
+**Actualizar:** con `AbrirAlmacen.html`, el botón **Actualizar** que sale arriba. Con `ControlAlmacen.html` suelto: cierra la herramienta, reemplaza el archivo con el mismo nombre en la misma carpeta y ábrelo. Los datos siguen
 ahí y se convierten solos si hace falta. Borra las copias anteriores (por ejemplo, las de *Descargas*): todas usan los mismos
 datos de este Edge, y una versión vieja no conoce los cambios de la nueva.
 
@@ -429,6 +434,7 @@ te manda la base (no pide fecha: solo importa qué partidas tienen folio de AX; 
 | Ves | Haz |
 |---|---|
 | *Se quedó aquí.* (al abrir) | **Recargar**. Si vuelve a pasar: **Restaurar respaldo…** y elige el `.zip` más reciente. |
+| *La versión X no abrió* (al abrir) | **Volver a la** anterior o **Buscar versión corregida**. |
 | *Ya está abierta en otra ventana* | **Abrir aquí** (la otra deja de guardar). |
 | *Respaldos: falta permiso para «X».* | **Permitir**. |
 | *Edge no dio acceso a «X».* | **Elegir carpeta…** y elige la misma carpeta (u otra). El respaldo de hoy ya quedó en *Descargas*. |
@@ -450,7 +456,8 @@ Requisitos: Node 22 y Python 3 con `openpyxl` (solo para generar los Excel sint�
 npm ci                                 # dependencias (esbuild, preact, htm, fflate, big.js)
 pip install -r tests/fixtures/requirements.txt
 npm test                               # pruebas (Excel sintéticos, sin datos reales)
-npm run build                          # → dist/ControlAlmacen.html (un solo archivo)
+npm run build                          # → dist/ControlAlmacen.html (un solo archivo) y lo que se publica
+npm run versiones                      # dist/ → versiones/ (lo que leen las llaves; ver docs/18)
 ```
 
 Para verla mientras se desarrolla basta con `npm run build` y abrir `dist/ControlAlmacen.html` en el navegador.

@@ -6,6 +6,10 @@
 //   archivos      clave → { clave, nombre, tipo, datos: Uint8Array, sha256, guardado_en }
 //   ajustes       clave → valor (carpeta elegida, último respaldo, …)
 //   instantaneas  autoincremental → { fecha_hora, motivo, estado } (copias internas)
+//
+// Con la llave de pruebas (Ronda 48) las mismas bases terminan en «-pruebas»: nunca toca los datos de verdad.
+
+import { conCanal } from "./llave.js";
 
 const NOMBRE_BD = "control-almacen";
 const VERSION_BD = 1;
@@ -47,7 +51,7 @@ export class BackendIndexedDB {
   async abrir() {
     if (this.soltada) throw new BaseSoltada();
     if (this.bd) return this.bd;
-    const peticion = indexedDB.open(this.nombre, VERSION_BD);
+    const peticion = indexedDB.open(conCanal(this.nombre), VERSION_BD);
     peticion.onupgradeneeded = () => {
       const bd = peticion.result;
       if (!bd.objectStoreNames.contains("estado")) bd.createObjectStore("estado");
@@ -175,7 +179,7 @@ export class BackendIndexedDB {
  */
 export function borrarBaseIndexedDB(nombre) {
   return new Promise((resolver, rechazar) => {
-    const peticion = indexedDB.deleteDatabase(nombre);
+    const peticion = indexedDB.deleteDatabase(conCanal(nombre));
     peticion.onsuccess = () => resolver();
     peticion.onerror = () => rechazar(peticion.error ?? new Error(`No se pudo borrar la base ${nombre}.`));
   });

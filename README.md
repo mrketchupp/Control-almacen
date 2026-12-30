@@ -11,8 +11,9 @@ Funciona desde un archivo HTML, sin instalación ni servidor.
 
 ## Uso
 
-[Descargar la aplicación](versiones/ControlAlmacen.html) y elegir **Download raw file** en GitHub.
-Guarda el archivo como `ControlAlmacen.html` y ábrelo en Edge o Chrome.
+[Descargar AbrirAlmacen.html](versiones/AbrirAlmacen.html) con **Download raw file** en GitHub y abrirlo en Edge.
+La primera vez baja la aplicación y pide la frase; después abre sin internet y
+[se actualiza sola](docs/18-llave-y-actualizaciones.md).
 Los datos se conservan en el navegador; los respaldos se guardan en la carpeta elegida.
 
 [Guía de uso](docs/10-instalacion-y-uso.md)
@@ -25,4 +26,4 @@ npm test
 npm run build
 ```
 
-La compilación genera `dist/ControlAlmacen.html`.
+La compilación genera `dist/ControlAlmacen.html` y lo que se publica para las actualizaciones.

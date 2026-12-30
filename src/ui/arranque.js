@@ -10,11 +10,13 @@
 
 import { useEffect, useState } from "preact/hooks";
 import { descargar } from "../almacen/archivos.js";
+import { conCanal } from "../almacen/llave.js";
 import { anotar, textoError, textoRegistro } from "../almacen/registro.js";
-import { ErrorRespaldo } from "../almacen/respaldos.js";
+import { ErrorRespaldo, prefijoRespaldo } from "../almacen/respaldos.js";
 import { loQueSePierde } from "../almacen/rescate.js";
 import { esTiempo } from "../almacen/tiempo.js";
 import { fmtFechaHora } from "../nucleo/fechas.js";
+import { BuscarVersion } from "./actualizacion.js";
 import { Boton, ElegirArchivo } from "./componentes.js";
 import { html } from "./html.js";
 import { Icono } from "./iconos.js";
@@ -159,6 +161,7 @@ export function PantallaRobada({ alUsarEsta }) {
 export function PantallaError({ titulo, texto, inventario, alRecargar, alRestaurar, diagnostico }) {
   return html`<${Tarjeta} icono="error" tono="error" titulo=${titulo}>
     <p>${texto}</p>
+    <${BuscarVersion} />
     ${inventario ? html`<${Salidas} alRecargar=${alRecargar} alRestaurar=${alRestaurar} diagnostico=${diagnostico} />` : null}
   <//>`;
 }
@@ -174,7 +177,7 @@ function LimpiarAMano({ inventario }) {
     <p><strong>No se pudo borrar desde aquí.</strong> A mano:</p>
     <ol>
       <li>Cierra las demás ventanas de la herramienta.</li>
-      <li><kbd class="tecla">F12</kbd> → <strong>Aplicación</strong> → <strong>IndexedDB</strong> → clic derecho en <strong>${inventario.bd}</strong> → <strong>Eliminar base de datos</strong>.</li>
+      <li><kbd class="tecla">F12</kbd> → <strong>Aplicación</strong> → <strong>IndexedDB</strong> → clic derecho en <strong>${conCanal(inventario.bd)}</strong> → <strong>Eliminar base de datos</strong>.</li>
       <li><kbd class="tecla">F5</kbd> → <strong>Seguir desde un respaldo</strong>.</li>
     </ol>
   </div>`;
@@ -270,7 +273,7 @@ export function PantallaRescate({ inventario, sinCopia = false, copiar, alColgad
         ? html`<p class="arranque-alerta">No se pudo leer lo que había.</p>`
         : null}
     ${fase === "elegir"
-      ? html`<p>Elige el respaldo más reciente (<code>${inventario.respaldo}…zip</code>).</p>
+      ? html`<p>Elige el respaldo más reciente (<code>${prefijoRespaldo(inventario.id)}…zip</code>).</p>
           <div class="arranque-acciones">
             <${ElegirArchivo} etiqueta="Elegir respaldo…" acepta=".zip" tipo="primario" alElegir=${elegir} />
             <${Boton} onClick=${alSalir}>Salir<//>

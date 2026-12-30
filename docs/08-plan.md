@@ -319,6 +319,13 @@ Criterios de aceptación (✔ = verificado por el desarrollo; ☐ = lo verifica 
 3. Al cerrar la fase: `ControlAlmacen.html` nuevo + notas de versión + lista de verificación de aceptación para el usuario.
 4. Los datos del usuario pasan de una versión a otra sin hacer nada: se quedan en su navegador (y en sus respaldos).
 
+**Ronda 48 — la herramienta se actualiza sola con GitHub (pedido del usuario).** Quería ponerla en otras computadoras y mandar
+cambios sin volver a pasar el archivo, con el mismo repositorio público y sin bloqueo; para entrar, una frase fácil. **Aplicado**
+(versión 0.3.0, [18](18-llave-y-actualizaciones.md)): `AbrirAlmacen.html` (16 KB) baja la herramienta de la rama `produccion`, la
+guarda en Edge, abre sin internet y avisa cuando hay otra versión; **Actualizar** respalda antes. Si una versión no abre, vuelve a la
+anterior. `AbrirPruebas.html` hace lo mismo con `main` y con datos aparte. ☐ Que el usuario la abra en la PC del almacén (red de
+la empresa y acceso directo).
+
 **Ronda 47 — cargar datos propios en los prototipos (pedido del usuario).** No cambia la herramienta en uso. En los prototipos del
 rediseño: los datos de ejemplo ahora son inventados (antes salían de un respaldo real), se pueden cargar respaldos `.zip` de verdad, de
 DLTA, de GSM o de los dos a la vez, y el Excel de vales de cualquiera de los dos. Las dos maneras van separadas porque hacen cosas distintas: el

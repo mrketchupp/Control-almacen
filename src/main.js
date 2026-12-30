@@ -11,10 +11,13 @@ import { render } from "preact";
 import { Almacen, DatosMasNuevos } from "./almacen/almacen.js";
 import { BackendIndexedDB, borrarBaseIndexedDB } from "./almacen/bd.js";
 import { BD_COMUN } from "./almacen/compartidos.js";
+import { conCanal, esPruebas, llave } from "./almacen/llave.js";
 import { anotar } from "./almacen/registro.js";
 import { copiaDeRescate, restaurarDeEmergencia, revisarRespaldo } from "./almacen/rescate.js";
 import { oSiNo } from "./almacen/tiempo.js";
 import { INVENTARIO_DEFECTO, inventarioPorId } from "./nucleo/inventarios.js";
+import { novedadesDe } from "./novedades.js";
+import { BuscarVersion, actualizador } from "./ui/actualizacion.js";
 import { App, rutaEnOtroInventario } from "./ui/app.js";
 import { PantallaCarga, PantallaError, PantallaRescate, PantallaRobada, PantallaYaAbierta, TEXTOS_PASO, textoDiagnostico } from "./ui/arranque.js";
 import { html } from "./ui/html.js";
@@ -24,7 +27,7 @@ import { aplicarPersonalizacion, personalizacionRecordada } from "./ui/tema.js";
 const VERSION = typeof __VERSION__ === "undefined" ? "desarrollo" : __VERSION__;
 const raiz = document.getElementById("app");
 const CLAVE_INVENTARIO = "control-almacen:inventario";
-const NOMBRE_CANDADO = "control-almacen";
+const NOMBRE_CANDADO = conCanal("control-almacen");
 /** sessionStorage (dura lo que la ventana, también al recargar): abrir en modo rescate (`GSM` o `GSM|sin-copia`). */
 const CLAVE_RESCATE = "control-almacen:rescate";
 /** sessionStorage: al recargar, tomar la herramienta aunque otra ventana la tenga («Usar esta ventana»). */
@@ -44,8 +47,8 @@ function dibujar(vnode) {
   render(vnode, raiz);
 }
 
-function pantalla(titulo, texto) {
-  dibujar(html`<div class="pantalla-mensaje"><div class="tarjeta"><h1>${titulo}</h1><p>${texto}</p></div></div>`);
+function pantalla(titulo, texto, extra = null) {
+  dibujar(html`<div class="pantalla-mensaje"><div class="tarjeta"><h1>${titulo}</h1><p>${texto}</p>${extra}</div></div>`);
 }
 
 function requisitos() {
@@ -93,7 +96,7 @@ const deVentana = {
 
 /** Marca la página con el inventario abierto (título de la pestaña y color de la cabecera). */
 function marcarInventario(id) {
-  document.title = `Control de Almacén · ${id}`;
+  document.title = `${esPruebas() ? "PRUEBAS · " : ""}Control de Almacén · ${id}`;
   document.documentElement.dataset.inventario = id;
 }
 
@@ -166,7 +169,7 @@ function paso(id) {
 async function leerOtroInventario(id) {
   const inventario = inventarioPorId(id);
   const existentes = indexedDB.databases ? await indexedDB.databases().catch(() => null) : null;
-  if (existentes && !existentes.some((b) => b.name === inventario.bd)) return null;
+  if (existentes && !existentes.some((b) => b.name === conCanal(inventario.bd))) return null;
   const backend = baseDe(inventario.bd);
   try {
     return await backend.leerEstado();
@@ -235,6 +238,15 @@ function pantallaError(titulo, texto) {
   );
 }
 
+/** Recién actualizada (Ronda 48): qué versión es y qué cambió, una sola vez. */
+function avisarEstreno() {
+  const estreno = llave()?.estrenada;
+  if (!estreno || !abierta) return;
+  const version = VERSION.split(" ")[0];
+  anotar("actualización", `se estrenó la ${version}${estreno.desde ? ` (antes, la ${estreno.desde})` : ""}`);
+  abierta.avisar("exito", [`Ya tienes la versión ${version}.`, ...novedadesDe(version)].join(" "), 12000);
+}
+
 async function arrancar() {
   const faltan = requisitos();
   if (faltan.length) {
@@ -247,10 +259,11 @@ async function arrancar() {
     if (perdida) return;
     console.error(error);
     anotar("arranque", "no se pudo abrir", error);
-    if (error instanceof DatosMasNuevos) pantalla("Abre la versión nueva", error.message);
+    if (error instanceof DatosMasNuevos) pantalla("Abre la versión nueva", error.message, html`<${BuscarVersion} />`);
     else pantallaError("No abrió", `No se pudieron leer los datos (${error.message}).`);
     return;
   }
+  avisarEstreno();
   if (!perdida) anotar("arranque", `abierta en ${((Date.now() - carga.inicio) / 1000).toFixed(1)} s (${carga.pasos.join(", ")})`);
   window.addEventListener("beforeunload", (e) => {
     if (abierta?.ocupado && !perdida) {
@@ -404,3 +417,8 @@ if (navigator.locks?.request) {
   dibujarCarga();
   seguir();
 }
+
+// La llave (Ronda 48) espera esta señal: la herramienta ya encendió. Después, a buscar si hay una versión nueva; también
+// si no se pudieron leer los datos (así llega la versión que lo corrige).
+llave()?.listo();
+actualizador.iniciar();

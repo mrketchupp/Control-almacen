@@ -1,0 +1,12 @@
+{
+  "llave": 1,
+  "version": "0.3.0",
+  "fecha": "2026-12-30",
+  "formato": 19,
+  "novedades": [
+    "La herramienta se actualiza sola.",
+    "En Ajustes ves tu versión y puedes volver a la anterior."
+  ],
+  "bytes": 413715,
+  "sha256": "43b925e18ba58f5504bf587469aa3a38583465626b21bd71a58d6ae0dbbc56da"
+}
